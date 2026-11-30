@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getNowPlaying } from '../state/reducer'
-import { useKaraokeState } from '../state/store'
+import { useKaraokeActions, useKaraokeState } from '../state/store'
 import { REACTIONS } from '../state/types'
 
 type Floaty = {
@@ -17,6 +17,21 @@ type Floaty = {
   hue?: number
 }
 
+type Spotlight = {
+  id: string
+  hue: number
+  leftPct: number
+  widthPct: number
+  blurPx: number
+  rotateFrom: number
+  rotateTo: number
+  swayFrom: number
+  swayTo: number
+  durationSec: number
+}
+
+const WELCOME_IMAGE_URL = '/karaoke-party-welcome.png'
+
 function floatyId() {
   return `f_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`
 }
@@ -25,12 +40,56 @@ function clampPct(value: number) {
   return Math.max(0, Math.min(100, value))
 }
 
+function makeSpotlights(): Spotlight[] {
+  const base = [15, 35, 60, 82]
+  return base.map((leftPct, idx) => {
+    const hue = Math.floor(Math.random() * 360)
+    const widthPct = 22 + Math.random() * 22
+    const blurPx = 30 + Math.random() * 40
+    const rotateFrom = -18 + Math.random() * 22
+    const rotateTo = -18 + Math.random() * 22
+    const sway = 22 + Math.random() * 28
+    const durationSec = 7 + Math.random() * 7
+
+    return {
+      id: `s_${idx}`,
+      hue,
+      leftPct,
+      widthPct,
+      blurPx,
+      rotateFrom,
+      rotateTo,
+      swayFrom: -sway,
+      swayTo: sway,
+      durationSec,
+    }
+  })
+}
+
+function loadYouTubeIFrameApi(): Promise<any> {
+  const existing = (window as any).YT
+  if (existing && existing.Player) return Promise.resolve(existing)
+
+  const w = window as any
+  w.__ytApiPromise = w.__ytApiPromise ??
+    new Promise((resolve) => {
+      const tag = document.createElement('script')
+      tag.src = 'https://www.youtube.com/iframe_api'
+      document.head.appendChild(tag)
+
+      w.onYouTubeIframeAPIReady = () => resolve(w.YT)
+    })
+
+  return w.__ytApiPromise
+}
+
 export function VideoPage() {
   useEffect(() => {
     document.title = 'Karaoke (video)'
   }, [])
 
   const state = useKaraokeState()
+  const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
 
   const leader = state.leaderboard.length ? state.leaderboard[0] : null
@@ -44,6 +103,9 @@ export function VideoPage() {
   const currentSingerName = nowPlaying.entry?.singerName ?? ''
   const leaderSingerName = leader?.singerName ?? ''
   const leaderSongTitle = leader?.songTitle ?? ''
+
+  const showLeader = leaderScore > 0 && leaderSingerName.trim().length > 0
+  const leaderLabel = leaderSongTitle.trim() ? `${leaderSingerName} • ${leaderSongTitle}` : leaderSingerName
 
   // Autoplay audio can be blocked unless there's a user gesture.
   // Start muted; unmute after first pointer interaction (no UI).
@@ -60,6 +122,8 @@ export function VideoPage() {
   const [idlePulsePct, setIdlePulsePct] = useState(2)
   const lastReactionIdRef = useRef<string | null>(null)
 
+  const [spotlights, setSpotlights] = useState<Spotlight[]>(() => makeSpotlights())
+
   // Prune old floaties defensively (prevents rare "stuck" items).
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -71,7 +135,7 @@ export function VideoPage() {
   }, [])
 
   // Idle pulsing: randomly between 0.5% and 5%.
-  // More nervous: shorter and random intervals.
+  // Nervous: shorter and random intervals.
   useEffect(() => {
     if (state.isPlaying) return
 
@@ -81,7 +145,7 @@ export function VideoPage() {
     const tick = () => {
       if (cancelled) return
       setIdlePulsePct(0.5 + Math.random() * 4.5)
-      t = window.setTimeout(tick, 180 + Math.random() * 420)
+      t = window.setTimeout(tick, 130 + Math.random() * 320)
     }
 
     tick()
@@ -90,6 +154,13 @@ export function VideoPage() {
       cancelled = true
       if (t) window.clearTimeout(t)
     }
+  }, [state.isPlaying])
+
+  // Refresh spotlight movement/colors while idle.
+  useEffect(() => {
+    if (state.isPlaying) return
+    const t = window.setInterval(() => setSpotlights(makeSpotlights()), 6500)
+    return () => window.clearInterval(t)
   }, [state.isPlaying])
 
   // Emoji floaties: only when people actually tap an emoji.
@@ -134,10 +205,10 @@ export function VideoPage() {
         id: floatyId(),
         kind: 'bubble',
         hue,
-        leftPct: 8 + Math.random() * 84,
-        size: 14 + Math.random() * 22,
-        opacity: 0.55 + Math.random() * 0.25,
-        rise: 260,
+        leftPct: 6 + Math.random() * 88,
+        size: 18 + Math.random() * 28,
+        opacity: 0.7 + Math.random() * 0.25,
+        rise: 280,
         durationMs: 5200,
         createdAt: Date.now(),
       }
@@ -147,75 +218,143 @@ export function VideoPage() {
       window.setTimeout(() => {
         setFloaties((cur) => cur.filter((b) => b.id !== floaty.id))
       }, floaty.durationMs + 200)
-    }, 850)
+    }, 760)
 
     return () => window.clearInterval(t)
   }, [state.isPlaying])
 
   const youtubeId = nowPlaying.song?.youtubeId
-  const embedUrl = useMemo(() => {
-    if (!youtubeId) return null
 
-    const params = new URLSearchParams({
-      autoplay: '1',
-      controls: '0',
-      rel: '0',
-      modestbranding: '1',
-      playsinline: '1',
-      mute: unmuted ? '0' : '1',
-    })
+  const playerHostRef = useRef<HTMLDivElement | null>(null)
+  const playerRef = useRef<any>(null)
+  const lastVideoIdRef = useRef<string | null>(null)
 
-    // Some environments behave better with an explicit origin.
+  // Initialize player once.
+  useEffect(() => {
+    let cancelled = false
+
+    const init = async () => {
+      if (!playerHostRef.current) return
+      if (playerRef.current) return
+
+      const YT = await loadYouTubeIFrameApi()
+      if (cancelled) return
+
+      playerRef.current = new YT.Player(playerHostRef.current, {
+        height: '100%',
+        width: '100%',
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          enablejsapi: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: () => {
+            try {
+              playerRef.current?.mute()
+            } catch {
+              // ignore
+            }
+          },
+          onStateChange: (ev: any) => {
+            // 0 = ended
+            if (ev?.data === 0) {
+              dispatch({ type: 'playback.stop' })
+            }
+          },
+        },
+      })
+    }
+
+    void init()
+
+    return () => {
+      cancelled = true
+    }
+  }, [dispatch])
+
+  // Keep player in sync with state.
+  useEffect(() => {
+    const player = playerRef.current
+    if (!player) return
+
     try {
-      params.set('origin', window.location.origin)
+      if (!youtubeId) {
+        player.stopVideo?.()
+        return
+      }
+
+      // Ensure correct video is loaded when a new song starts.
+      if (state.isPlaying) {
+        if (lastVideoIdRef.current !== youtubeId) {
+          lastVideoIdRef.current = youtubeId
+          player.loadVideoById?.(youtubeId)
+        } else {
+          player.playVideo?.()
+        }
+
+        if (unmuted) player.unMute?.()
+        else player.mute?.()
+      } else {
+        player.stopVideo?.()
+      }
     } catch {
       // ignore
     }
-
-    return `https://www.youtube-nocookie.com/embed/${youtubeId}?${params.toString()}`
-  }, [youtubeId, unmuted])
-
-  const showLeader = leaderScore > 0 && leaderSingerName.trim().length > 0
-  const leaderLabel = leaderSongTitle.trim()
-    ? `${leaderSingerName} • ${leaderSongTitle}`
-    : leaderSingerName
+  }, [state.isPlaying, unmuted, youtubeId])
 
   const effectiveCurrentBar = state.isPlaying ? currentBar : idlePulsePct
 
   return (
     <div className="relative min-h-screen bg-black">
+      {/* Video layer */}
       <div className="absolute inset-0">
-        {embedUrl ? (
-          <iframe
-            key={embedUrl}
-            className="h-full w-full"
-            src={embedUrl}
-            title="Karaoke video"
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
-        ) : (
-          <div className="h-full w-full bg-black" />
-        )}
+        <div ref={playerHostRef} className="h-full w-full" />
       </div>
 
-      {/* Gentle background movement near the bars */}
-      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        <motion.div
-          className="absolute -top-52 left-1/4 h-96 w-96 rounded-full bg-fuchsia-500/10 blur-3xl"
-          animate={{ x: [-120, 120, -120], y: [0, 40, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute -top-64 right-1/4 h-[28rem] w-[28rem] rounded-full bg-sky-400/10 blur-3xl"
-          animate={{ x: [140, -140, 140], y: [0, -30, 0] }}
-          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-        />
-      </div>
+      {/* Welcome image overlay (idle). Fades out before video shows. */}
+      <motion.div
+        className="pointer-events-none absolute inset-0 z-10"
+        animate={{ opacity: state.isPlaying ? 0 : 1 }}
+        transition={{ duration: 0.9, ease: 'easeInOut' }}
+        style={{
+          backgroundColor: 'black',
+          backgroundImage: `url(${WELCOME_IMAGE_URL})`,
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'center top',
+          backgroundSize: '100% auto',
+        }}
+      />
+
+      {/* Spotlights (idle only) */}
+      {!state.isPlaying && (
+        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          {spotlights.map((s) => (
+            <motion.div
+              key={s.id}
+              className="absolute -top-24 h-[28rem]"
+              style={{
+                left: `${s.leftPct}%`,
+                width: `${s.widthPct}%`,
+                filter: `blur(${s.blurPx}px)`,
+                transformOrigin: 'top center',
+                background: `radial-gradient(ellipse at top, hsla(${s.hue}, 100%, 70%, 0.35) 0%, transparent 70%)`,
+                mixBlendMode: 'screen',
+              }}
+              animate={{ x: [s.swayFrom, s.swayTo, s.swayFrom], rotate: [s.rotateFrom, s.rotateTo, s.rotateFrom] }}
+              transition={{ duration: s.durationSec, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Bubbles (idle) + emoji floaties (reactions) */}
-      <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
         <AnimatePresence>
           {floaties.map((b) => (
             <motion.div
@@ -235,10 +374,10 @@ export function VideoPage() {
                   style={{
                     width: b.size,
                     height: b.size,
-                    borderColor: `hsla(${b.hue ?? 200}, 90%, 80%, 0.55)`,
-                    backgroundColor: `hsla(${b.hue ?? 200}, 80%, 60%, 0.16)`,
-                    backgroundImage: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.35), transparent 55%), radial-gradient(circle at 70% 70%, hsla(${b.hue ?? 200}, 90%, 70%, 0.22), transparent 60%)`,
-                    boxShadow: `0 0 26px hsla(${b.hue ?? 200}, 90%, 70%, 0.28)`,
+                    borderColor: `hsla(${b.hue ?? 200}, 95%, 85%, 0.65)`,
+                    backgroundColor: `hsla(${b.hue ?? 200}, 95%, 65%, 0.26)`,
+                    backgroundImage: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.45), transparent 55%), radial-gradient(circle at 70% 70%, hsla(${b.hue ?? 200}, 95%, 70%, 0.30), transparent 60%)`,
+                    boxShadow: `0 0 34px hsla(${b.hue ?? 200}, 95%, 70%, 0.45)`,
                     backdropFilter: 'blur(2px)',
                   }}
                 />
@@ -249,7 +388,7 @@ export function VideoPage() {
       </div>
 
       {/* Two-bar overlay */}
-      <div className="pointer-events-none absolute inset-x-0 top-8 z-30">
+      <div className="pointer-events-none absolute inset-x-0 top-8 z-40">
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="space-y-3">
             {showLeader && (
@@ -282,15 +421,15 @@ export function VideoPage() {
                     : 'from-fuchsia-500 to-indigo-400'
                 }`}
                 animate={{ width: `${effectiveCurrentBar}%` }}
-                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
               />
 
               {/* Left-edge eager pulse (only when idle) */}
               {!state.isPlaying && (
                 <motion.div
                   className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white/20 to-transparent"
-                  animate={{ opacity: [0.25, 0.6, 0.25] }}
-                  transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
+                  animate={{ opacity: [0.25, 0.75, 0.25] }}
+                  transition={{ duration: 0.95, repeat: Infinity, ease: 'easeInOut' }}
                 />
               )}
 
@@ -300,10 +439,10 @@ export function VideoPage() {
                 style={{
                   background:
                     'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%)',
-                  opacity: state.isPlaying ? Math.min(0.65, 0.12 + currentScore / 120) : 0.22,
+                  opacity: state.isPlaying ? Math.min(0.65, 0.12 + currentScore / 120) : 0.28,
                 }}
                 animate={{ x: ['-70%', '140%'] }}
-                transition={{ duration: state.isPlaying ? 2.2 : 3.6, repeat: Infinity, ease: 'linear' }}
+                transition={{ duration: state.isPlaying ? 2.0 : 3.0, repeat: Infinity, ease: 'linear' }}
               />
 
               <div className="relative z-10 flex h-full items-center px-5 text-xl font-black tracking-tight text-white drop-shadow">
