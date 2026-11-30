@@ -14,7 +14,7 @@ export function createDefaultState(): KaraokeState {
     score: 0,
     leaderboard: [],
     lastReaction: null,
-    themeId: 'default',
+    themeId: 'partytime',
   }
 }
 
@@ -28,7 +28,9 @@ export function loadState(): KaraokeState {
       return createDefaultState()
     }
 
-    return { ...parsed, lastReaction: parsed.lastReaction ?? null }
+    const themeId = typeof parsed.themeId === 'string' && parsed.themeId !== 'default' ? parsed.themeId : 'partytime'
+
+    return { ...parsed, lastReaction: parsed.lastReaction ?? null, themeId }
   } catch {
     return createDefaultState()
   }

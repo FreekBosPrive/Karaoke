@@ -1,0 +1,144 @@
+# Themes / Party Layouts
+
+This application supports **party layouts** (also called **themes**) that change the look & feel of **all three pages**:
+
+- Artist (`/`)
+- Host (`/host`)
+- Video (`/video`)
+
+The Host selects the active theme from a dropdown in the Host UI. When the Host changes the theme, it updates immediately across open tabs/pages (Artist/Video) via the shared app state.
+
+## Current Theme
+
+The default and currently shipped theme is:
+
+- **Partytime** (`partytime`)
+
+## Where Themes Live
+
+Themes are defined in:
+
+- `web/src/theme/themes.ts`
+
+Each theme has an ID, display name, and a set of visual tokens (colors/gradients/images).
+
+The helper used to resolve the active theme is:
+
+- `web/src/theme/getTheme.ts`
+
+The theme is applied globally (CSS variables on `<html>`) by:
+
+- `web/src/theme/ThemeApplier.tsx`
+
+The global background is read from CSS variables in:
+
+- `web/src/index.css`
+
+## How The Theme Is Stored
+
+The active theme ID is part of the shared karaoke state:
+
+- `web/src/state/types.ts` (`themeId`)
+- `web/src/state/reducer.ts` (default + `theme.set` action)
+
+The store persists the state in the browser and syncs between tabs:
+
+- `web/src/state/store.ts` (localStorage + BroadcastChannel)
+
+This means:
+
+- If the browser refreshes, the selected theme remains.
+- If multiple pages are open (Artist/Host/Video), a theme change on Host propagates immediately.
+
+## Adding A New Theme (Step-by-step)
+
+### 1) Add required assets (images)
+
+Put theme-specific images under:
+
+- `web/public/images/`
+
+Examples:
+
+- Welcome background for idle video mode
+- Optional backgrounds/textures used by Artist/Host pages
+
+After adding the file, it will be available by URL at runtime as:
+
+- `/images/<file-name>`
+
+Example (current welcome image):
+
+- `web/public/images/karaoke-party-welcome.png` → `/images/karaoke-party-welcome.png`
+
+### 2) Register the theme in code
+
+Edit:
+
+- `web/src/theme/themes.ts`
+
+Add a new entry to `THEMES`:
+
+- Choose a unique `id` (lowercase, no spaces)
+- Provide a human-readable `name`
+- Set `appBackgroundCss` (a CSS background string)
+- Optionally set `welcomeImageUrl` (used by the Video page idle/welcome screen)
+- Optionally set `accentA`/`accentB`/`accentC`
+
+Minimal example:
+
+```ts
+{
+  id: 'christmas',
+  name: 'Christmas',
+  appBackgroundCss:
+    'radial-gradient(1200px circle at 20% 10%, #0b3d2e 0%, transparent 60%), linear-gradient(180deg, #050510 0%, #071a12 100%)',
+  welcomeImageUrl: '/images/karaoke-christmas-welcome.png',
+  accentA: '#22c55e',
+  accentB: '#ef4444',
+  accentC: '#fbbf24',
+}
+```
+
+### 3) Make the theme affect more UI (optional but recommended)
+
+Right now the theme is already applied globally via:
+
+- `--app-bg` (changes background on all pages)
+
+To theme more UI elements, use CSS variables instead of hard-coded colors.
+
+Recommended approach:
+
+- Add new tokens to `KaraokeTheme` (`web/src/theme/types.ts`)
+- Apply them as CSS variables in `ThemeApplier` (`web/src/theme/ThemeApplier.tsx`)
+- Consume them in components via CSS variables (inline style or Tailwind with arbitrary values)
+
+Example consumption patterns:
+
+- Inline: `style={{ background: 'var(--panel-bg)' }}`
+- Tailwind arbitrary value: `className="bg-[var(--panel-bg)]"`
+
+### 4) Verify it shows up in the Host dropdown
+
+The Host page builds the selector from the `THEMES` list:
+
+- `web/src/pages/HostPage.tsx`
+
+So once your theme is added to `THEMES`, it will automatically appear.
+
+## Video Page: Welcome Background
+
+The Video page uses the active theme’s `welcomeImageUrl` to show the idle welcome screen.
+
+Implementation:
+
+- `web/src/pages/VideoPage.tsx`
+
+Behavior:
+
+- When idle: welcome background is visible.
+- When playback starts: it fades out.
+- When playback ends (natural end or Host stop): it fades back in.
+
+The image is set to stretch **left-to-right** (100% width) while preserving aspect ratio.

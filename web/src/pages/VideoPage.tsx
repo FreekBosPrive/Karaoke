@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { getNowPlaying } from '../state/reducer'
 import { useKaraokeActions, useKaraokeState } from '../state/store'
 import { REACTIONS } from '../state/types'
+import { getTheme } from '../theme/getTheme'
 
 type Floaty = {
   id: string
@@ -29,8 +30,6 @@ type Spotlight = {
   swayTo: number
   durationSec: number
 }
-
-const WELCOME_IMAGE_URL = '/karaoke-party-welcome.png'
 
 function floatyId() {
   return `f_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`
@@ -91,6 +90,8 @@ export function VideoPage() {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
+
+  const theme = useMemo(() => getTheme(state.themeId), [state.themeId])
 
   const leader = state.leaderboard.length ? state.leaderboard[0] : null
   const leaderScore = leader?.score ?? 0
@@ -324,7 +325,7 @@ export function VideoPage() {
         transition={{ duration: 0.9, ease: 'easeInOut' }}
         style={{
           backgroundColor: 'black',
-          backgroundImage: `url(${WELCOME_IMAGE_URL})`,
+          backgroundImage: theme.welcomeImageUrl ? `url(${theme.welcomeImageUrl})` : 'none',
           backgroundRepeat: 'no-repeat',
           backgroundPosition: 'center top',
           backgroundSize: '100% auto',

@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ArtistPage } from './pages/ArtistPage'
 import { HostPage } from './pages/HostPage'
 import { VideoPage } from './pages/VideoPage'
+import { ThemeApplier } from './theme/ThemeApplier'
 
 function NotFound() {
   return (
@@ -23,5 +24,9 @@ const router = createBrowserRouter([
 ])
 
 export default function App() {
-  return <RouterProvider router={router} />
+  return (
+    <ThemeApplier>
+      <RouterProvider router={router} />
+    </ThemeApplier>
+  )
 }

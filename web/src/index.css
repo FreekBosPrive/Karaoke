@@ -4,6 +4,15 @@
 
 :root {
   color-scheme: dark;
+
+  /* These are overwritten by ThemeApplier at runtime. */
+  --app-bg: radial-gradient(1200px circle at 20% 10%, #2a1b66 0%, transparent 60%),
+    radial-gradient(900px circle at 80% 20%, #0b3b6d 0%, transparent 55%),
+    linear-gradient(180deg, #050510 0%, #0b0a13 40%, #050510 100%);
+
+  --accent-a: #f0abfc;
+  --accent-b: #818cf8;
+  --accent-c: #34d399;
 }
 
 html,
@@ -15,9 +24,7 @@ body {
   margin: 0;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial,
     'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji';
-  background: radial-gradient(1200px circle at 20% 10%, #2a1b66 0%, transparent 60%),
-    radial-gradient(900px circle at 80% 20%, #0b3b6d 0%, transparent 55%),
-    linear-gradient(180deg, #050510 0%, #0b0a13 40%, #050510 100%);
+  background: var(--app-bg);
   color: #f3f4f6;
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying, getHighScore } from '../state/reducer'
+import { THEMES } from '../theme/themes'
 
 const HOST_EMAIL = 'freek@freekbos.de'
 
@@ -54,6 +55,21 @@ export function HostPage() {
               >
                 Reset party
               </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-black/30 p-3">
+              <div className="text-xs uppercase tracking-widest text-white/50">Theme</div>
+              <select
+                className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white/90"
+                value={state.themeId}
+                onChange={(e) => dispatch({ type: 'theme.set', themeId: e.target.value })}
+              >
+                {THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="mt-4 rounded-xl bg-black/30 p-3">
