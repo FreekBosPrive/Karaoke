@@ -13,6 +13,7 @@ type Floaty = {
   size: number
   opacity: number
   rise: number
+  drift?: number
   durationMs: number
   createdAt: number
   hue?: number
@@ -29,6 +30,21 @@ type Spotlight = {
   swayFrom: number
   swayTo: number
   durationSec: number
+  opacity: number
+  lampPulseSec: number
+}
+
+type Spark = {
+  id: string
+  x: number
+  y: number
+  dx: number
+  dy: number
+  durationMs: number
+  hue: number
+  width: number
+  height: number
+  rotate: number
 }
 
 function floatyId() {
@@ -40,15 +56,17 @@ function clampPct(value: number) {
 }
 
 function makeSpotlights(): Spotlight[] {
-  const base = [15, 35, 60, 82]
+  const base = [14, 36, 60, 84]
   return base.map((leftPct, idx) => {
     const hue = Math.floor(Math.random() * 360)
-    const widthPct = 22 + Math.random() * 22
-    const blurPx = 30 + Math.random() * 40
-    const rotateFrom = -18 + Math.random() * 22
-    const rotateTo = -18 + Math.random() * 22
-    const sway = 22 + Math.random() * 28
-    const durationSec = 7 + Math.random() * 7
+    const widthPct = 34 + Math.random() * 26
+    const blurPx = 10 + Math.random() * 18
+    const rotateFrom = -26 + Math.random() * 52
+    const rotateTo = -26 + Math.random() * 52
+    const sway = 34 + Math.random() * 44
+    const durationSec = 5.5 + Math.random() * 6.5
+    const opacity = 0.6 + Math.random() * 0.25
+    const lampPulseSec = 1.6 + Math.random() * 1.8
 
     return {
       id: `s_${idx}`,
@@ -61,6 +79,8 @@ function makeSpotlights(): Spotlight[] {
       swayFrom: -sway,
       swayTo: sway,
       durationSec,
+      opacity,
+      lampPulseSec,
     }
   })
 }
@@ -108,6 +128,10 @@ export function VideoPage() {
   const showLeader = leaderScore > 0 && leaderSingerName.trim().length > 0
   const leaderLabel = leaderSongTitle.trim() ? `${leaderSingerName} • ${leaderSongTitle}` : leaderSingerName
 
+
+  const isBeatingLeader = state.isPlaying && leaderScore > 0 && currentScore > leaderScore
+  const isBreakthrough = breakthroughAt !== null
+
   // Autoplay audio can be blocked unless there's a user gesture.
   // Start muted; unmute after first pointer interaction (no UI).
   const [unmuted, setUnmuted] = useState(false)
@@ -124,6 +148,12 @@ export function VideoPage() {
   const lastReactionIdRef = useRef<string | null>(null)
 
   const [spotlights, setSpotlights] = useState<Spotlight[]>(() => makeSpotlights())
+
+  const currentBarHostRef = useRef<HTMLDivElement | null>(null)
+
+  const [sparks, setSparks] = useState<Spark[]>([])
+  const [breakthroughAt, setBreakthroughAt] = useState<number | null>(null)
+  const wasBeatingLeaderRef = useRef(false)
 
   // Prune old floaties defensively (prevents rare "stuck" items).
   useEffect(() => {
@@ -197,32 +227,98 @@ export function VideoPage() {
   }, [state.isPlaying, state.lastReaction])
 
   // Idle bubbles: gentle, low-energy movement.
+  // They should drift all the way off-screen (no mid-air stopping).
   useEffect(() => {
     if (state.isPlaying) return
 
     const t = window.setInterval(() => {
       const hue = Math.floor(Math.random() * 360)
+      const viewH = Math.max(window.innerHeight, 720)
+
       const floaty: Floaty = {
         id: floatyId(),
         kind: 'bubble',
         hue,
         leftPct: 6 + Math.random() * 88,
-        size: 18 + Math.random() * 28,
-        opacity: 0.7 + Math.random() * 0.25,
-        rise: 280,
-        durationMs: 5200,
+        size: 18 + Math.random() * 30,
+        opacity: 0.72 + Math.random() * 0.25,
+        rise: viewH + 260,
+        drift: -60 + Math.random() * 120,
+        durationMs: 8200,
         createdAt: Date.now(),
       }
 
-      setFloaties((cur) => [...cur.slice(-30), floaty])
+      setFloaties((cur) => [...cur.slice(-36), floaty])
 
       window.setTimeout(() => {
         setFloaties((cur) => cur.filter((b) => b.id !== floaty.id))
-      }, floaty.durationMs + 200)
-    }, 760)
+      }, floaty.durationMs + 400)
+    }, 640)
 
     return () => window.clearInterval(t)
   }, [state.isPlaying])
+
+
+  // Soundbarrier moment: when the singer crosses the leader score.
+  useEffect(() => {
+    if (!state.isPlaying) {
+      wasBeatingLeaderRef.current = false
+      setBreakthroughAt(null)
+      setSparks([])
+      return
+    }
+
+    const nowBeating = leaderScore > 0 && currentScore > leaderScore
+    const wasBeating = wasBeatingLeaderRef.current
+    wasBeatingLeaderRef.current = nowBeating
+
+    if (wasBeating || !nowBeating) {
+      if (wasBeating && !nowBeating) {
+        setBreakthroughAt(null)
+      }
+      return
+    }
+
+    const at = Date.now()
+    setBreakthroughAt(at)
+
+    const rect = currentBarHostRef.current?.getBoundingClientRect()
+    const widthPct = state.isPlaying ? currentBar : idlePulsePct
+    const startX = rect ? rect.left + (rect.width * widthPct) / 100 : window.innerWidth * 0.6
+    const startY = rect ? rect.top + rect.height / 2 : 96
+
+    const burst: Spark[] = Array.from({ length: 22 }).map((_, idx) => {
+      const hue = (280 + Math.random() * 80) % 360
+      const dx = 60 + Math.random() * 180
+      const dy = -120 + Math.random() * 240
+      const durationMs = 520 + Math.random() * 620
+      const width = 16 + Math.random() * 18
+      const height = 3 + Math.random() * 3
+      const rotate = -35 + Math.random() * 70
+
+      return {
+        id: `sp_${at}_${idx}`,
+        x: startX,
+        y: startY,
+        dx,
+        dy,
+        durationMs,
+        hue,
+        width,
+        height,
+        rotate,
+      }
+    })
+
+    setSparks((cur) => [...cur.slice(-40), ...burst])
+
+    const t = window.setTimeout(() => {
+      setBreakthroughAt((cur) => (cur === at ? null : cur))
+      setSparks((cur) => cur.filter((s) => !s.id.startsWith(`sp_${at}_`)))
+    }, 1400)
+
+    return () => window.clearTimeout(t)
+  }, [currentScore, currentBar, idlePulsePct, leaderScore, state.isPlaying])
 
   const youtubeId = nowPlaying.song?.youtubeId
 
@@ -314,7 +410,7 @@ export function VideoPage() {
   return (
     <div className="relative min-h-screen bg-black">
       {/* Video layer */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 z-0">
         <div ref={playerHostRef} className="h-full w-full" />
       </div>
 
@@ -325,9 +421,9 @@ export function VideoPage() {
         transition={{ duration: 0.9, ease: 'easeInOut' }}
         style={{
           backgroundColor: 'black',
-          backgroundImage: theme.welcomeImageUrl ? `url(${theme.welcomeImageUrl})` : 'none',
+          backgroundImage: `url(${theme.welcomeImageUrl ?? '/images/karaoke-party-welcome.png'})`,
           backgroundRepeat: 'no-repeat',
-          backgroundPosition: 'center top',
+          backgroundPosition: 'center center',
           backgroundSize: '100% auto',
         }}
       />
@@ -338,21 +434,66 @@ export function VideoPage() {
           {spotlights.map((s) => (
             <motion.div
               key={s.id}
-              className="absolute -top-24 h-[28rem]"
+              className="absolute -top-40 h-[52rem]"
               style={{
                 left: `${s.leftPct}%`,
                 width: `${s.widthPct}%`,
                 filter: `blur(${s.blurPx}px)`,
                 transformOrigin: 'top center',
-                background: `radial-gradient(ellipse at top, hsla(${s.hue}, 100%, 70%, 0.35) 0%, transparent 70%)`,
+                clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
+                background: `linear-gradient(to bottom, hsla(${s.hue}, 100%, 75%, ${s.opacity}) 0%, hsla(${s.hue}, 100%, 70%, ${s.opacity * 0.35}) 28%, transparent 85%)`,
                 mixBlendMode: 'screen',
+                opacity: 0.95,
               }}
               animate={{ x: [s.swayFrom, s.swayTo, s.swayFrom], rotate: [s.rotateFrom, s.rotateTo, s.rotateFrom] }}
               transition={{ duration: s.durationSec, repeat: Infinity, ease: 'easeInOut' }}
             />
           ))}
+
+          {spotlights.map((s) => (
+            <motion.div
+              key={`${s.id}_lamp`}
+              className="absolute -top-4 h-20 w-20 rounded-full"
+              style={{
+                left: `${s.leftPct + s.widthPct / 2 - 2}%`,
+                background: `radial-gradient(circle, hsla(${s.hue}, 100%, 85%, 0.95) 0%, hsla(${s.hue}, 100%, 75%, 0.55) 35%, transparent 70%)`,
+                filter: 'blur(1px)',
+                mixBlendMode: 'screen',
+              }}
+              animate={{ opacity: [0.65, 1, 0.65] }}
+              transition={{ duration: s.lampPulseSec, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          ))}
         </div>
       )}
+
+      {/* Sparks (soundbarrier / beating the leader) */}
+      <div className="pointer-events-none absolute inset-0 z-25">
+        <AnimatePresence>
+          {sparks.map((s) => (
+            <motion.div
+              key={s.id}
+              className="absolute"
+              style={{ left: s.x, top: s.y }}
+              initial={{ opacity: 0, scale: 0.6, x: 0, y: 0 }}
+              animate={{ opacity: 1, scale: [1, 1.25, 0.7], x: s.dx, y: s.dy }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: s.durationMs / 1000, ease: 'easeOut' }}
+            >
+              <div
+                style={{
+                  width: s.width,
+                  height: s.height,
+                  borderRadius: 999,
+                  background: `linear-gradient(90deg, hsla(${s.hue}, 100%, 70%, 0.95), rgba(255,255,255,0.9), transparent)`,
+                  boxShadow: `0 0 18px hsla(${s.hue}, 100%, 70%, 0.75)`,
+                  transform: `rotate(${s.rotate}deg)`,
+                }}
+              />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
 
       {/* Bubbles (idle) + emoji floaties (reactions) */}
       <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
@@ -363,7 +504,12 @@ export function VideoPage() {
               className="absolute bottom-6"
               style={{ left: `${b.leftPct}%`, opacity: b.opacity }}
               initial={{ opacity: 0, y: 0, scale: 0.9 }}
-              animate={{ opacity: b.opacity, y: -b.rise, scale: 1 }}
+              animate={{
+                opacity: b.opacity,
+                y: -b.rise,
+                scale: 1,
+                x: b.kind === 'bubble' ? b.drift ?? 0 : 0,
+              }}
               exit={{ opacity: 0 }}
               transition={{ duration: b.durationMs / 1000, ease: 'easeOut' }}
             >
@@ -414,16 +560,72 @@ export function VideoPage() {
               </div>
             )}
 
-            <div className="relative h-12 overflow-hidden rounded-full bg-white/10">
+            <motion.div
+              ref={currentBarHostRef}
+              className="relative h-12 overflow-hidden rounded-full bg-white/10"
+              animate={
+                isBreakthrough
+                  ? { x: [0, -8, 8, -6, 6, -4, 4, 0] }
+                  : { x: 0 }
+              }
+              transition={
+                isBreakthrough
+                  ? { duration: 0.6, ease: 'easeInOut' }
+                  : { duration: 0.2 }
+              }
+            >
               <motion.div
                 className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${
-                  state.isPlaying && currentScore > leaderScore
-                    ? 'from-fuchsia-400 via-rose-400 to-amber-300'
-                    : 'from-fuchsia-500 to-indigo-400'
+                  isBeatingLeader
+                    ? 'from-amber-300 via-rose-400 to-fuchsia-400'
+                    : state.isPlaying && currentScore > leaderScore
+                      ? 'from-fuchsia-400 via-rose-400 to-amber-300'
+                      : 'from-fuchsia-500 to-indigo-400'
                 }`}
-                animate={{ width: `${effectiveCurrentBar}%` }}
-                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-              />
+                animate={{
+                  width: `${effectiveCurrentBar}%`,
+                  scaleY: isBeatingLeader ? [1, 1.28, 1] : 1,
+                }}
+                transition={{
+                  width: { type: 'spring', stiffness: 280, damping: 22 },
+                  scaleY: isBeatingLeader
+                    ? { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }
+                    : { duration: 0.2 },
+                }}
+                style={{
+                  filter: isBeatingLeader
+                    ? 'drop-shadow(0 0 18px rgba(255,110,70,0.7)) drop-shadow(0 0 34px rgba(255,220,120,0.35))'
+                    : undefined,
+                }}
+              >
+                {/* Fire + energy layer (only while beating leader) */}
+                {isBeatingLeader && (
+                  <>
+                    <motion.div
+                      className="absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.55), transparent 55%), radial-gradient(circle at 65% 30%, rgba(255,240,150,0.55), transparent 60%), linear-gradient(90deg, rgba(255,80,40,0.0) 0%, rgba(255,80,40,0.65) 45%, rgba(255,200,90,0.55) 70%, rgba(255,255,255,0.15) 100%)',
+                        mixBlendMode: 'screen',
+                        opacity: 0.85,
+                      }}
+                      animate={{ x: ['-20%', '120%'] }}
+                      transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}
+                    />
+                    <motion.div
+                      className="absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.65) 50%, transparent 100%)',
+                        mixBlendMode: 'screen',
+                        opacity: 0.7,
+                      }}
+                      animate={{ x: ['-70%', '140%'] }}
+                      transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
+                    />
+                  </>
+                )}
+              </motion.div>
 
               {/* Left-edge eager pulse (only when idle) */}
               {!state.isPlaying && (
@@ -449,7 +651,7 @@ export function VideoPage() {
               <div className="relative z-10 flex h-full items-center px-5 text-xl font-black tracking-tight text-white drop-shadow">
                 {currentSingerName}
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </div>

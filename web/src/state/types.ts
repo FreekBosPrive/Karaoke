@@ -53,7 +53,7 @@ export type KaraokeState = {
 export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: number; label: string }> = [
   { key: 'fire', emoji: '🔥', weight: 3, label: '+3' },
   { key: 'heart', emoji: '❤️', weight: 2, label: '+2' },
-  { key: 'thumbsUp', emoji: '👍', weight: 1, label: '+1' },
+  { key: 'thumbsUp', emoji: '👏', weight: 1, label: '+1' },
   { key: 'neutral', emoji: '😐', weight: 0, label: '0' },
   { key: 'lol', emoji: '😂', weight: -2, label: '-2' },
   { key: 'thumbsDown', emoji: '👎', weight: -3, label: '-3' },
