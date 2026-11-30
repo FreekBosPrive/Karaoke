@@ -9,8 +9,7 @@ export function sendPresenceHeartbeat(payload: PresenceHeartbeatPayload) {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const blob = new Blob([body], { type: 'application/json' })
-      navigator.sendBeacon('/api/presence/heartbeat', blob)
-      return
+      if (navigator.sendBeacon('/api/presence/heartbeat', blob)) return
     }
   } catch {
     // ignore

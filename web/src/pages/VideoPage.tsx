@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getNowPlaying } from '../state/reducer'
-import { useKaraokeActions, useKaraokeState } from '../state/store'
+import { claimViewer, releaseViewer, useKaraokeActions, useKaraokeState } from '../state/store'
+import { uuid } from '../state/util'
 import { REACTIONS } from '../state/types'
 import { getTheme } from '../theme/getTheme'
+import { SingerScoreBar } from '../ui/SingerScoreBar'
 
 type Floaty = {
   id: string
@@ -32,19 +34,6 @@ type Spotlight = {
   durationSec: number
   opacity: number
   lampPulseSec: number
-}
-
-type Spark = {
-  id: string
-  x: number
-  y: number
-  dx: number
-  dy: number
-  durationMs: number
-  hue: number
-  width: number
-  height: number
-  rotate: number
 }
 
 function floatyId() {
@@ -103,33 +92,69 @@ function loadYouTubeIFrameApi(): Promise<any> {
 }
 
 export function VideoPage() {
+  const [viewerId] = useState(uuid)
+  const [viewerStatus, setViewerStatus] = useState<'waiting' | 'active' | 'occupied' | 'offline'>('waiting')
   useEffect(() => {
     document.title = 'Karaoke (video)'
-  }, [])
+    let cancelled = false
+    let renewing = false
+    const renew = async () => {
+      if (renewing) return
+      renewing = true
+      const next = await claimViewer(viewerId)
+      renewing = false
+      if (!cancelled) setViewerStatus((current) => next === 'offline' && current === 'active' ? current : next)
+      else if (next === 'active') releaseViewer(viewerId)
+    }
+    const release = () => releaseViewer(viewerId)
+    const initial = window.setTimeout(renew, 0)
+    const interval = window.setInterval(renew, 8_000)
+    window.addEventListener('pagehide', release)
+    window.addEventListener('pageshow', renew)
+    return () => {
+      cancelled = true
+      window.clearTimeout(initial)
+      window.clearInterval(interval)
+      window.removeEventListener('pagehide', release)
+      window.removeEventListener('pageshow', renew)
+      release()
+    }
+  }, [viewerId])
 
+  if (viewerStatus !== 'active') {
+    return (
+      <div role="status" className="grid min-h-screen place-items-center bg-black p-6 text-center text-lg">
+        {viewerStatus === 'occupied' ? 'There is already a video page started.' : viewerStatus === 'offline' ? 'Couldn’t connect the video page. Retrying…' : 'Connecting video page…'}
+      </div>
+    )
+  }
+
+  return <VideoStage viewerId={viewerId} />
+}
+
+function VideoStage({ viewerId }: { viewerId: string }) {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
 
   const theme = useMemo(() => getTheme(state.themeId), [state.themeId])
 
-  const leader = state.leaderboard.length ? state.leaderboard[0] : null
-  const leaderScore = leader?.score ?? 0
-  const currentScore = Math.max(state.score, 0)
-
-  const denom = Math.max(leaderScore, currentScore, 1)
-  const leaderBar = clampPct((leaderScore / denom) * 100)
-  const currentBar = clampPct((currentScore / denom) * 100)
+  const leader = state.leaderboard[0]
+  const showLeader = Boolean(leader)
+  const scoreFloor = leader && leader.score <= 0 ? leader.score - 1 : 0
+  const leaderScore = (leader?.score ?? 0) - scoreFloor
+  const currentScore = state.score - scoreFloor
+  const scale = Math.max(leaderScore, currentScore, 1)
+  const leaderBar = clampPct((leaderScore / scale) * 100)
+  const currentBar = clampPct((currentScore / scale) * 100)
+  const isBeatingLeader = state.isPlaying && showLeader && currentScore > leaderScore
+  const heat = state.isPlaying ? clampPct((currentScore / (showLeader ? leaderScore : 30)) * 100) / 100 : 0
 
   const currentSingerName = nowPlaying.entry?.singerName ?? ''
   const leaderSingerName = leader?.singerName ?? ''
   const leaderSongTitle = leader?.songTitle ?? ''
 
-  const showLeader = leaderScore > 0 && leaderSingerName.trim().length > 0
   const leaderLabel = leaderSongTitle.trim() ? `${leaderSingerName} • ${leaderSongTitle}` : leaderSingerName
-
-
-  const isBeatingLeader = state.isPlaying && leaderScore > 0 && currentScore > leaderScore
 
   // Autoplay audio can be blocked unless there's a user gesture.
   // Start muted; unmute after first pointer interaction (no UI).
@@ -144,17 +169,9 @@ export function VideoPage() {
 
   const [floaties, setFloaties] = useState<Floaty[]>([])
   const [idlePulsePct, setIdlePulsePct] = useState(2)
-  const lastReactionIdRef = useRef<string | null>(null)
+  const shownReactions = useRef(new Set<string>())
 
   const [spotlights, setSpotlights] = useState<Spotlight[]>(() => makeSpotlights())
-
-  const currentBarHostRef = useRef<HTMLDivElement | null>(null)
-
-  const [sparks, setSparks] = useState<Spark[]>([])
-  const [breakthroughAt, setBreakthroughAt] = useState<number | null>(null)
-  const wasBeatingLeaderRef = useRef(false)
-
-  const isBreakthrough = breakthroughAt !== null
 
   // Prune old floaties defensively (prevents rare "stuck" items).
   useEffect(() => {
@@ -197,55 +214,44 @@ export function VideoPage() {
 
   // Emoji floaties: only when people actually tap an emoji.
   useEffect(() => {
-    if (!state.isPlaying) return
-    if (!state.lastReaction) return
+    const pending = state.recentReactions.filter((event) => !shownReactions.current.has(event.id) && Date.now() - Date.parse(event.at) < 4_000)
+    shownReactions.current = new Set(state.recentReactions.map((event) => event.id))
+    if (!state.isPlaying || !pending.length) return
 
-    if (lastReactionIdRef.current === state.lastReaction.id) return
-    lastReactionIdRef.current = state.lastReaction.id
-
-    const reaction = REACTIONS.find((r) => r.key === state.lastReaction?.emoji)
-    if (!reaction) return
-
-    const floaty: Floaty = {
-      id: floatyId(),
+    const floaties: Floaty[] = pending.map((event) => ({
+      id: event.id,
       kind: 'emoji',
-      emoji: reaction.emoji,
+      emoji: REACTIONS.find((reaction) => reaction.key === event.emoji)?.emoji,
       leftPct: 10 + Math.random() * 80,
       size: 30 + Math.random() * 26,
       opacity: 1,
       rise: 320,
       durationMs: 2400,
       createdAt: Date.now(),
-    }
+    }))
 
-    setFloaties((cur) => [...cur.slice(-40), floaty])
-
-    const t = window.setTimeout(() => {
-      setFloaties((cur) => cur.filter((b) => b.id !== floaty.id))
-    }, floaty.durationMs + 200)
-
-    return () => window.clearTimeout(t)
-  }, [state.isPlaying, state.lastReaction])
+    const ids = new Set(floaties.map((floaty) => floaty.id))
+    const start = window.setTimeout(() => setFloaties((current) => [...current, ...floaties].slice(-64)), 0)
+    window.setTimeout(() => setFloaties((current) => current.filter((floaty) => !ids.has(floaty.id))), 2_600)
+    return () => window.clearTimeout(start)
+  }, [state.isPlaying, state.recentReactions])
 
   // Idle bubbles: gentle, low-energy movement.
-  // They should drift all the way off-screen (no mid-air stopping).
   useEffect(() => {
     if (state.isPlaying) return
 
     const t = window.setInterval(() => {
       const hue = Math.floor(Math.random() * 360)
-      const viewH = Math.max(window.innerHeight, 720)
-
       const floaty: Floaty = {
         id: floatyId(),
         kind: 'bubble',
         hue,
-        leftPct: 6 + Math.random() * 88,
+        leftPct: 8 + Math.random() * 84,
         size: 18 + Math.random() * 30,
         opacity: 0.72 + Math.random() * 0.25,
-        rise: viewH + 260,
-        drift: -60 + Math.random() * 120,
-        durationMs: 8200,
+        rise: 260,
+        drift: -36 + Math.random() * 72,
+        durationMs: 5200,
         createdAt: Date.now(),
       }
 
@@ -260,72 +266,13 @@ export function VideoPage() {
   }, [state.isPlaying])
 
 
-  // Soundbarrier moment: when the singer crosses the leader score.
-  useEffect(() => {
-    if (!state.isPlaying) {
-      wasBeatingLeaderRef.current = false
-      setBreakthroughAt(null)
-      setSparks([])
-      return
-    }
-
-    const nowBeating = leaderScore > 0 && currentScore > leaderScore
-    const wasBeating = wasBeatingLeaderRef.current
-    wasBeatingLeaderRef.current = nowBeating
-
-    if (wasBeating || !nowBeating) {
-      if (wasBeating && !nowBeating) {
-        setBreakthroughAt(null)
-      }
-      return
-    }
-
-    const at = Date.now()
-    setBreakthroughAt(at)
-
-    const rect = currentBarHostRef.current?.getBoundingClientRect()
-    const widthPct = state.isPlaying ? currentBar : idlePulsePct
-    const startX = rect ? rect.left + (rect.width * widthPct) / 100 : window.innerWidth * 0.6
-    const startY = rect ? rect.top + rect.height / 2 : 96
-
-    const burst: Spark[] = Array.from({ length: 22 }).map((_, idx) => {
-      const hue = (280 + Math.random() * 80) % 360
-      const dx = 60 + Math.random() * 180
-      const dy = -120 + Math.random() * 240
-      const durationMs = 520 + Math.random() * 620
-      const width = 16 + Math.random() * 18
-      const height = 3 + Math.random() * 3
-      const rotate = -35 + Math.random() * 70
-
-      return {
-        id: `sp_${at}_${idx}`,
-        x: startX,
-        y: startY,
-        dx,
-        dy,
-        durationMs,
-        hue,
-        width,
-        height,
-        rotate,
-      }
-    })
-
-    setSparks((cur) => [...cur.slice(-40), ...burst])
-
-    const t = window.setTimeout(() => {
-      setBreakthroughAt((cur) => (cur === at ? null : cur))
-      setSparks((cur) => cur.filter((s) => !s.id.startsWith(`sp_${at}_`)))
-    }, 1400)
-
-    return () => window.clearTimeout(t)
-  }, [currentScore, currentBar, idlePulsePct, leaderScore, state.isPlaying])
-
   const youtubeId = nowPlaying.song?.youtubeId
+  const playingEntryId = nowPlaying.entry?.id
 
   const playerHostRef = useRef<HTMLDivElement | null>(null)
   const playerRef = useRef<any>(null)
-  const lastVideoIdRef = useRef<string | null>(null)
+  const loadedEntryRef = useRef<string | null>(null)
+  const [playerReady, setPlayerReady] = useState(false)
 
   // Initialize player once.
   useEffect(() => {
@@ -338,7 +285,11 @@ export function VideoPage() {
       const YT = await loadYouTubeIFrameApi()
       if (cancelled) return
 
-      playerRef.current = new YT.Player(playerHostRef.current, {
+      const host = playerHostRef.current
+      if (!host) return
+      const playerMount = document.createElement('div')
+      host.replaceChildren(playerMount)
+      playerRef.current = new YT.Player(playerMount, {
         height: '100%',
         width: '100%',
         host: 'https://www.youtube-nocookie.com',
@@ -353,16 +304,19 @@ export function VideoPage() {
         },
         events: {
           onReady: () => {
+            if (cancelled) return
             try {
               playerRef.current?.mute()
             } catch {
               // ignore
             }
+            setPlayerReady(true)
           },
           onStateChange: (ev: any) => {
             // 0 = ended
-            if (ev?.data === 0) {
-              dispatch({ type: 'playback.stop' })
+            const entryId = loadedEntryRef.current
+            if (!cancelled && ev?.data === 0 && entryId) {
+              void dispatch({ type: 'playback.ended', entryId, viewerId })
             }
           },
         },
@@ -373,43 +327,37 @@ export function VideoPage() {
 
     return () => {
       cancelled = true
+      playerRef.current?.destroy?.()
+      playerRef.current = null
     }
-  }, [dispatch])
+  }, [dispatch, viewerId])
 
   // Keep player in sync with state.
   useEffect(() => {
     const player = playerRef.current
-    if (!player) return
+    if (!player || !playerReady) return
 
     try {
-      if (!youtubeId) {
+      if (!youtubeId || !playingEntryId || !state.isPlaying) {
+        loadedEntryRef.current = null
         player.stopVideo?.()
         return
       }
 
       // Ensure correct video is loaded when a new song starts.
-      if (state.isPlaying) {
-        if (lastVideoIdRef.current !== youtubeId) {
-          lastVideoIdRef.current = youtubeId
-          player.loadVideoById?.(youtubeId)
-        } else {
-          player.playVideo?.()
-        }
-
-        if (unmuted) player.unMute?.()
-        else player.mute?.()
-      } else {
-        player.stopVideo?.()
+      if (loadedEntryRef.current !== playingEntryId) {
+        loadedEntryRef.current = playingEntryId
+        player.loadVideoById?.(youtubeId)
       }
+      if (unmuted) player.unMute?.()
+      else player.mute?.()
     } catch {
       // ignore
     }
-  }, [state.isPlaying, unmuted, youtubeId])
-
-  const effectiveCurrentBar = state.isPlaying ? currentBar : idlePulsePct
+  }, [state.isPlaying, unmuted, youtubeId, playingEntryId, playerReady])
 
   return (
-    <div className="relative min-h-screen bg-black">
+    <div className="relative min-h-screen overflow-hidden bg-black">
       {/* Video layer */}
       <div className="absolute inset-0 z-0">
         <div ref={playerHostRef} className="h-full w-full" />
@@ -417,17 +365,15 @@ export function VideoPage() {
 
       {/* Welcome image overlay (idle). Fades out before video shows. */}
       <motion.div
-        className="pointer-events-none absolute inset-0 z-10"
+        className="pointer-events-none absolute inset-0 z-10 bg-black"
         animate={{ opacity: state.isPlaying ? 0 : 1 }}
         transition={{ duration: 0.9, ease: 'easeInOut' }}
-        style={{
-          backgroundColor: 'black',
-          backgroundImage: `url(${theme.welcomeImageUrl ?? '/images/karaoke-party-welcome.png'})`,
-          backgroundRepeat: 'no-repeat',
-          backgroundPosition: 'center center',
-          backgroundSize: '100% auto',
-        }}
-      />
+      >
+        <div
+          className={`absolute inset-x-4 bottom-6 bg-contain bg-center bg-no-repeat sm:inset-x-8 ${showLeader ? 'top-36' : 'top-24'}`}
+          style={{ backgroundImage: `url(${theme.welcomeImageUrl ?? '/images/karaoke-party-welcome.png'})` }}
+        />
+      </motion.div>
 
       {/* Spotlights (idle only) */}
       {!state.isPlaying && (
@@ -468,34 +414,6 @@ export function VideoPage() {
         </div>
       )}
 
-      {/* Sparks (soundbarrier / beating the leader) */}
-      <div className="pointer-events-none absolute inset-0 z-25">
-        <AnimatePresence>
-          {sparks.map((s) => (
-            <motion.div
-              key={s.id}
-              className="absolute"
-              style={{ left: s.x, top: s.y }}
-              initial={{ opacity: 0, scale: 0.6, x: 0, y: 0 }}
-              animate={{ opacity: 1, scale: [1, 1.25, 0.7], x: s.dx, y: s.dy }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: s.durationMs / 1000, ease: 'easeOut' }}
-            >
-              <div
-                style={{
-                  width: s.width,
-                  height: s.height,
-                  borderRadius: 999,
-                  background: `linear-gradient(90deg, hsla(${s.hue}, 100%, 70%, 0.95), rgba(255,255,255,0.9), transparent)`,
-                  boxShadow: `0 0 18px hsla(${s.hue}, 100%, 70%, 0.75)`,
-                  transform: `rotate(${s.rotate}deg)`,
-                }}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
-
       {/* Bubbles (idle) + emoji floaties (reactions) */}
       <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
         <AnimatePresence>
@@ -511,7 +429,7 @@ export function VideoPage() {
                 scale: 1,
                 x: b.kind === 'bubble' ? b.drift ?? 0 : 0,
               }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.35 } }}
               transition={{ duration: b.durationMs / 1000, ease: 'easeOut' }}
             >
               {b.kind === 'emoji' ? (
@@ -540,7 +458,7 @@ export function VideoPage() {
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="space-y-3">
             {showLeader && (
-              <div className="relative h-10 overflow-hidden rounded-full bg-white/10">
+              <div className="relative z-10 h-10 overflow-hidden rounded-full bg-white/10">
                 <motion.div
                   className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"
                   animate={{ width: `${leaderBar}%` }}
@@ -555,104 +473,19 @@ export function VideoPage() {
                   animate={{ x: ['-60%', '120%'] }}
                   transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
                 />
-                <div className="relative z-10 flex h-full items-center px-5 text-lg font-extrabold tracking-tight text-white drop-shadow">
+                <div className="relative z-10 truncate px-5 text-lg font-extrabold leading-10 tracking-tight text-white drop-shadow">
                   {leaderLabel}
                 </div>
               </div>
             )}
 
-            <motion.div
-              ref={currentBarHostRef}
-              className="relative h-12 overflow-hidden rounded-full bg-white/10"
-              animate={
-                isBreakthrough
-                  ? { x: [0, -8, 8, -6, 6, -4, 4, 0] }
-                  : { x: 0 }
-              }
-              transition={
-                isBreakthrough
-                  ? { duration: 0.6, ease: 'easeInOut' }
-                  : { duration: 0.2 }
-              }
-            >
-              <motion.div
-                className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${
-                  isBeatingLeader
-                    ? 'from-amber-300 via-rose-400 to-fuchsia-400'
-                    : state.isPlaying && currentScore > leaderScore
-                      ? 'from-fuchsia-400 via-rose-400 to-amber-300'
-                      : 'from-fuchsia-500 to-indigo-400'
-                }`}
-                animate={{
-                  width: `${effectiveCurrentBar}%`,
-                  scaleY: isBeatingLeader ? [1, 1.28, 1] : 1,
-                }}
-                transition={{
-                  width: { type: 'spring', stiffness: 280, damping: 22 },
-                  scaleY: isBeatingLeader
-                    ? { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }
-                    : { duration: 0.2 },
-                }}
-                style={{
-                  filter: isBeatingLeader
-                    ? 'drop-shadow(0 0 18px rgba(255,110,70,0.7)) drop-shadow(0 0 34px rgba(255,220,120,0.35))'
-                    : undefined,
-                }}
-              >
-                {/* Fire + energy layer (only while beating leader) */}
-                {isBeatingLeader && (
-                  <>
-                    <motion.div
-                      className="absolute inset-0"
-                      style={{
-                        backgroundImage:
-                          'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.55), transparent 55%), radial-gradient(circle at 65% 30%, rgba(255,240,150,0.55), transparent 60%), linear-gradient(90deg, rgba(255,80,40,0.0) 0%, rgba(255,80,40,0.65) 45%, rgba(255,200,90,0.55) 70%, rgba(255,255,255,0.15) 100%)',
-                        mixBlendMode: 'screen',
-                        opacity: 0.85,
-                      }}
-                      animate={{ x: ['-20%', '120%'] }}
-                      transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}
-                    />
-                    <motion.div
-                      className="absolute inset-0"
-                      style={{
-                        backgroundImage:
-                          'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.65) 50%, transparent 100%)',
-                        mixBlendMode: 'screen',
-                        opacity: 0.7,
-                      }}
-                      animate={{ x: ['-70%', '140%'] }}
-                      transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
-                    />
-                  </>
-                )}
-              </motion.div>
-
-              {/* Left-edge eager pulse (only when idle) */}
-              {!state.isPlaying && (
-                <motion.div
-                  className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white/20 to-transparent"
-                  animate={{ opacity: [0.25, 0.75, 0.25] }}
-                  transition={{ duration: 0.95, repeat: Infinity, ease: 'easeInOut' }}
-                />
-              )}
-
-              {/* Shimmer gets stronger as score rises */}
-              <motion.div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%)',
-                  opacity: state.isPlaying ? Math.min(0.65, 0.12 + currentScore / 120) : 0.28,
-                }}
-                animate={{ x: ['-70%', '140%'] }}
-                transition={{ duration: state.isPlaying ? 2.0 : 3.0, repeat: Infinity, ease: 'linear' }}
-              />
-
-              <div className="relative z-10 flex h-full items-center px-5 text-xl font-black tracking-tight text-white drop-shadow">
-                {currentSingerName}
-              </div>
-            </motion.div>
+            <SingerScoreBar
+              name={currentSingerName}
+              fillPct={state.isPlaying ? currentBar : idlePulsePct}
+              heat={heat}
+              playingEntryId={state.isPlaying ? playingEntryId ?? null : null}
+              isAhead={isBeatingLeader}
+            />
           </div>
         </div>
       </div>

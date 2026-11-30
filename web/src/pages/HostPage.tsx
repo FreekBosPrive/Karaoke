@@ -3,6 +3,7 @@ import { Shell } from '../ui/Shell'
 import { useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying, getHighScore } from '../state/reducer'
 import { THEMES } from '../theme/themes'
+import type { KaraokeAction } from '../state/types'
 
 const HOST_EMAIL = 'freek@freekbos.de'
 
@@ -24,6 +25,11 @@ export function HostPage() {
 
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
+  const [partyError, setPartyError] = useState(false)
+
+  async function sendAction(action: KaraokeAction) {
+    setPartyError(!(await dispatch(action)))
+  }
 
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
   const highScore = useMemo(() => getHighScore(state), [state])
@@ -37,21 +43,21 @@ export function HostPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
-                onClick={() => dispatch({ type: 'playback.startNext' })}
+                onClick={() => void sendAction({ type: 'playback.startNext' })}
                 disabled={state.isPlaying || !state.queue.some((q) => q.status === 'queued')}
               >
                 Start next
               </button>
               <button
                 className="rounded-xl bg-rose-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
-                onClick={() => dispatch({ type: 'playback.stop' })}
+                onClick={() => void sendAction({ type: 'playback.stop' })}
                 disabled={!state.isPlaying}
               >
                 Stop
               </button>
               <button
                 className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
-                onClick={() => dispatch({ type: 'party.reset' })}
+                onClick={() => void sendAction({ type: 'party.reset' })}
               >
                 Reset party
               </button>
@@ -62,7 +68,7 @@ export function HostPage() {
               <select
                 className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white/90"
                 value={state.themeId}
-                onChange={(e) => dispatch({ type: 'theme.set', themeId: e.target.value })}
+                onChange={(e) => void sendAction({ type: 'theme.set', themeId: e.target.value })}
               >
                 {THEMES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -87,9 +93,7 @@ export function HostPage() {
               )}
             </div>
 
-            <div className="mt-4 rounded-xl border border-dashed border-white/10 bg-black/20 p-3 text-sm text-white/60">
-              This host UI is wired to a local cross-tab store for now. It will move to Azure Functions + Web PubSub.
-            </div>
+            {partyError && <p role="alert" className="mt-4 text-sm text-rose-300">Couldn’t apply the change. Please try again.</p>}
           </div>
 
           <ActivePeopleCard />
@@ -102,7 +106,7 @@ export function HostPage() {
                   const song = state.catalog.find((s) => s.id === q.songId)
                   return (
                     <div key={q.id} className="rounded-xl border border-white/10 bg-black/30 p-3">
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="truncate font-semibold">
                             {q.singerName}{' '}
@@ -112,22 +116,33 @@ export function HostPage() {
                             {song ? `${song.artist} — ${song.title}` : 'Unknown song'}
                           </div>
                         </div>
-                        <div className="flex shrink-0 gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          {q.status === 'queued' && (
+                            <button
+                              type="button"
+                              aria-pressed={Boolean(q.readyToken)}
+                              disabled={!(q.canNotify ?? q.singerDeviceId)}
+                              className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs font-semibold text-white/80 hover:bg-black/40 aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black disabled:opacity-40"
+                              onClick={() => void sendAction({ type: 'queue.ready', entryId: q.id, ready: !q.readyToken })}
+                            >
+                              Get Ready
+                            </button>
+                          )}
                           <button
                             className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs text-white/70 hover:bg-black/40"
-                            onClick={() => dispatch({ type: 'queue.move', entryId: q.id, direction: 'up' })}
+                            onClick={() => void sendAction({ type: 'queue.move', entryId: q.id, direction: 'up' })}
                           >
                             ↑
                           </button>
                           <button
                             className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs text-white/70 hover:bg-black/40"
-                            onClick={() => dispatch({ type: 'queue.move', entryId: q.id, direction: 'down' })}
+                            onClick={() => void sendAction({ type: 'queue.move', entryId: q.id, direction: 'down' })}
                           >
                             ↓
                           </button>
                           <button
                             className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs text-white/70 hover:bg-black/40"
-                            onClick={() => dispatch({ type: 'queue.remove', entryId: q.id })}
+                            onClick={() => void sendAction({ type: 'queue.remove', entryId: q.id })}
                           >
                             ✕
                           </button>

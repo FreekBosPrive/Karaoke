@@ -1,4 +1,4 @@
-const { getPresenceTable } = require('../../shared/presenceTable')
+const { getPresenceTable } = require('../shared/presenceTable')
 
 module.exports = async function (context, req) {
   try {

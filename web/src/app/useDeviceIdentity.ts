@@ -9,17 +9,17 @@ export type DeviceIdentity = {
   displayName: string
 }
 
+export function getDeviceId() {
+  const existingId = localStorage.getItem(DEVICE_ID_KEY)
+  if (existingId) return existingId
+  const deviceId = uuid()
+  localStorage.setItem(DEVICE_ID_KEY, deviceId)
+  return deviceId
+}
+
 export function useDeviceIdentity() {
   const [identity, setIdentity] = useState<DeviceIdentity>(() => {
-    const existingId = localStorage.getItem(DEVICE_ID_KEY)
-    const deviceId = existingId ?? uuid()
-    const displayName = localStorage.getItem(DISPLAY_NAME_KEY) ?? ''
-
-    if (!existingId) {
-      localStorage.setItem(DEVICE_ID_KEY, deviceId)
-    }
-
-    return { deviceId, displayName }
+    return { deviceId: getDeviceId(), displayName: localStorage.getItem(DISPLAY_NAME_KEY) ?? '' }
   })
 
   useEffect(() => {

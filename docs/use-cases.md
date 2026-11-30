@@ -29,7 +29,7 @@ Actor: singer.
 Acceptance criteria:
 
 - Queue updates for everyone in near realtime.
-- Duplicate songs are allowed.
+- Rapid repeat taps create one entry. The same artist can queue the same song again after a 10-second cooldown; other songs can still be queued during that time.
 
 ## UC3 — Host queues a song for an artist
 
@@ -56,6 +56,12 @@ Actor: host.
 Acceptance criteria:
 
 - Reorder is reflected in all clients.
+
+### UC4a — Host gives an artist a heads-up
+
+1. The host turns on **Get Ready** beside a queued song.
+2. The browser associated with that queue entry shows an animated **Get Ready — You’re next!** notice.
+3. If the artist taps **Got it**, the host sees the toggle turn off. The host can also turn it off directly. Starting, skipping, or removing the song clears it automatically.
 
 ## UC5 — Video page claims exclusivity
 
@@ -130,12 +136,16 @@ Acceptance criteria:
 
 Actor: video page (viewer).
 
-1. During playback, score crosses above the current #1 leaderboard score.
-2. Video page triggers a celebration animation.
+1. During playback, the current singer’s bar heats up and throws sparks as their score approaches the leader.
+2. The score rises strictly above the leader’s. The bar jolts violently, fire races along it, and shockwaves and sparks blast outward.
+3. The bar stays on fire and pumps thicker and thinner while the singer remains ahead.
 
 Acceptance criteria:
 
-- The celebration is visually “explosive” and entertaining.
+- The explosion is unmistakable from across the room without any announcement text.
+- A tie does not trigger a celebration. Tying the leader again, falling behind, or stopping playback immediately ends the lead effects.
+- Reclaiming first place triggers a new explosion; additional points while already ahead do not.
+- With reduced motion enabled, the bar changes color without shaking, breathing, or emitting particles.
 
 ## UC10 — Manual catalog refresh
 

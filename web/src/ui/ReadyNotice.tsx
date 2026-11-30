@@ -1,0 +1,24 @@
+export function ReadyNotice({ songTitle, onDismiss }: { songTitle?: string; onDismiss: () => void }) {
+  return (
+    <aside className="pointer-events-none fixed inset-x-0 top-4 z-50 px-5" aria-label="Get Ready">
+      <div className="pointer-events-auto relative mx-auto max-w-sm px-5 py-4 text-center text-white">
+        <div className="ready-notice pointer-events-none absolute inset-0 rounded-3xl border-2" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          {Array.from({ length: 16 }, (_, index) => (
+            <span key={index} className="ready-spark-ray" style={{ transform: `rotate(${index * 22.5}deg)` }}>
+              <span className="ready-spark" style={{ animationDelay: `${(index % 5) * -0.17}s` }} />
+            </span>
+          ))}
+        </div>
+        <div role="status" className="ready-message relative">
+          <div className="text-xs font-black uppercase tracking-[0.3em] text-[var(--accent-a)]">Get Ready</div>
+          <div className="mt-1 text-3xl font-black">You’re next!</div>
+          {songTitle && <div className="mt-1 break-words text-sm text-white/80">{songTitle}</div>}
+        </div>
+        <button type="button" className="relative mt-3 min-h-11 rounded-xl bg-[var(--accent-a)] px-5 font-bold text-black" onClick={onDismiss}>
+          Got it
+        </button>
+      </div>
+    </aside>
+  )
+}

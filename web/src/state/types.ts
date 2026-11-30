@@ -11,6 +11,9 @@ export type QueueEntry = {
   id: string
   songId: string
   singerName: string
+  singerDeviceId?: string
+  canNotify?: boolean
+  readyToken?: string
   status: QueueEntryStatus
   createdAt: string
 }
@@ -35,7 +38,6 @@ export type ReactionEmoji =
 export type ReactionEvent = {
   id: string
   emoji: ReactionEmoji
-  deviceId: string
   at: string
 }
 
@@ -46,7 +48,7 @@ export type KaraokeState = {
   isPlaying: boolean
   score: number
   leaderboard: LeaderboardEntry[]
-  lastReaction: ReactionEvent | null
+  recentReactions: ReactionEvent[]
   themeId: string
 }
 
@@ -61,18 +63,17 @@ export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: numbe
 ]
 
 export type KaraokeAction =
-  | { type: 'queue.enqueue'; songId: string; singerName: string }
+  | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string }
   | { type: 'queue.move'; entryId: string; direction: 'up' | 'down' }
   | { type: 'queue.remove'; entryId: string }
   | { type: 'queue.skip'; entryId: string }
+  | { type: 'queue.ready'; entryId: string; ready: boolean }
+  | { type: 'queue.dismissReady'; entryId: string; deviceId: string; readyToken: string }
   | { type: 'playback.startNext' }
   | { type: 'playback.stop' }
-  | { type: 'reaction.send'; emoji: ReactionEmoji; deviceId: string }
+  | { type: 'playback.ended'; entryId: string; viewerId: string }
+  | { type: 'reaction.send'; emoji: ReactionEmoji; deviceId: string; entryId: string }
   | { type: 'party.reset' }
   | { type: 'theme.set'; themeId: string }
 
-export type WireAction = {
-  actionId: string
-  senderId: string
-  action: KaraokeAction
-}
+export const QUEUE_COOLDOWN_MS = 10_000

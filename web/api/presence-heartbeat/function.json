@@ -1,12 +1,13 @@
 {
+  "scriptFile": "index.js",
   "bindings": [
     {
       "authLevel": "anonymous",
       "type": "httpTrigger",
       "direction": "in",
       "name": "req",
-      "methods": ["get"],
-      "route": "presence/active"
+      "methods": ["post"],
+      "route": "presence/heartbeat"
     },
     {
       "type": "http",

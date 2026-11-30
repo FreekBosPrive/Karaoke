@@ -50,6 +50,10 @@
       ]
     },
     {
+      "route": "/api/party",
+      "allowedRoles": ["anonymous", "authenticated"]
+    },
+    {
       "route": "/api/*",
       "allowedRoles": [
         "anonymous"
@@ -67,7 +71,7 @@
     }
   },
   "platform": {
-    "apiRuntime": "node:18"
+    "apiRuntime": "node:22"
   }
 }
 

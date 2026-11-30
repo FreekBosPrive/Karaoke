@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
 import { sendPresenceHeartbeat } from '../app/presence'
 import { useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying } from '../state/reducer'
-import { REACTIONS } from '../state/types'
+import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
+import { ReadyNotice } from '../ui/ReadyNotice'
 
 export function ArtistPage() {
   useEffect(() => {
@@ -18,6 +19,16 @@ export function ArtistPage() {
   const [search, setSearch] = useState('')
   const [nameDraft, setNameDraft] = useState(identity.displayName)
   const [needsName, setNeedsName] = useState(!identity.displayName)
+  const [queueLocks, setQueueLocks] = useState<ReadonlySet<string>>(new Set())
+  const queueLocksRef = useRef(new Set<string>())
+  const queueTimers = useRef(new Map<string, number>())
+  const [queueError, setQueueError] = useState(false)
+  const [dismissedNotice, setDismissedNotice] = useState<string>()
+
+  useEffect(() => {
+    const timers = queueTimers.current
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [])
 
   useEffect(() => {
     setNeedsName(!identity.displayName)
@@ -33,7 +44,39 @@ export function ArtistPage() {
     return state.catalog.filter((s) => `${s.artist} ${s.title}`.toLowerCase().includes(q))
   }, [search, state.catalog])
 
-  const canReact = state.isPlaying && Boolean(state.nowPlayingEntryId)
+  const playingEntryId = state.isPlaying ? state.nowPlayingEntryId : null
+  const readyEntry = state.queue.find((entry) => entry.status === 'queued' && entry.singerDeviceId === identity.deviceId && entry.readyToken && entry.readyToken !== dismissedNotice)
+  const readyToken = readyEntry?.readyToken
+
+  async function enqueue(songId: string) {
+    if (!identity.displayName) {
+      setNeedsName(true)
+      return
+    }
+    if (queueLocksRef.current.has(songId)) return
+    queueLocksRef.current.add(songId)
+    setQueueLocks(new Set(queueLocksRef.current))
+    setQueueError(false)
+
+    const unlock = () => {
+      queueLocksRef.current.delete(songId)
+      queueTimers.current.delete(songId)
+      setQueueLocks(new Set(queueLocksRef.current))
+    }
+    const added = await dispatch({ type: 'queue.enqueue', songId, singerName: identity.displayName, deviceId: identity.deviceId })
+    if (added) queueTimers.current.set(songId, window.setTimeout(unlock, QUEUE_COOLDOWN_MS))
+    else {
+      unlock()
+      setQueueError(true)
+    }
+  }
+
+  async function dismissReady(entryId: string, readyToken: string) {
+    setDismissedNotice(readyToken)
+    if (!(await dispatch({ type: 'queue.dismissReady', entryId, readyToken, deviceId: identity.deviceId }))) {
+      setDismissedNotice((current) => current === readyToken ? undefined : current)
+    }
+  }
 
   // Presence heartbeat (for the Host party people list)
   useEffect(() => {
@@ -48,6 +91,13 @@ export function ArtistPage() {
 
   return (
     <Shell title="Karaoke • Artists" showNav={false}>
+      {readyEntry && readyToken && (
+        <ReadyNotice
+          key={readyToken}
+          songTitle={state.catalog.find((song) => song.id === readyEntry.songId)?.title}
+          onDismiss={() => void dismissReady(readyEntry.id, readyToken)}
+        />
+      )}
       {needsName ? (
         <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="text-sm text-white/70">Welcome! Pick a display name.</div>
@@ -107,13 +157,14 @@ export function ArtistPage() {
                 <button
                   key={r.key}
                   className={`rounded-xl border px-3 py-2 text-lg transition ${
-                    canReact
+                    playingEntryId
                       ? 'border-white/10 bg-black/30 hover:bg-black/40'
                       : 'cursor-not-allowed border-white/5 bg-black/10 opacity-40'
                   }`}
+                  disabled={!playingEntryId}
                   onClick={() => {
-                    if (!canReact) return
-                    dispatch({ type: 'reaction.send', emoji: r.key, deviceId: identity.deviceId })
+                    if (!playingEntryId) return
+                    void dispatch({ type: 'reaction.send', emoji: r.key, deviceId: identity.deviceId, entryId: playingEntryId })
                   }}
                 >
                   <span className="mr-2">{r.emoji}</span>
@@ -121,7 +172,7 @@ export function ArtistPage() {
                 </button>
               ))}
             </div>
-            {!canReact && <div className="mt-2 text-xs text-white/50">Reactions unlock only while playing.</div>}
+            {!playingEntryId && <div className="mt-2 text-xs text-white/50">Reactions unlock only while playing.</div>}
           </div>
         </div>
 
@@ -154,25 +205,21 @@ export function ArtistPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          {queueError && <p role="alert" className="mt-2 text-sm text-rose-300">Couldn’t queue the song. Please try again.</p>}
 
           <div className="mt-3 max-h-[420px] space-y-2 overflow-auto pr-1">
             {filtered.map((song) => (
               <button
                 key={song.id}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-left hover:bg-black/40"
-                onClick={() => {
-                  if (!identity.displayName) {
-                    setNeedsName(true)
-                    return
-                  }
-                  dispatch({ type: 'queue.enqueue', songId: song.id, singerName: identity.displayName })
-                }}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-left hover:bg-black/40 disabled:opacity-60"
+                disabled={queueLocks.has(song.id)}
+                onClick={() => void enqueue(song.id)}
               >
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{song.title}</div>
                   <div className="truncate text-xs text-white/60">{song.artist}</div>
                 </div>
-                <div className="shrink-0 rounded-lg bg-fuchsia-500 px-3 py-1 text-sm font-semibold text-black">Queue</div>
+                <span className="shrink-0 rounded-lg bg-[var(--accent-a)] px-3 py-1 text-sm font-semibold text-black">{queueLocks.has(song.id) ? 'Queued' : 'Queue'}</span>
               </button>
             ))}
           </div>

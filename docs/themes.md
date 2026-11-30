@@ -6,7 +6,7 @@ This application supports **party layouts** (also called **themes**) that change
 - Host (`/host`)
 - Video (`/video`)
 
-The Host selects the active theme from a dropdown in the Host UI. When the Host changes the theme, it updates immediately across open tabs/pages (Artist/Video) via the shared app state.
+The Host selects the active theme from a dropdown in the Host UI. Open Artist and Video pages pick up the change from shared party state, including on separate devices.
 
 ## Available Themes
 
@@ -43,14 +43,15 @@ The active theme ID is part of the shared karaoke state:
 - `web/src/state/types.ts` (`themeId`)
 - `web/src/state/reducer.ts` (default + `theme.set` action)
 
-The store persists the state in the browser and syncs between tabs:
+In production, Azure Table Storage persists the shared state. Each open page checks for updates from `/api/party`; the host's selection reaches artist phones and the video page without a reload. The local Vite development server uses browser storage instead.
 
-- `web/src/state/store.ts` (localStorage + BroadcastChannel)
+- `web/src/state/store.ts` (client synchronization)
+- `web/api/party/index.js` (shared state endpoint)
 
 This means:
 
 - If the browser refreshes, the selected theme remains.
-- If multiple pages are open (Artist/Host/Video), a theme change on Host propagates immediately.
+- If multiple pages are open (Artist/Host/Video), a theme change on Host is picked up on their next state refresh.
 
 ## Adding A New Theme (Step-by-step)
 
@@ -143,7 +144,7 @@ Behavior:
 - When playback starts: it fades out.
 - When playback ends (natural end or Host stop): it fades back in.
 
-The image is set to stretch **left-to-right** (100% width) while preserving aspect ratio.
+The image uses the available width where possible and fits within the padded area below the score bars without cropping or changing its aspect ratio.
 
 ## Gauss Fusion Christmas
 

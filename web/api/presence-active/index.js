@@ -1,4 +1,4 @@
-const { getPresenceTable } = require('../../shared/presenceTable')
+const { getPresenceTable } = require('../shared/presenceTable')
 
 const HOST_EMAIL = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
 
@@ -36,11 +36,11 @@ module.exports = async function (context, req) {
     const sinceSeconds = Number.isFinite(sinceSecondsRaw) ? clamp(sinceSecondsRaw, 3, 60) : 12
 
     const now = Date.now()
-    const cutoff = now - sinceSeconds * 1000
+    const cutoff = new Date(now - sinceSeconds * 1000).toISOString()
 
     const table = await getPresenceTable()
 
-    const filter = `PartitionKey eq 'presence' and lastSeenEpoch ge ${cutoff}`
+    const filter = `PartitionKey eq 'presence' and Timestamp ge datetime'${cutoff}'`
     const people = []
 
     for await (const e of table.listEntities({ queryOptions: { filter } })) {

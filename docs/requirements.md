@@ -27,6 +27,8 @@ Audience: everyone.
 - Browse the karaoke song catalog.
 - Search songs by title/artist.
 - Add a selected song to the queue under the singer’s chosen name.
+- After a song is queued, disable that song’s Queue button for 10 seconds on the artist’s device. Other songs remain available.
+- Show a flashing, animated **Get Ready — You’re next!** notice only on the browser associated with the notified queue entry. The artist can dismiss it.
 - Display the full queue so users can see what is coming up.
 - Display the leaderboard.
 - Display “Now Playing” (current singer + song title).
@@ -57,6 +59,7 @@ Audience: the host only.
 - Reorder queue items up/down.
 - Remove a queue item.
 - Skip a queue item.
+- A **Get Ready** toggle on each queued song lets the host alert its artist. The toggle is cleared when the host turns it off, the artist dismisses the notice, or the song starts. Removing or skipping the entry also removes its notice.
 - Manual fairness management is expected (host keeps the list honest).
 
 ### 4.3 Playback control
@@ -93,15 +96,17 @@ Overlay is always visible during playback and shows a “battle” between:
 
 Visualization requirements:
 
-- Two score bars (leader vs current singer).
-- The current singer bar is sparkly/energetic and becomes more fiery/colorful as score increases.
-- When the current singer beats the high score:
-  - tension builds while approaching
-  - a big celebratory “explosion” triggers on crossing above #1
+- Two bars at the top of the video: the leader’s name and song, and the current singer’s name. If there is no leader yet, show only the current singer’s bar. No backing panel, score numbers, or announcement text.
+- As the singer approaches the leader, their bar burns hotter and crackles with sparks.
+- Crossing strictly above the high score feels like breaking the sound barrier: the bar jolts violently, fire races along it, and shockwaves and sparks blast out across the stage.
+- While ahead, the bar stays on fire and pumps thicker and thinner like it’s breathing heavily. At or below the leader, or when playback stops, the lead effects end. Reclaiming the lead triggers a fresh burst.
+- With reduced motion enabled, communicate the lead through color instead of shaking, pulsing, or flying particles.
 
 ### 5.3 Emoji bubble animation
 
 - Emoji reactions are visualized as bubbles floating up on the video page.
+- Idle bubbles float in the lower part of the screen and are separate from emoji reactions.
+- The idle welcome image fits below the score bars with padding, maintaining its aspect ratio.
 
 ### 5.4 Video page exclusivity
 
