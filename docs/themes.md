@@ -8,11 +8,12 @@ This application supports **party layouts** (also called **themes**) that change
 
 The Host selects the active theme from a dropdown in the Host UI. When the Host changes the theme, it updates immediately across open tabs/pages (Artist/Video) via the shared app state.
 
-## Current Theme
+## Available Themes
 
-The default and currently shipped theme is:
+- **Partytime** (`partytime`): the default neon party theme.
+- **70s Retro** (`retro70s`): chocolate brown backgrounds with burnt orange, mustard gold, and olive accents, plus a matching disco welcome image.
 
-- **Partytime** (`partytime`)
+Select **70s Retro** in the Host theme dropdown to apply it across Artist, Host, and Video pages. Its welcome asset is `web/public/images/karaoke-retro70s-welcome.png`.
 
 ## Where Themes Live
 

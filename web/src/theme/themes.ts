@@ -11,6 +11,16 @@ export const THEMES: KaraokeTheme[] = [
     accentB: '#818cf8',
     accentC: '#34d399',
   },
+  {
+    id: 'retro70s',
+    name: '70s Retro',
+    appBackgroundCss:
+      'radial-gradient(1100px circle at 10% 0%, #713616 0%, transparent 65%), radial-gradient(900px circle at 95% 15%, #59502a 0%, transparent 60%), linear-gradient(180deg, #28170f 0%, #382014 45%, #1c120d 100%)',
+    welcomeImageUrl: '/images/karaoke-retro70s-welcome.png',
+    accentA: '#ffb36b',
+    accentB: '#f6c453',
+    accentC: '#b8c482',
+  },
 ]
 
 export const DEFAULT_THEME_ID: ThemeId = 'partytime'
