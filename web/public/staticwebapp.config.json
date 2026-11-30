@@ -12,12 +12,6 @@
   },
   "routes": [
     {
-      "route": "/api/*",
-      "allowedRoles": [
-        "anonymous"
-      ]
-    },
-    {
       "route": "/host",
       "allowedRoles": [
         "authenticated"
@@ -54,6 +48,12 @@
       "allowedRoles": [
         "authenticated"
       ]
+    },
+    {
+      "route": "/api/*",
+      "allowedRoles": [
+        "anonymous"
+      ]
     }
   ],
   "responseOverrides": {
@@ -70,3 +70,4 @@
     "apiRuntime": "node:18"
   }
 }
+
