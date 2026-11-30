@@ -24,6 +24,18 @@
       ]
     },
     {
+      "route": "/api/presence/heartbeat",
+      "allowedRoles": [
+        "anonymous"
+      ]
+    },
+    {
+      "route": "/api/presence/heartbeat/*",
+      "allowedRoles": [
+        "anonymous"
+      ]
+    },
+    {
       "route": "/api/presence/active",
       "allowedRoles": [
         "authenticated"
