@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { getNowPlaying } from '../state/reducer'
 import { useKaraokeState } from '../state/store'
-import { getHighScore, getNowPlaying } from '../state/reducer'
 import { REACTIONS } from '../state/types'
 
 type Bubble = {
@@ -9,10 +9,17 @@ type Bubble = {
   emoji: string
   leftPct: number
   size: number
+  opacity: number
+  rise: number
+  durationMs: number
 }
 
 function bubbleId() {
   return `b_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`
+}
+
+function clampPct(value: number) {
+  return Math.max(0, Math.min(100, value))
 }
 
 export function VideoPage() {
@@ -22,76 +29,167 @@ export function VideoPage() {
 
   const state = useKaraokeState()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
-  const highScore = useMemo(() => getHighScore(state), [state])
+
+  const leader = state.leaderboard.length ? state.leaderboard[0] : null
+  const leaderScore = leader?.score ?? 0
+  const currentScore = Math.max(state.score, 0)
+
+  const denom = Math.max(leaderScore, currentScore, 1)
+  const leaderBar = clampPct((leaderScore / denom) * 100)
+  const currentBar = clampPct((currentScore / denom) * 100)
+
+  const currentSingerName = nowPlaying.entry?.singerName ?? ''
+  const leaderSingerName = leader?.singerName ?? ''
+
+  // Autoplay audio can be blocked unless there's a user gesture.
+  // Start muted; unmute after first pointer interaction (no UI).
+  const [unmuted, setUnmuted] = useState(false)
+  useEffect(() => {
+    if (unmuted) return
+
+    const onFirstPointer = () => setUnmuted(true)
+    window.addEventListener('pointerdown', onFirstPointer, { once: true })
+    return () => window.removeEventListener('pointerdown', onFirstPointer)
+  }, [unmuted])
 
   const [bubbles, setBubbles] = useState<Bubble[]>([])
+  const [idlePulsePct, setIdlePulsePct] = useState(2)
   const lastScoreRef = useRef<number>(state.score)
-  const [celebrate, setCelebrate] = useState(false)
 
+  // Idle pulsing: randomly between 0.5% and 5%.
   useEffect(() => {
+    if (state.isPlaying) return
+
+    const tick = () => setIdlePulsePct(0.5 + Math.random() * 4.5)
+    tick()
+
+    const t = window.setInterval(tick, 900)
+    return () => window.clearInterval(t)
+  }, [state.isPlaying])
+
+  // Bubbles when playing: spawn when score changes.
+  useEffect(() => {
+    if (!state.isPlaying) return
+
     const prev = lastScoreRef.current
     lastScoreRef.current = state.score
 
-    // Celebrate the first time we cross above the leaderboard #1.
-    if (state.isPlaying && prev <= highScore && state.score > highScore && highScore > 0) {
-      setCelebrate(true)
-      const t = setTimeout(() => setCelebrate(false), 5000)
-      return () => clearTimeout(t)
-    }
-
-    return undefined
-  }, [state.isPlaying, state.score, highScore])
-
-  // Local-only bubble spawner for the demo:
-  // whenever score changes, spawn a bubble.
-  useEffect(() => {
-    if (!state.isPlaying) return
+    if (prev === state.score) return
 
     const bubble: Bubble = {
       id: bubbleId(),
       emoji: REACTIONS[Math.floor(Math.random() * REACTIONS.length)].emoji,
       leftPct: 10 + Math.random() * 80,
-      size: 22 + Math.random() * 24,
+      size: 26 + Math.random() * 28,
+      opacity: 1,
+      rise: 280,
+      durationMs: 2200,
     }
 
-    setBubbles((cur) => [...cur.slice(-30), bubble])
+    setBubbles((cur) => [...cur.slice(-40), bubble])
 
-    const t = setTimeout(() => {
+    const t = window.setTimeout(() => {
       setBubbles((cur) => cur.filter((b) => b.id !== bubble.id))
-    }, 2400)
+    }, bubble.durationMs + 200)
 
-    return () => clearTimeout(t)
+    return () => window.clearTimeout(t)
   }, [state.score, state.isPlaying])
 
-  const denom = Math.max(highScore, state.score, 1)
-  const leaderBar = Math.min(100, (highScore / denom) * 100)
-  const currentBar = Math.min(100, (Math.max(state.score, 0) / denom) * 100)
+  // Idle bubbles: gentle, low-energy movement.
+  useEffect(() => {
+    if (state.isPlaying) return
 
-  const youtubeId = nowPlaying.song?.youtubeId ?? 'xFrGuyw1V8s'
+    const t = window.setInterval(() => {
+      const bubble: Bubble = {
+        id: bubbleId(),
+        emoji: REACTIONS[Math.floor(Math.random() * REACTIONS.length)].emoji,
+        leftPct: 15 + Math.random() * 70,
+        size: 18 + Math.random() * 16,
+        opacity: 0.75,
+        rise: 220,
+        durationMs: 3400,
+      }
+
+      setBubbles((cur) => [...cur.slice(-25), bubble])
+
+      window.setTimeout(() => {
+        setBubbles((cur) => cur.filter((b) => b.id !== bubble.id))
+      }, bubble.durationMs + 200)
+    }, 1600)
+
+    return () => window.clearInterval(t)
+  }, [state.isPlaying])
+
+  const youtubeId = nowPlaying.song?.youtubeId
+  const embedUrl = useMemo(() => {
+    if (!youtubeId) return null
+
+    const params = new URLSearchParams({
+      autoplay: '1',
+      controls: '0',
+      rel: '0',
+      modestbranding: '1',
+      playsinline: '1',
+      mute: unmuted ? '0' : '1',
+    })
+
+    // Some environments behave better with an explicit origin.
+    try {
+      params.set('origin', window.location.origin)
+    } catch {
+      // ignore
+    }
+
+    return `https://www.youtube-nocookie.com/embed/${youtubeId}?${params.toString()}`
+  }, [youtubeId, unmuted])
+
+  const showLeader = leaderScore > 0 && leaderSingerName.trim().length > 0
+  const effectiveCurrentBar = state.isPlaying ? currentBar : idlePulsePct
 
   return (
     <div className="relative min-h-screen bg-black">
       <div className="absolute inset-0">
-        <iframe
-          className="h-full w-full"
-          src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&controls=0&rel=0&modestbranding=1`}
-          title="Karaoke video"
-          allow="autoplay; encrypted-media"
-          allowFullScreen
+        {embedUrl ? (
+          <iframe
+            key={embedUrl}
+            className="h-full w-full"
+            src={embedUrl}
+            title="Karaoke video"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        ) : (
+          <div className="h-full w-full bg-black" />
+        )}
+      </div>
+
+      {/* Gentle background movement near the bars */}
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+        <motion.div
+          className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-fuchsia-500/10 blur-3xl"
+          animate={{ x: [-120, 120, -120], y: [0, -30, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute -bottom-52 right-1/4 h-[28rem] w-[28rem] rounded-full bg-sky-400/10 blur-3xl"
+          animate={{ x: [140, -140, 140], y: [0, 40, 0] }}
+          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
         />
       </div>
 
+      {/* Emoji bubbles */}
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
         <AnimatePresence>
           {bubbles.map((b) => (
             <motion.div
               key={b.id}
               className="absolute bottom-6"
-              style={{ left: `${b.leftPct}%`, fontSize: b.size }}
-              initial={{ opacity: 0, y: 0, scale: 0.8 }}
-              animate={{ opacity: 1, y: -240, scale: 1 }}
+              style={{ left: `${b.leftPct}%`, fontSize: b.size, opacity: b.opacity }}
+              initial={{ opacity: 0, y: 0, scale: 0.9 }}
+              animate={{ opacity: b.opacity, y: -b.rise, scale: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 2.4, ease: 'easeOut' }}
+              transition={{ duration: b.durationMs / 1000, ease: 'easeOut' }}
             >
               {b.emoji}
             </motion.div>
@@ -99,68 +197,68 @@ export function VideoPage() {
         </AnimatePresence>
       </div>
 
-      <div className="relative z-10">
-        <div className="mx-auto max-w-5xl px-4 py-6">
-          <div className="rounded-2xl border border-white/10 bg-black/40 p-5 backdrop-blur">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-xs uppercase tracking-widest text-white/50">Now Playing</div>
-                <div className="mt-2 truncate text-lg font-semibold">
-                  {nowPlaying.song ? `${nowPlaying.song.artist} — ${nowPlaying.song.title}` : 'Waiting…'}
-                </div>
-                <div className="truncate text-sm text-white/60">
-                  {nowPlaying.entry ? `Singer: ${nowPlaying.entry.singerName}` : 'No singer yet'}
-                </div>
-              </div>
-
-              <div className="text-right">
-                <div className="text-xs uppercase tracking-widest text-white/50">Score</div>
-                <div className="mt-1 text-4xl font-black tracking-tight">{state.isPlaying ? state.score : '—'}</div>
-                <div className="text-sm text-white/60">High: {highScore}</div>
-              </div>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div>
-                <div className="mb-1 text-xs uppercase tracking-widest text-white/50">Leader</div>
-                <div className="h-3 overflow-hidden rounded-full bg-white/10">
-                  <motion.div
-                    className="h-full bg-gradient-to-r from-sky-400 to-emerald-400"
-                    animate={{ width: `${leaderBar}%` }}
-                    transition={{ type: 'spring', stiffness: 220, damping: 30 }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1 text-xs uppercase tracking-widest text-white/50">Current singer</div>
-                <div className="h-4 overflow-hidden rounded-full bg-white/10">
-                  <motion.div
-                    className={`h-full bg-gradient-to-r ${
-                      state.score > highScore
-                        ? 'from-fuchsia-400 via-rose-400 to-amber-300'
-                        : 'from-fuchsia-500 to-indigo-400'
-                    }`}
-                    animate={{ width: `${currentBar}%` }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <AnimatePresence>
-              {celebrate && (
+      {/* Two-bar overlay */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-10 z-30">
+        <div className="mx-auto w-full max-w-5xl px-4">
+          <div className="space-y-3">
+            {showLeader && (
+              <div className="relative h-10 overflow-hidden rounded-full bg-white/10">
                 <motion.div
-                  className="mt-5 rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-4 text-center"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                >
-                  <div className="text-xs uppercase tracking-widest text-white/60">New high score!</div>
-                  <div className="mt-1 text-2xl font-black">🔥 BOOM 🔥</div>
-                </motion.div>
+                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"
+                  animate={{ width: `${leaderBar}%` }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 30 }}
+                />
+                <motion.div
+                  className="absolute inset-0 opacity-30"
+                  style={{
+                    background:
+                      'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.35) 50%, transparent 100%)',
+                  }}
+                  animate={{ x: ['-60%', '120%'] }}
+                  transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
+                />
+                <div className="relative z-10 flex h-full items-center px-5 text-lg font-extrabold tracking-tight text-white drop-shadow">
+                  {leaderSingerName}
+                </div>
+              </div>
+            )}
+
+            <div className="relative h-12 overflow-hidden rounded-full bg-white/10">
+              <motion.div
+                className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${
+                  state.isPlaying && currentScore > leaderScore
+                    ? 'from-fuchsia-400 via-rose-400 to-amber-300'
+                    : 'from-fuchsia-500 to-indigo-400'
+                }`}
+                animate={{ width: `${effectiveCurrentBar}%` }}
+                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              />
+
+              {/* Left-edge eager pulse (only when idle) */}
+              {!state.isPlaying && (
+                <motion.div
+                  className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white/20 to-transparent"
+                  animate={{ opacity: [0.25, 0.55, 0.25] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                />
               )}
-            </AnimatePresence>
+
+              {/* Shimmer gets stronger as score rises */}
+              <motion.div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%)',
+                  opacity: state.isPlaying ? Math.min(0.65, 0.12 + currentScore / 120) : 0.2,
+                }}
+                animate={{ x: ['-70%', '140%'] }}
+                transition={{ duration: state.isPlaying ? 2.2 : 4.5, repeat: Infinity, ease: 'linear' }}
+              />
+
+              <div className="relative z-10 flex h-full items-center px-5 text-xl font-black tracking-tight text-white drop-shadow">
+                {currentSingerName}
+              </div>
+            </div>
           </div>
         </div>
       </div>
