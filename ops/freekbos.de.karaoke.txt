@@ -13,5 +13,3 @@
 ;
 
 karaoke        3600  IN  CNAME  happy-forest-0f7373103.8.azurestaticapps.net.
-host.karaoke   3600  IN  CNAME  happy-forest-0f7373103.8.azurestaticapps.net.
-video.karaoke  3600  IN  CNAME  happy-forest-0f7373103.8.azurestaticapps.net.

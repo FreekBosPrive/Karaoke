@@ -35,7 +35,7 @@ Acceptance criteria:
 
 Actor: host.
 
-1. Open `host.karaoke.freekbos.de`.
+1. Open `karaoke.freekbos.de/host`.
 2. Sign in with Entra user `freek@freekbos.de`.
 3. Search catalog.
 4. Enter singer name.
@@ -61,7 +61,7 @@ Acceptance criteria:
 
 Actor: “video device” (TV / projector browser).
 
-1. Open `video.karaoke.freekbos.de`.
+1. Open `karaoke.freekbos.de/video`.
 2. Video page requests a “video lease” from backend.
 3. If lease granted:
    - Start heartbeat.

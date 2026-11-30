@@ -30,8 +30,8 @@ Routes:
 Root `/` redirects based on hostname:
 
 - `karaoke.freekbos.de` → `/artist`
-- `host.karaoke.freekbos.de` → `/host`
-- `video.karaoke.freekbos.de` → `/video`
+- `karaoke.freekbos.de/host` → `/host`
+- `karaoke.freekbos.de/video` → `/video`
 
 ## 3) Server-authoritative state
 

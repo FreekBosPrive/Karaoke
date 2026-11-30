@@ -15,8 +15,8 @@ There are **no rooms**. There is exactly **one global party session**.
 ## 2) Domains and pages
 
 - `karaoke.freekbos.de` → Artist page
-- `host.karaoke.freekbos.de` → Host page
-- `video.karaoke.freekbos.de` → Video page
+- `karaoke.freekbos.de/host` → Host page
+- `karaoke.freekbos.de/video` → Video page
 
 ## 3) Artist page (karaoke.freekbos.de)
 
@@ -42,7 +42,7 @@ Audience: everyone.
 - The scoring UI is **enabled only while a song is actively playing**.
 - Reactions sent before a song starts or after it stops do not affect the score.
 
-## 4) Host page (host.karaoke.freekbos.de)
+## 4) Host page (karaoke.freekbos.de/host)
 
 Audience: the host only.
 
@@ -74,7 +74,7 @@ Rules:
 
 - The host can trigger a manual catalog refresh (scrape/import Karafun titles and update cache).
 
-## 5) Video page (video.karaoke.freekbos.de)
+## 5) Video page (karaoke.freekbos.de/video)
 
 Audience: screen-only (viewer page).
 
