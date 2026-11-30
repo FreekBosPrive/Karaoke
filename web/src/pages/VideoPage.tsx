@@ -130,7 +130,6 @@ export function VideoPage() {
 
 
   const isBeatingLeader = state.isPlaying && leaderScore > 0 && currentScore > leaderScore
-  const isBreakthrough = breakthroughAt !== null
 
   // Autoplay audio can be blocked unless there's a user gesture.
   // Start muted; unmute after first pointer interaction (no UI).
@@ -154,6 +153,8 @@ export function VideoPage() {
   const [sparks, setSparks] = useState<Spark[]>([])
   const [breakthroughAt, setBreakthroughAt] = useState<number | null>(null)
   const wasBeatingLeaderRef = useRef(false)
+
+  const isBreakthrough = breakthroughAt !== null
 
   // Prune old floaties defensively (prevents rare "stuck" items).
   useEffect(() => {
