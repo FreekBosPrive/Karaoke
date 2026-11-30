@@ -1,0 +1,194 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Shell } from '../ui/Shell'
+import { useDeviceIdentity } from '../app/useDeviceIdentity'
+import { useKaraokeActions, useKaraokeState } from '../state/store'
+import { getNowPlaying } from '../state/reducer'
+import { REACTIONS } from '../state/types'
+
+export function ArtistPage() {
+  const { identity, setDisplayName } = useDeviceIdentity()
+  const state = useKaraokeState()
+  const { dispatch } = useKaraokeActions()
+
+  const [search, setSearch] = useState('')
+  const [nameDraft, setNameDraft] = useState(identity.displayName)
+  const [needsName, setNeedsName] = useState(!identity.displayName)
+
+  useEffect(() => {
+    setNeedsName(!identity.displayName)
+    setNameDraft(identity.displayName)
+  }, [identity.displayName])
+
+  const nowPlaying = useMemo(() => getNowPlaying(state), [state])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return state.catalog
+
+    return state.catalog.filter((s) => `${s.artist} ${s.title}`.toLowerCase().includes(q))
+  }, [search, state.catalog])
+
+  const canReact = state.isPlaying && Boolean(state.nowPlayingEntryId)
+
+  return (
+    <Shell title="Karaoke • Artist">
+      {needsName ? (
+        <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="text-sm text-white/70">Welcome! Pick a display name.</div>
+          <div className="mt-3 flex gap-2">
+            <input
+              className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2"
+              placeholder="Your name"
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+            />
+            <button
+              className="rounded-xl bg-fuchsia-500 px-4 py-2 font-semibold text-black"
+              onClick={() => {
+                const next = nameDraft.trim()
+                if (!next) return
+                setDisplayName(next)
+                setNeedsName(false)
+              }}
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div>
+            <div className="text-xs uppercase tracking-widest text-white/50">You</div>
+            <div className="text-xl font-semibold">{identity.displayName}</div>
+          </div>
+          <button
+            className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80 hover:bg-black/40"
+            onClick={() => setNeedsName(true)}
+          >
+            Change name
+          </button>
+        </div>
+      )}
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="text-xs uppercase tracking-widest text-white/50">Now Playing</div>
+          {nowPlaying.song ? (
+            <div className="mt-2">
+              <div className="text-lg font-semibold">
+                {nowPlaying.song.artist} — {nowPlaying.song.title}
+              </div>
+              <div className="mt-1 text-sm text-white/60">Singer: {nowPlaying.entry?.singerName}</div>
+            </div>
+          ) : (
+            <div className="mt-2 text-white/60">Nothing playing right now.</div>
+          )}
+
+          <div className="mt-4">
+            <div className="text-xs uppercase tracking-widest text-white/50">React (scoring)</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {REACTIONS.map((r) => (
+                <button
+                  key={r.key}
+                  className={`rounded-xl border px-3 py-2 text-lg transition ${
+                    canReact
+                      ? 'border-white/10 bg-black/30 hover:bg-black/40'
+                      : 'cursor-not-allowed border-white/5 bg-black/10 opacity-40'
+                  }`}
+                  onClick={() => {
+                    if (!canReact) return
+                    dispatch({ type: 'reaction.send', emoji: r.key, deviceId: identity.deviceId })
+                  }}
+                >
+                  <span className="mr-2">{r.emoji}</span>
+                  <span className="text-xs text-white/60">{r.label}</span>
+                </button>
+              ))}
+            </div>
+            {!canReact && <div className="mt-2 text-xs text-white/50">Reactions unlock only while playing.</div>}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="text-xs uppercase tracking-widest text-white/50">Leaderboard</div>
+          <div className="mt-2 space-y-2">
+            {state.leaderboard.length ? (
+              state.leaderboard.slice(0, 5).map((e, idx) => (
+                <div key={e.id} className="flex items-center justify-between rounded-xl bg-black/30 px-3 py-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">#{idx + 1} — {e.singerName}</div>
+                    <div className="truncate text-xs text-white/60">{e.songTitle}</div>
+                  </div>
+                  <div className="ml-3 text-lg font-extrabold">{e.score}</div>
+                </div>
+              ))
+            ) : (
+              <div className="text-white/60">No scores yet.</div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="text-xs uppercase tracking-widest text-white/50">Song catalog</div>
+          <input
+            className="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2"
+            placeholder="Search songs…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <div className="mt-3 max-h-[420px] space-y-2 overflow-auto pr-1">
+            {filtered.map((song) => (
+              <button
+                key={song.id}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-left hover:bg-black/40"
+                onClick={() => {
+                  if (!identity.displayName) {
+                    setNeedsName(true)
+                    return
+                  }
+                  dispatch({ type: 'queue.enqueue', songId: song.id, singerName: identity.displayName })
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{song.title}</div>
+                  <div className="truncate text-xs text-white/60">{song.artist}</div>
+                </div>
+                <div className="shrink-0 rounded-lg bg-fuchsia-500 px-3 py-1 text-sm font-semibold text-black">Queue</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="text-xs uppercase tracking-widest text-white/50">Queue</div>
+          <div className="mt-3 space-y-2">
+            {state.queue.filter((q) => q.status === 'queued' || q.status === 'playing').length ? (
+              state.queue
+                .filter((q) => q.status === 'queued' || q.status === 'playing')
+                .map((q) => {
+                  const song = state.catalog.find((s) => s.id === q.songId)
+                  const isPlaying = q.status === 'playing'
+                  return (
+                    <div
+                      key={q.id}
+                      className={`rounded-xl border px-3 py-2 ${
+                        isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'
+                      }`}
+                    >
+                      <div className="text-sm font-semibold">{q.singerName} {isPlaying ? '— NOW' : ''}</div>
+                      <div className="text-xs text-white/60">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
+                    </div>
+                  )
+                })
+            ) : (
+              <div className="text-white/60">Queue is empty.</div>
+            )}
+          </div>
+        </div>
+      </section>
+    </Shell>
+  )
+}
