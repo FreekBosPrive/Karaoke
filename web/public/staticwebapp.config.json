@@ -26,13 +26,15 @@
     {
       "route": "/api/presence/heartbeat",
       "allowedRoles": [
-        "anonymous"
+        "anonymous",
+        "authenticated"
       ]
     },
     {
       "route": "/api/presence/heartbeat/*",
       "allowedRoles": [
-        "anonymous"
+        "anonymous",
+        "authenticated"
       ]
     },
     {
