@@ -1,0 +1,9 @@
+{
+  "name": "karaoke-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "commonjs",
+  "dependencies": {
+    "@azure/data-tables": "^14.1.0"
+  }
+}

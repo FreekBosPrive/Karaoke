@@ -92,6 +92,8 @@ export function HostPage() {
             </div>
           </div>
 
+          <ActivePeopleCard />
+
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="text-xs uppercase tracking-widest text-white/50">Queue</div>
             <div className="mt-3 space-y-2">
@@ -142,6 +144,63 @@ export function HostPage() {
         </section>
       </HostGate>
     </Shell>
+  )
+}
+
+function ActivePeopleCard() {
+  const [people, setPeople] = useState<{ deviceId: string; displayName: string; secondsAgo: number }[]>([])
+  const [status, setStatus] = useState<'loading' | 'ok' | 'error'>('loading')
+
+  useEffect(() => {
+    let cancelled = false
+
+    const tick = async () => {
+      try {
+        const res = await fetch('/api/presence/active?sinceSeconds=12', { credentials: 'include' })
+        if (!res.ok) throw new Error(String(res.status))
+        const data = (await res.json()) as { people?: { deviceId: string; displayName: string; secondsAgo: number }[] }
+        if (cancelled) return
+        setPeople((data.people ?? []).filter((p) => p.deviceId))
+        setStatus('ok')
+      } catch {
+        if (cancelled) return
+        setStatus('error')
+      }
+    }
+
+    void tick()
+    const t = window.setInterval(tick, 3000)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(t)
+    }
+  }, [])
+
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+      <div className="flex items-center justify-between">
+        <div className="text-xs uppercase tracking-widest text-white/50">Party people</div>
+        <div className="text-xs text-white/60">
+          {status === 'ok' ? `${people.length} online` : status === 'loading' ? 'Loading…' : 'Offline'}
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-2">
+        {people.length ? (
+          people.map((p) => (
+            <div key={p.deviceId} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 py-2">
+              <div className="min-w-0 truncate font-semibold">{p.displayName || 'Unknown'}</div>
+              <div className="shrink-0 text-xs text-white/60">{p.secondsAgo}s</div>
+            </div>
+          ))
+        ) : (
+          <div className="text-white/60">No artists connected yet.</div>
+        )}
+      </div>
+
+      <div className="mt-3 text-xs text-white/40">Artists send a heartbeat every 3s.</div>
+    </div>
   )
 }
 

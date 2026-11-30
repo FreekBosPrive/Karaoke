@@ -38,3 +38,4 @@ jobs:
           action: upload
           app_location: web
           output_location: dist
+          api_location: api

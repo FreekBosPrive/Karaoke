@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
+import { sendPresenceHeartbeat } from '../app/presence'
 import { useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying } from '../state/reducer'
 import { REACTIONS } from '../state/types'
@@ -33,6 +34,17 @@ export function ArtistPage() {
   }, [search, state.catalog])
 
   const canReact = state.isPlaying && Boolean(state.nowPlayingEntryId)
+
+  // Presence heartbeat (for the Host party people list)
+  useEffect(() => {
+    const tick = () =>
+      sendPresenceHeartbeat({ deviceId: identity.deviceId, displayName: identity.displayName })
+
+    // immediate ping + then every 3s
+    tick()
+    const t = window.setInterval(tick, 3000)
+    return () => window.clearInterval(t)
+  }, [identity.deviceId, identity.displayName])
 
   return (
     <Shell title="Karaoke • Artists" showNav={false}>

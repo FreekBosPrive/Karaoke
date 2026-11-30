@@ -22,6 +22,18 @@
       "allowedRoles": [
         "authenticated"
       ]
+    },
+    {
+      "route": "/api/presence/active",
+      "allowedRoles": [
+        "authenticated"
+      ]
+    },
+    {
+      "route": "/api/presence/active/*",
+      "allowedRoles": [
+        "authenticated"
+      ]
     }
   ],
   "responseOverrides": {
