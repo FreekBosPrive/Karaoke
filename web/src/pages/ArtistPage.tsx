@@ -6,6 +6,10 @@ import { getNowPlaying } from '../state/reducer'
 import { REACTIONS } from '../state/types'
 
 export function ArtistPage() {
+  useEffect(() => {
+    document.title = 'Karaoke'
+  }, [])
+
   const { identity, setDisplayName } = useDeviceIdentity()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()

@@ -17,6 +17,10 @@ async function getAuthedUserEmail(): Promise<string | null> {
 }
 
 export function HostPage() {
+  useEffect(() => {
+    document.title = 'Karaoke (host)'
+  }, [])
+
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
 

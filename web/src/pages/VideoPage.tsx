@@ -16,6 +16,10 @@ function bubbleId() {
 }
 
 export function VideoPage() {
+  useEffect(() => {
+    document.title = 'Karaoke (video)'
+  }, [])
+
   const state = useKaraokeState()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
   const highScore = useMemo(() => getHighScore(state), [state])
