@@ -21,6 +21,16 @@ export const THEMES: KaraokeTheme[] = [
     accentB: '#f6c453',
     accentC: '#b8c482',
   },
+  {
+    id: 'gauss-fusion-christmas',
+    name: 'Gauss Fusion Christmas',
+    appBackgroundCss:
+      'radial-gradient(1100px circle at 10% 0%, #233d35 0%, transparent 65%), radial-gradient(900px circle at 95% 15%, #1c2158 0%, transparent 60%), linear-gradient(180deg, #101430 0%, #151b40 45%, #0b1025 100%)',
+    welcomeImageUrl: '/images/karaoke-gauss-fusion-christmas-welcome.png',
+    accentA: '#5fb030',
+    accentB: '#ffffff',
+    accentC: '#cbd5e1',
+  },
 ]
 
 export const DEFAULT_THEME_ID: ThemeId = 'partytime'

@@ -11,6 +11,7 @@ The Host selects the active theme from a dropdown in the Host UI. When the Host 
 ## Available Themes
 
 - **Partytime** (`partytime`): the default neon party theme.
+- **Gauss Fusion Christmas** (`gauss-fusion-christmas`): company green, navy, white, and silver, with a snowy stellarator Christmas welcome screen.
 - **70s Retro** (`retro70s`): chocolate brown backgrounds with burnt orange, mustard gold, and olive accents, plus a matching disco welcome image.
 
 Select **70s Retro** in the Host theme dropdown to apply it across Artist, Host, and Video pages. Its welcome asset is `web/public/images/karaoke-retro70s-welcome.png`.
@@ -143,3 +144,15 @@ Behavior:
 - When playback ends (natural end or Host stop): it fades back in.
 
 The image is set to stretch **left-to-right** (100% width) while preserving aspect ratio.
+
+## Gauss Fusion Christmas
+
+Select **Gauss Fusion Christmas** in the Host dropdown. The theme uses green `#5FB030` and navy `#1C2158`, sampled from the published company logo, with white and silver festive details. Darker navy shades preserve contrast behind the existing white UI text.
+
+- Welcome image: `/images/karaoke-gauss-fusion-christmas-welcome.png`
+- Original white company emblem: `/images/gauss-fusion-logo-white.png`
+- Company website: https://gauss-fusion.com/
+- Logo reference used for image generation and palette sampling: https://www.bayern-innovativ.de/fileadmin/map/bilder/logos/kompetenzprofile/gauss-fusion.jpg
+- Original white emblem source: https://gauss-fusion.com/api/media/file/gauss-fusion-logo-white-contact.png?u=1788759443738
+
+The welcome artwork uses the company logo as its reference, alongside a stylised stellarator coil wreath, snow, and pine branches. It is an illustration, not an engineering rendering of the facility.
