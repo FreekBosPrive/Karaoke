@@ -23,16 +23,6 @@ export type LeaderboardEntry = {
   finishedAt: string
 }
 
-export type KaraokeState = {
-  catalog: Song[]
-  queue: QueueEntry[]
-  nowPlayingEntryId: string | null
-  isPlaying: boolean
-  score: number
-  leaderboard: LeaderboardEntry[]
-  themeId: string
-}
-
 export type ReactionEmoji =
   | 'fire'
   | 'heart'
@@ -41,6 +31,24 @@ export type ReactionEmoji =
   | 'lol'
   | 'thumbsDown'
   | 'puke'
+
+export type ReactionEvent = {
+  id: string
+  emoji: ReactionEmoji
+  deviceId: string
+  at: string
+}
+
+export type KaraokeState = {
+  catalog: Song[]
+  queue: QueueEntry[]
+  nowPlayingEntryId: string | null
+  isPlaying: boolean
+  score: number
+  leaderboard: LeaderboardEntry[]
+  lastReaction: ReactionEvent | null
+  themeId: string
+}
 
 export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: number; label: string }> = [
   { key: 'fire', emoji: '🔥', weight: 3, label: '+3' },

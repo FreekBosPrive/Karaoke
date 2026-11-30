@@ -1,12 +1,13 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getNowPlaying } from '../state/reducer'
 import { useKaraokeState } from '../state/store'
 import { REACTIONS } from '../state/types'
 
-type Bubble = {
+type Floaty = {
   id: string
-  emoji: string
+  kind: 'bubble' | 'emoji'
+  emoji?: string
   leftPct: number
   size: number
   opacity: number
@@ -14,8 +15,8 @@ type Bubble = {
   durationMs: number
 }
 
-function bubbleId() {
-  return `b_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`
+function floatyId() {
+  return `f_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`
 }
 
 function clampPct(value: number) {
@@ -52,9 +53,9 @@ export function VideoPage() {
     return () => window.removeEventListener('pointerdown', onFirstPointer)
   }, [unmuted])
 
-  const [bubbles, setBubbles] = useState<Bubble[]>([])
+  const [floaties, setFloaties] = useState<Floaty[]>([])
   const [idlePulsePct, setIdlePulsePct] = useState(2)
-  const lastScoreRef = useRef<number>(state.score)
+  const lastReactionIdRef = useRef<string | null>(null)
 
   // Idle pulsing: randomly between 0.5% and 5%.
   useEffect(() => {
@@ -67,55 +68,58 @@ export function VideoPage() {
     return () => window.clearInterval(t)
   }, [state.isPlaying])
 
-  // Bubbles when playing: spawn when score changes.
+  // Emoji floaties: only when people actually tap an emoji.
   useEffect(() => {
     if (!state.isPlaying) return
+    if (!state.lastReaction) return
 
-    const prev = lastScoreRef.current
-    lastScoreRef.current = state.score
+    if (lastReactionIdRef.current === state.lastReaction.id) return
+    lastReactionIdRef.current = state.lastReaction.id
 
-    if (prev === state.score) return
+    const reaction = REACTIONS.find((r) => r.key === state.lastReaction?.emoji)
+    if (!reaction) return
 
-    const bubble: Bubble = {
-      id: bubbleId(),
-      emoji: REACTIONS[Math.floor(Math.random() * REACTIONS.length)].emoji,
+    const floaty: Floaty = {
+      id: floatyId(),
+      kind: 'emoji',
+      emoji: reaction.emoji,
       leftPct: 10 + Math.random() * 80,
-      size: 26 + Math.random() * 28,
+      size: 30 + Math.random() * 26,
       opacity: 1,
-      rise: 280,
-      durationMs: 2200,
+      rise: 320,
+      durationMs: 2400,
     }
 
-    setBubbles((cur) => [...cur.slice(-40), bubble])
+    setFloaties((cur) => [...cur.slice(-40), floaty])
 
     const t = window.setTimeout(() => {
-      setBubbles((cur) => cur.filter((b) => b.id !== bubble.id))
-    }, bubble.durationMs + 200)
+      setFloaties((cur) => cur.filter((b) => b.id !== floaty.id))
+    }, floaty.durationMs + 200)
 
     return () => window.clearTimeout(t)
-  }, [state.score, state.isPlaying])
+  }, [state.isPlaying, state.lastReaction])
 
   // Idle bubbles: gentle, low-energy movement.
   useEffect(() => {
     if (state.isPlaying) return
 
     const t = window.setInterval(() => {
-      const bubble: Bubble = {
-        id: bubbleId(),
-        emoji: REACTIONS[Math.floor(Math.random() * REACTIONS.length)].emoji,
-        leftPct: 15 + Math.random() * 70,
-        size: 18 + Math.random() * 16,
-        opacity: 0.75,
-        rise: 220,
-        durationMs: 3400,
+      const floaty: Floaty = {
+        id: floatyId(),
+        kind: 'bubble',
+        leftPct: 8 + Math.random() * 84,
+        size: 14 + Math.random() * 22,
+        opacity: 0.35 + Math.random() * 0.25,
+        rise: 260,
+        durationMs: 5000,
       }
 
-      setBubbles((cur) => [...cur.slice(-25), bubble])
+      setFloaties((cur) => [...cur.slice(-30), floaty])
 
       window.setTimeout(() => {
-        setBubbles((cur) => cur.filter((b) => b.id !== bubble.id))
-      }, bubble.durationMs + 200)
-    }, 1600)
+        setFloaties((cur) => cur.filter((b) => b.id !== floaty.id))
+      }, floaty.durationMs + 200)
+    }, 900)
 
     return () => window.clearInterval(t)
   }, [state.isPlaying])
@@ -167,38 +171,50 @@ export function VideoPage() {
       {/* Gentle background movement near the bars */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         <motion.div
-          className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-fuchsia-500/10 blur-3xl"
-          animate={{ x: [-120, 120, -120], y: [0, -30, 0] }}
+          className="absolute -top-52 left-1/4 h-96 w-96 rounded-full bg-fuchsia-500/10 blur-3xl"
+          animate={{ x: [-120, 120, -120], y: [0, 40, 0] }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
-          className="absolute -bottom-52 right-1/4 h-[28rem] w-[28rem] rounded-full bg-sky-400/10 blur-3xl"
-          animate={{ x: [140, -140, 140], y: [0, 40, 0] }}
+          className="absolute -top-64 right-1/4 h-[28rem] w-[28rem] rounded-full bg-sky-400/10 blur-3xl"
+          animate={{ x: [140, -140, 140], y: [0, -30, 0] }}
           transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
         />
       </div>
 
-      {/* Emoji bubbles */}
+      {/* Bubbles (idle) + emoji floaties (reactions) */}
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
         <AnimatePresence>
-          {bubbles.map((b) => (
+          {floaties.map((b) => (
             <motion.div
               key={b.id}
               className="absolute bottom-6"
-              style={{ left: `${b.leftPct}%`, fontSize: b.size, opacity: b.opacity }}
+              style={{ left: `${b.leftPct}%`, opacity: b.opacity }}
               initial={{ opacity: 0, y: 0, scale: 0.9 }}
               animate={{ opacity: b.opacity, y: -b.rise, scale: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: b.durationMs / 1000, ease: 'easeOut' }}
             >
-              {b.emoji}
+              {b.kind === 'emoji' ? (
+                <div style={{ fontSize: b.size }}>{b.emoji}</div>
+              ) : (
+                <div
+                  className="rounded-full border border-white/25 bg-white/5"
+                  style={{
+                    width: b.size,
+                    height: b.size,
+                    boxShadow: '0 0 18px rgba(255,255,255,0.10)',
+                    backdropFilter: 'blur(2px)',
+                  }}
+                />
+              )}
             </motion.div>
           ))}
         </AnimatePresence>
       </div>
 
       {/* Two-bar overlay */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-10 z-30">
+      <div className="pointer-events-none absolute inset-x-0 top-8 z-30">
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="space-y-3">
             {showLeader && (

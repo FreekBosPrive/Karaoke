@@ -13,6 +13,7 @@ export function createDefaultState(): KaraokeState {
     isPlaying: false,
     score: 0,
     leaderboard: [],
+    lastReaction: null,
     themeId: 'default',
   }
 }
@@ -27,7 +28,7 @@ export function loadState(): KaraokeState {
       return createDefaultState()
     }
 
-    return parsed
+    return { ...parsed, lastReaction: parsed.lastReaction ?? null }
   } catch {
     return createDefaultState()
   }
@@ -95,6 +96,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction): KaraokeState
         nowPlayingEntryId: current.id,
         isPlaying: true,
         score: 0,
+        lastReaction: null,
       }
     }
 
@@ -127,6 +129,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction): KaraokeState
         isPlaying: false,
         nowPlayingEntryId: null,
         score: 0,
+        lastReaction: null,
         leaderboard: nextLeaderboard.sort((a, b) => b.score - a.score).slice(0, 20),
       }
     }
@@ -140,6 +143,12 @@ export function reduce(state: KaraokeState, action: KaraokeAction): KaraokeState
       return {
         ...state,
         score: state.score + reaction.weight,
+        lastReaction: {
+          id: uuid(),
+          emoji: action.emoji,
+          deviceId: action.deviceId,
+          at: nowIso(),
+        },
       }
     }
 
