@@ -13,6 +13,8 @@ type Floaty = {
   opacity: number
   rise: number
   durationMs: number
+  createdAt: number
+  hue?: number
 }
 
 function floatyId() {
@@ -41,6 +43,7 @@ export function VideoPage() {
 
   const currentSingerName = nowPlaying.entry?.singerName ?? ''
   const leaderSingerName = leader?.singerName ?? ''
+  const leaderSongTitle = leader?.songTitle ?? ''
 
   // Autoplay audio can be blocked unless there's a user gesture.
   // Start muted; unmute after first pointer interaction (no UI).
@@ -57,15 +60,36 @@ export function VideoPage() {
   const [idlePulsePct, setIdlePulsePct] = useState(2)
   const lastReactionIdRef = useRef<string | null>(null)
 
+  // Prune old floaties defensively (prevents rare "stuck" items).
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      const now = Date.now()
+      setFloaties((cur) => cur.filter((f) => now - f.createdAt < f.durationMs + 1500))
+    }, 2000)
+
+    return () => window.clearInterval(t)
+  }, [])
+
   // Idle pulsing: randomly between 0.5% and 5%.
+  // More nervous: shorter and random intervals.
   useEffect(() => {
     if (state.isPlaying) return
 
-    const tick = () => setIdlePulsePct(0.5 + Math.random() * 4.5)
+    let cancelled = false
+    let t: number | undefined
+
+    const tick = () => {
+      if (cancelled) return
+      setIdlePulsePct(0.5 + Math.random() * 4.5)
+      t = window.setTimeout(tick, 180 + Math.random() * 420)
+    }
+
     tick()
 
-    const t = window.setInterval(tick, 900)
-    return () => window.clearInterval(t)
+    return () => {
+      cancelled = true
+      if (t) window.clearTimeout(t)
+    }
   }, [state.isPlaying])
 
   // Emoji floaties: only when people actually tap an emoji.
@@ -88,6 +112,7 @@ export function VideoPage() {
       opacity: 1,
       rise: 320,
       durationMs: 2400,
+      createdAt: Date.now(),
     }
 
     setFloaties((cur) => [...cur.slice(-40), floaty])
@@ -104,14 +129,17 @@ export function VideoPage() {
     if (state.isPlaying) return
 
     const t = window.setInterval(() => {
+      const hue = Math.floor(Math.random() * 360)
       const floaty: Floaty = {
         id: floatyId(),
         kind: 'bubble',
+        hue,
         leftPct: 8 + Math.random() * 84,
         size: 14 + Math.random() * 22,
-        opacity: 0.35 + Math.random() * 0.25,
+        opacity: 0.55 + Math.random() * 0.25,
         rise: 260,
-        durationMs: 5000,
+        durationMs: 5200,
+        createdAt: Date.now(),
       }
 
       setFloaties((cur) => [...cur.slice(-30), floaty])
@@ -119,7 +147,7 @@ export function VideoPage() {
       window.setTimeout(() => {
         setFloaties((cur) => cur.filter((b) => b.id !== floaty.id))
       }, floaty.durationMs + 200)
-    }, 900)
+    }, 850)
 
     return () => window.clearInterval(t)
   }, [state.isPlaying])
@@ -148,6 +176,10 @@ export function VideoPage() {
   }, [youtubeId, unmuted])
 
   const showLeader = leaderScore > 0 && leaderSingerName.trim().length > 0
+  const leaderLabel = leaderSongTitle.trim()
+    ? `${leaderSingerName} • ${leaderSongTitle}`
+    : leaderSingerName
+
   const effectiveCurrentBar = state.isPlaying ? currentBar : idlePulsePct
 
   return (
@@ -199,11 +231,14 @@ export function VideoPage() {
                 <div style={{ fontSize: b.size }}>{b.emoji}</div>
               ) : (
                 <div
-                  className="rounded-full border border-white/25 bg-white/5"
+                  className="rounded-full border"
                   style={{
                     width: b.size,
                     height: b.size,
-                    boxShadow: '0 0 18px rgba(255,255,255,0.10)',
+                    borderColor: `hsla(${b.hue ?? 200}, 90%, 80%, 0.55)`,
+                    backgroundColor: `hsla(${b.hue ?? 200}, 80%, 60%, 0.16)`,
+                    backgroundImage: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.35), transparent 55%), radial-gradient(circle at 70% 70%, hsla(${b.hue ?? 200}, 90%, 70%, 0.22), transparent 60%)`,
+                    boxShadow: `0 0 26px hsla(${b.hue ?? 200}, 90%, 70%, 0.28)`,
                     backdropFilter: 'blur(2px)',
                   }}
                 />
@@ -234,7 +269,7 @@ export function VideoPage() {
                   transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
                 />
                 <div className="relative z-10 flex h-full items-center px-5 text-lg font-extrabold tracking-tight text-white drop-shadow">
-                  {leaderSingerName}
+                  {leaderLabel}
                 </div>
               </div>
             )}
@@ -254,8 +289,8 @@ export function VideoPage() {
               {!state.isPlaying && (
                 <motion.div
                   className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white/20 to-transparent"
-                  animate={{ opacity: [0.25, 0.55, 0.25] }}
-                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                  animate={{ opacity: [0.25, 0.6, 0.25] }}
+                  transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
                 />
               )}
 
@@ -265,10 +300,10 @@ export function VideoPage() {
                 style={{
                   background:
                     'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%)',
-                  opacity: state.isPlaying ? Math.min(0.65, 0.12 + currentScore / 120) : 0.2,
+                  opacity: state.isPlaying ? Math.min(0.65, 0.12 + currentScore / 120) : 0.22,
                 }}
                 animate={{ x: ['-70%', '140%'] }}
-                transition={{ duration: state.isPlaying ? 2.2 : 4.5, repeat: Infinity, ease: 'linear' }}
+                transition={{ duration: state.isPlaying ? 2.2 : 3.6, repeat: Infinity, ease: 'linear' }}
               />
 
               <div className="relative z-10 flex h-full items-center px-5 text-xl font-black tracking-tight text-white drop-shadow">
