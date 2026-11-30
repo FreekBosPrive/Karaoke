@@ -12,6 +12,12 @@
   },
   "routes": [
     {
+      "route": "/api/*",
+      "allowedRoles": [
+        "anonymous"
+      ]
+    },
+    {
       "route": "/host",
       "allowedRoles": [
         "authenticated"
