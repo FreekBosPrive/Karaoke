@@ -24,11 +24,13 @@ Audience: everyone.
 
 ### 3.1 Functional requirements
 
-- Browse the karaoke song catalog.
-- Search songs by title/artist.
+- Browse the full catalog through **All Songs**, or choose a curated collection. Show a matching collection first when one is available for the host’s theme.
+- Show additional songs automatically in batches as the artist scrolls. Browsing and searching must not add traffic to the realtime scoring connection.
+- Search the entire catalog by title and artist regardless of word order, accents, or punctuation. Tolerate a single typo per longer search word and rank stronger matches first.
+- Offer five song suggestions with **Surprise me**, using the featured theme collection or Karaoke Classics, and allow shuffling for another set.
 - Add a selected song to the queue under the singer’s chosen name.
 - After a song is queued, disable that song’s Queue button for 10 seconds on the artist’s device. Other songs remain available.
-- Show a flashing, animated **Get Ready — You’re next!** notice only on the browser associated with the notified queue entry. The artist can dismiss it.
+- Show a flashing, animated **Get Ready — You’re next!** notice centered in the viewport regardless of scroll position, only on the browser associated with the notified queue entry. The artist can dismiss it.
 - Display the full queue so users can see what is coming up.
 - Display the leaderboard.
 - Display “Now Playing” (current singer + song title).

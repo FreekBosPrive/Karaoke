@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
-import { refreshCatalog, sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
+import { sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying, getQueueSong } from '../state/reducer'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
 import { ReadyNotice } from '../ui/ReadyNotice'
+import { SongCatalog } from '../catalog/SongCatalog'
 
 export function ArtistPage() {
   useEffect(() => {
@@ -15,9 +16,6 @@ export function ArtistPage() {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
 
-  const [search, setSearch] = useState('')
-  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [catalogLimit, setCatalogLimit] = useState(100)
   const [nameDraft, setNameDraft] = useState(identity.displayName)
   const [needsName, setNeedsName] = useState(!identity.displayName)
   const [queueLocks, setQueueLocks] = useState<ReadonlySet<string>>(new Set())
@@ -25,12 +23,6 @@ export function ArtistPage() {
   const queueTimers = useRef(new Map<string, number>())
   const [queueError, setQueueError] = useState(false)
   const [dismissedNotice, setDismissedNotice] = useState<string>()
-
-  useEffect(() => {
-    let active = true
-    void refreshCatalog().then(() => { if (active) setCatalogStatus('ready') }, () => { if (active) setCatalogStatus('error') })
-    return () => { active = false }
-  }, [])
 
   useEffect(() => {
     const timers = queueTimers.current
@@ -44,18 +36,11 @@ export function ArtistPage() {
 
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return state.catalog
-
-    return state.catalog.filter((s) => `${s.artist} ${s.title}`.toLowerCase().includes(q))
-  }, [search, state.catalog])
-
   const playingEntryId = state.isPlaying ? state.nowPlayingEntryId : null
   const readyEntry = state.queue.find((entry) => entry.status === 'queued' && entry.singerDeviceId === identity.deviceId && entry.readyToken && entry.readyToken !== dismissedNotice)
   const readyToken = readyEntry?.readyToken
 
-  async function enqueue(songId: string) {
+  const enqueue = useCallback(async (songId: string) => {
     if (!identity.displayName) {
       setNeedsName(true)
       return
@@ -76,7 +61,7 @@ export function ArtistPage() {
       unlock()
       setQueueError(true)
     }
-  }
+  }, [dispatch, identity.deviceId, identity.displayName])
 
   async function dismissReady(entryId: string, readyToken: string) {
     setDismissedNotice(readyToken)
@@ -98,6 +83,11 @@ export function ArtistPage() {
 
   return (
     <Shell title="Karaoke • Artists" showNav={false}>
+      <nav aria-label="Party sections" className="sticky top-[53px] z-[9] -mx-4 -mt-6 mb-3 grid grid-cols-4 gap-1.5 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur md:hidden">
+        {([['songs', 'Songs'], ['reactions', 'React'], ['queue', 'Queue'], ['leaderboard', 'Scores']] as const).map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="flex min-h-11 items-center justify-center rounded-xl border border-white/15">{label}</a>
+        ))}
+      </nav>
       {readyEntry && readyToken && (
         <ReadyNotice
           key={readyToken}
@@ -110,7 +100,7 @@ export function ArtistPage() {
           <div className="text-sm text-white/70">Welcome! Pick a display name.</div>
           <div className="mt-3 flex gap-2">
             <input
-              className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2"
+              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2"
               placeholder="Your name"
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
@@ -130,7 +120,7 @@ export function ArtistPage() {
         </div>
       ) : (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
-          <div>
+          <div className="min-w-0 break-words">
             <div className="text-xs uppercase tracking-widest text-white/50">You</div>
             <div className="text-xl font-semibold">{identity.displayName}</div>
           </div>
@@ -144,7 +134,7 @@ export function ArtistPage() {
       )}
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <div id="reactions" className="min-w-0 scroll-mt-32 break-words rounded-2xl border border-white/10 bg-white/5 p-5 md:scroll-mt-20">
           <div className="text-xs uppercase tracking-widest text-white/50">Now Playing</div>
           {nowPlaying.song ? (
             <div className="mt-2">
@@ -183,7 +173,7 @@ export function ArtistPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <div id="leaderboard" className="min-w-0 scroll-mt-32 rounded-2xl border border-white/10 bg-white/5 p-5 md:scroll-mt-20">
           <div className="text-xs uppercase tracking-widest text-white/50">Leaderboard</div>
           <div className="mt-2 space-y-2">
             {state.leaderboard.length ? (
@@ -203,43 +193,8 @@ export function ArtistPage() {
         </div>
       </section>
 
-      <section className="mt-6 grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <div className="text-xs uppercase tracking-widest text-white/50">Song catalog</div>
-          <input
-            className="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2"
-            placeholder="Search songs…"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setCatalogLimit(100) }}
-          />
-          {queueError && <p role="alert" className="mt-2 text-sm text-rose-300">Couldn’t queue the song. Please try again.</p>}
-
-          <div className="mt-3 max-h-[420px] space-y-2 overflow-auto pr-1">
-            {catalogStatus === 'loading' && !state.catalog.length && <p role="status">Loading songs…</p>}
-            {catalogStatus === 'error' && <button className="text-sm underline" onClick={() => {
-              setCatalogStatus('loading')
-              void refreshCatalog().then(() => setCatalogStatus('ready'), () => setCatalogStatus('error'))
-            }}>Couldn’t load songs. Try again</button>}
-            {catalogStatus === 'ready' && !filtered.length && <p role="status">{search.trim() ? 'No matching songs.' : 'No songs available yet.'}</p>}
-            {filtered.slice(0, catalogLimit).map((song) => (
-              <button
-                key={song.id}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-left hover:bg-black/40 disabled:opacity-60"
-                disabled={queueLocks.has(song.id)}
-                onClick={() => void enqueue(song.id)}
-              >
-                <div className="min-w-0">
-                  <div className="truncate font-semibold">{song.title}</div>
-                  <div className="truncate text-xs text-white/60">{song.artist}</div>
-                </div>
-                <span className="shrink-0 rounded-lg bg-[var(--accent-a)] px-3 py-1 text-sm font-semibold text-black">{queueLocks.has(song.id) ? 'Queued' : 'Queue'}</span>
-              </button>
-            ))}
-            {filtered.length > catalogLimit && <button className="text-sm underline" onClick={() => setCatalogLimit(limit => limit + 100)}>Show more songs</button>}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+      <section className="mt-6 grid items-start gap-4 md:grid-cols-2">
+        <div id="queue" className="min-w-0 scroll-mt-32 break-words rounded-2xl border border-white/10 bg-white/5 p-5 md:order-2 md:scroll-mt-20">
           <div className="text-xs uppercase tracking-widest text-white/50">Queue</div>
           <div className="mt-3 space-y-2">
             {state.queue.filter((q) => q.status === 'queued' || q.status === 'playing').length ? (
@@ -265,6 +220,13 @@ export function ArtistPage() {
             )}
           </div>
         </div>
+        <SongCatalog
+          songs={state.catalog}
+          themeId={state.themeId}
+          onQueue={enqueue}
+          queued={queueLocks}
+          queueError={queueError ? 'Couldn’t queue the song. Please try again.' : undefined}
+        />
       </section>
     </Shell>
   )

@@ -4,6 +4,8 @@ import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../stat
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
 import { THEMES } from '../theme/themes'
 import type { KaraokeAction } from '../state/types'
+import { SongCatalog } from '../catalog/SongCatalog'
+import { getDeviceId } from '../app/useDeviceIdentity'
 
 const HOST_EMAIL = 'freek@freekbos.de'
 
@@ -100,6 +102,8 @@ export function HostPage() {
 
           <ActivePeopleCard />
 
+          <HostSongCatalog />
+
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="text-xs uppercase tracking-widest text-white/50">Queue</div>
             <div className="mt-3 space-y-2">
@@ -161,6 +165,29 @@ export function HostPage() {
         </section>
       </HostGate>
     </Shell>
+  )
+}
+
+function HostSongCatalog() {
+  const { catalog } = useKaraokeState()
+  const { dispatch } = useKaraokeActions()
+  const [name, setName] = useState('')
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function enqueue(songId: string) {
+    if (pending || !name.trim()) return
+    setPending(true)
+    setFailed(false)
+    setFailed(!(await dispatch({ type: 'queue.enqueue', songId, singerName: name.trim(), deviceId: getDeviceId() })))
+    setPending(false)
+  }
+  return (
+    <SongCatalog songs={catalog} onQueue={songId => void enqueue(songId)} queueDisabled={pending || !name.trim()} queueError={failed ? 'Couldn’t queue the song. Please try again.' : undefined}>
+      <label className="mt-3 block text-sm text-white/75">
+        Singer name
+        <input value={name} onChange={event => setName(event.target.value)} maxLength={80} className="mt-1 min-h-11 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-base" />
+      </label>
+    </SongCatalog>
   )
 }
 

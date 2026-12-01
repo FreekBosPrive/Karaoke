@@ -1,7 +1,9 @@
+import { createPortal } from 'react-dom'
+
 export function ReadyNotice({ songTitle, onDismiss }: { songTitle?: string; onDismiss: () => void }) {
-  return (
-    <aside className="pointer-events-none fixed inset-x-0 top-4 z-50 px-5" aria-label="Get Ready">
-      <div className="pointer-events-auto relative mx-auto max-w-sm px-5 py-4 text-center text-white">
+  return createPortal(
+    <aside className="pointer-events-none fixed inset-0 z-50 grid place-items-center px-5" aria-label="Get Ready">
+      <div className="pointer-events-auto relative w-full max-w-sm px-5 py-4 text-center text-white">
         <div className="ready-notice pointer-events-none absolute inset-0 rounded-3xl border-2" aria-hidden="true" />
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           {Array.from({ length: 16 }, (_, index) => (
@@ -19,6 +21,7 @@ export function ReadyNotice({ songTitle, onDismiss }: { songTitle?: string; onDi
           Got it
         </button>
       </div>
-    </aside>
+    </aside>,
+    document.body,
   )
 }
