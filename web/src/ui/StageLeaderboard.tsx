@@ -59,7 +59,8 @@ export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; 
   )
 
   return (
-    <section className="stage-ranking" aria-label="Performance leaderboard" data-phase={revealPhase} data-score-style={scoreStyle} style={theme}>
+    <motion.section className="stage-ranking" aria-label="Performance leaderboard" data-phase={revealPhase}
+      data-score-style={scoreStyle} style={theme} exit={{ opacity: 0, transition: { duration: reducedMotion ? 0 : .65 } }}>
       <motion.h2 initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : .46 }}>Leaderboard</motion.h2>
       <div className="stage-ranking-lanes">
         <AnimatePresence>
@@ -90,6 +91,6 @@ export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; 
           </div>}
         </motion.div>
       </div>
-    </section>
+    </motion.section>
   )
 }

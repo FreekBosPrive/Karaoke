@@ -1,13 +1,26 @@
 .stage-ranking {
+  --rank-top: clamp(1rem, 4vh, 3rem);
+  --rank-side-clearance: calc(var(--stage-qr-size) + var(--stage-corner-gap) + 1rem);
   position: absolute;
-  z-index: 40;
-  inset: clamp(1rem, 4vh, 3rem) calc(var(--stage-qr-size) + var(--stage-corner-gap) + 1rem) 4vh var(--stage-corner-gap);
-  width: min(60rem, calc(100% - var(--stage-qr-size) - 2 * var(--stage-corner-gap) - 1rem));
+  z-index: 41;
+  inset: var(--rank-top) 0 auto;
+  width: min(60rem, calc(100% - 2 * var(--rank-side-clearance)));
+  max-height: calc(96vh - var(--rank-top));
   margin-inline: auto;
+  padding: 0 clamp(.55rem, 1.4vw, 1.35rem) .65rem;
+  border: 3px solid transparent;
+  border-radius: 1.05rem;
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--accent-b) 24%, #141322), #090910 75%) padding-box,
+    linear-gradient(145deg, var(--rank-light), var(--rank-hot) 40%, #20192d 72%, var(--rank-accent)) border-box;
+  box-shadow: inset 1px 1px 2px #ffffff55, inset -2px -2px 3px #000b, 0 8px 26px #000b,
+    0 0 22px color-mix(in srgb, var(--rank-hot) 34%, transparent);
   display: flex;
   flex-direction: column;
   pointer-events: none;
 }
+
+.stage-ranking[data-score-style="pixel"] { border-radius: .35rem; }
 
 .stage-ranking h2 {
   margin: 0 0 .45rem;

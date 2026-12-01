@@ -271,6 +271,14 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     })
   }
   const showResult = !state.isPlaying && scoreReveal.result?.performance.id === lastPerformance?.id && scoreReveal.result
+  const resultId = showResult ? showResult.performance.id : undefined
+  const [expiredResultId, setExpiredResultId] = useState<string>()
+  useEffect(() => {
+    if (!resultId) return
+    const timer = window.setTimeout(() => setExpiredResultId(resultId), 10_000)
+    return () => window.clearTimeout(timer)
+  }, [resultId])
+  const resultVisible = Boolean(resultId && resultId !== expiredResultId)
   const bridge = getStageBridge()!
   const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' }>>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
@@ -404,9 +412,12 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       </div>
 
       {/* Two-bar overlay */}
-      {showResult ? (
-        <StageLeaderboard key={showResult.performance.id} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
-      ) : <div className="pointer-events-none absolute inset-x-0 top-8 z-40">
+      {showResult && (
+        <AnimatePresence>
+          {resultVisible && <StageLeaderboard key={resultId} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
+        </AnimatePresence>
+      )}
+      {!resultVisible && <div className="pointer-events-none absolute inset-x-0 top-8 z-40">
         <div className="mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] px-4">
           <div className="space-y-3">
             {showLeader && (
