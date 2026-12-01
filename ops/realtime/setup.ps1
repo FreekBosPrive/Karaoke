@@ -19,7 +19,7 @@ Invoke-Az provider register --namespace Microsoft.ManagedIdentity --wait --outpu
 Invoke-Az storage container-rm create --name $container --storage-account $storage --resource-group $group --output none
 $runtime = Invoke-Az identity create --name $identity --resource-group $group --location westeurope --output json | ConvertFrom-Json
 $deployer = Invoke-Az identity create --name $cicd --resource-group $group --location westeurope --output json | ConvertFrom-Json
-Invoke-Az identity federated-credential create --name github-main --identity-name $cicd --resource-group $group --issuer 'https://token.actions.githubusercontent.com' --subject 'repo:FreekBosPrive/Karaoke:ref:refs/heads/main' --audiences 'api://AzureADTokenExchange' --output none
+Invoke-Az identity federated-credential create --name github-main --identity-name $cicd --resource-group $group --issuer 'https://token.actions.githubusercontent.com' --subject 'repo:FreekBosPrive@111120299/Karaoke@1478089167:ref:refs/heads/main' --audiences 'api://AzureADTokenExchange' --output none
 
 $blobScope = "$storageId/blobServices/default/containers/$container"
 $tableScope = "$storageId/tableServices/default/tables/karaokepresence"

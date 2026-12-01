@@ -17,9 +17,6 @@ resource environment 'Microsoft.App/managedEnvironments@2025-01-01' = {
   name: 'cae-karaoke-realtime'
   location: location
   properties: {
-    appLogsConfiguration: {
-      destination: 'none'
-    }
     workloadProfiles: [
       {
         name: 'Consumption'

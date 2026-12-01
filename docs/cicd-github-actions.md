@@ -15,6 +15,7 @@ This document defines the intended CI/CD behavior.
 ## 3) Authentication for CI/CD
 
 - GitHub Actions uses OIDC to publish the realtime archive and update Azure Container Apps.
+- The Azure federated credential trusts the exact GitHub `main` subject, including the owner and repository IDs. If Azure reports `AADSTS700213`, compare the subject shown in the job log with the configured credential before rerunning.
 - Static Web Apps uses its deployment token.
 
 ## 4) Required repository secrets/variables
