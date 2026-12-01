@@ -63,21 +63,21 @@ Acceptance criteria:
 2. The browser associated with that queue entry shows an animated **Get Ready — You’re next!** notice.
 3. If the artist taps **Got it**, the host sees the toggle turn off. The host can also turn it off directly. Starting, skipping, or removing the song clears it automatically.
 
-## UC5 — Video page claims exclusivity
+## UC5 — Stage app claims exclusivity
 
-Actor: “video device” (TV / projector browser).
+Actor: projector laptop running Windows.
 
-1. Open `karaoke.freekbos.de/video`.
-2. Video page requests a “video lease” from backend.
+1. Open Karaoke Stage on the projector laptop.
+2. The app requests a viewer lease from the backend.
 3. If lease granted:
    - Start heartbeat.
    - Show fullscreen player.
 4. If lease rejected:
-   - Show message “There is already a video page started.”
+   - Show message “There is already a stage display running.”
 
 Acceptance criteria:
 
-- If the active video page closes/crashes, the lease expires after TTL and a new page can claim it.
+- If the app closes or crashes, the lease is released or expires so another instance can claim it.
 
 ## UC6 — Host starts a song
 
@@ -85,7 +85,7 @@ Actor: host.
 
 Preconditions:
 
-- A video page is active.
+- A stage app is active.
 - Queue has at least one item.
 
 Flow:
@@ -93,7 +93,7 @@ Flow:
 1. Host selects next queue item (or uses “Start next”).
 2. Host presses Start.
 3. Backend broadcasts “now playing” and opens scoring.
-4. Video page loads the YouTube video and starts playback.
+4. The Windows stage opens the direct YouTube video, fades out the welcome graphics, and starts playback.
 
 Acceptance criteria:
 
@@ -111,7 +111,7 @@ Actor: any artist-page user.
    - applies rate limiting
    - adds weight to score
    - broadcasts updated score
-4. Video page renders emoji bubbles and updates bars.
+4. The Windows stage renders floating emoji and updates the bars.
 
 Acceptance criteria:
 
@@ -120,9 +120,9 @@ Acceptance criteria:
 
 ## UC8 — Stop song and finalize score
 
-Actor: host.
+Actor: host, or the Windows stage at natural completion.
 
-1. Host presses Stop (or Next).
+1. Host presses Stop, or the stage reports that the current video ended.
 2. Backend closes scoring.
 3. Backend finalizes score for this performance and updates leaderboard.
 4. Backend advances queue state.
@@ -134,7 +134,7 @@ Acceptance criteria:
 
 ## UC9 — Beat the high score celebration
 
-Actor: video page (viewer).
+Actor: Windows stage display.
 
 1. During playback, the current singer’s bar heats up and throws sparks as their score approaches the leader.
 2. The score rises strictly above the leader’s. The bar jolts violently, fire races along it, and shockwaves and sparks blast outward.

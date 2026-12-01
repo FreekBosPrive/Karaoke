@@ -8,9 +8,9 @@ The production table is `KaraokeCatalog` on `stkaraokeweufreek`, in `rg-karaoke-
 
 ## Import KaraFun tracks
 
-Use the official YouTube Data API for the KaraFun channel. The importer walks the uploads playlist, checks that videos are public and embeddable, and imports videos with the standard KaraFun song-title format. It upserts by video ID and does not delete existing rows. It is an operator command, not a scheduled job.
+Use the official YouTube Data API for the KaraFun channel. The importer walks the uploads playlist and imports public videos with the standard KaraFun song-title format. It upserts by video ID and does not delete existing rows. It is an operator command, not a scheduled job.
 
-Verify playback on the production video page before using tracks at a party. The Data API's embeddable flag does not guarantee playback on a specific site. If YouTube shows “Playback on other websites has been disabled by the video owner,” use a track that allows embedding on the site. That message is separate from browser autoplay restrictions: select **Enable sound** once on the video display, then start songs from the host page.
+Verify playback in [Karaoke Stage](../apps/video/README.md) before using tracks at a party. The stage opens the direct YouTube watch page, so the Data API’s embeddable flag is no longer a catalog requirement. YouTube can still restrict playback of individual tracks.
 
 1. Enable YouTube Data API v3 and set `YOUTUBE_API_KEY` in the operator shell. Never commit the key.
 2. Sign in with `az login` using an account that can write to `KaraokeCatalog`, or set `KARAOKE_STORAGE_CONNECTION_STRING` in the shell.

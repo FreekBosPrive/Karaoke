@@ -1,14 +1,14 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ArtistPage } from './pages/ArtistPage'
 import { HostPage } from './pages/HostPage'
-import { VideoPage } from './pages/VideoPage'
+import { StageDisplay } from './pages/StageDisplay'
 import { ThemeApplier } from './theme/ThemeApplier'
 
 function NotFound() {
   return (
     <div className="p-6 text-white">
       <div className="text-xl font-semibold">Not found</div>
-      <div className="mt-2 text-white/60">Try /, /host, or /video.</div>
+      <div className="mt-2 text-white/60">Try / or /host.</div>
     </div>
   )
 }
@@ -19,7 +19,7 @@ const router = createBrowserRouter([
   { path: '/artist', element: <Navigate to="/" replace /> },
   { path: '/artists', element: <Navigate to="/" replace /> },
   { path: '/host', element: <HostPage /> },
-  { path: '/video', element: <VideoPage /> },
+  { path: '/stage-display', element: <StageDisplay /> },
   { path: '*', element: <NotFound /> },
 ])
 

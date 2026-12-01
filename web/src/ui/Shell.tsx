@@ -22,9 +22,6 @@ export function Shell({
               <Link className="hover:text-white" to="/host">
                 Host
               </Link>
-              <Link className="hover:text-white" to="/video">
-                Video
-              </Link>
             </nav>
           ) : null}
         </div>

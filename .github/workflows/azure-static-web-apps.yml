@@ -11,7 +11,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  windows_stage:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish Karaoke Stage for Windows x64
+        run: dotnet publish apps/video/Karaoke.Stage.csproj -c Release -r win-x64 --self-contained true -o stage-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karaoke-stage-win-x64
+          path: stage-package/
+          if-no-files-found: error
+
   build_and_deploy:
+    needs: windows_stage
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

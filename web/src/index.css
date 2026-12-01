@@ -32,6 +32,11 @@ body {
   min-height: 100%;
 }
 
+.desktop-stage,
+.desktop-stage body {
+  background: transparent;
+}
+
 .ready-notice {
   border-color: var(--accent-a);
   background: radial-gradient(ellipse at top, color-mix(in srgb, var(--accent-b) 42%, #121020), #121020 72%);

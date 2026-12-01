@@ -1,10 +1,10 @@
 # Karaoke
 
-A karaoke web app with **three isolated pages**:
+A karaoke application with **two web pages and a Windows stage display**:
 
 - **Artist page (mobile-first):** browse songs, queue up, react/score while playing.
 - **Host page (tablet/laptop):** manage queue and control playback.
-- **Video page (full-screen):** play the YouTube karaoke video + show the score battle overlay.
+- **[Karaoke Stage for Windows](./apps/video/README.md):** play fullscreen YouTube karaoke with the live score battle overlay.
 
 The song catalog and videos are **Karafun YouTube karaoke videos**.
 

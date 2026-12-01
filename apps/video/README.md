@@ -1,0 +1,27 @@
+# Karaoke Stage for Windows
+
+Karaoke Stage replaces the projector’s `/video` website. It opens fullscreen on the first secondary display (or the primary display if there is only one), outputs video and sound, and displays the same welcome screens, bubbles, lights, score bars, reactions, and lead celebrations as the former web player. The host still controls playback and themes on the website. Use `Alt+F4` to close the stage.
+
+## Run
+
+Download `karaoke-stage-win-x64` from the production GitHub Actions run. Extract the entire archive and launch `Karaoke.Stage.exe`. The x64 artifact includes .NET; the laptop needs Microsoft Edge WebView2 Runtime and an internet connection. If Windows Application Control blocks the build, use the normal approval process for that laptop.
+
+To run from source with the .NET 10 SDK:
+
+```powershell
+dotnet run --project apps/video
+```
+
+## YouTube sign-in
+
+Playback uses the direct YouTube watch page in a dedicated WebView2 profile. The app reuses the Windows prototype’s profile, so an existing sign-in on the same laptop carries over. If setup is needed, close the stage and open the sign-in window:
+
+```powershell
+.\Karaoke.Stage.exe --sign-in
+```
+
+From source, use `dotnet run --project apps/video -- --sign-in`. Complete any cookie prompt and sign in to the Google account with YouTube Premium. Close the setup window and relaunch the stage. No buttons, browser fullscreen shortcut, or sign-in are required during normal playback. The app does not bypass YouTube availability restrictions.
+
+## Integration
+
+The production app loads the React graphics at `/stage-display` on the same Azure Static Web Apps origin used by the host and artists. That route does not play video in a regular browser. The app composites those graphics over a separate Chromium control for YouTube. Both native layers share one fullscreen window; a validated message bridge carries only play, stop, and playback status. Test builds may point to a loopback server using `--stage-url http://localhost:5173/stage-display`.

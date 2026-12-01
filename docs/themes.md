@@ -4,9 +4,9 @@ This application supports **party layouts** (also called **themes**) that change
 
 - Artist (`/`)
 - Host (`/host`)
-- Video (`/video`)
+- Karaoke Stage for Windows
 
-The Host selects the active theme from a dropdown in the Host UI. Open Artist and Video pages pick up the change from shared party state, including on separate devices.
+The Host selects the active theme from a dropdown in the Host UI. The Artist page and Windows stage pick up the change from shared party state, including on separate devices.
 
 ## Available Themes
 
@@ -15,7 +15,7 @@ The Host selects the active theme from a dropdown in the Host UI. Open Artist an
 - **Gauss Fusion Christmas** (`gauss-fusion-christmas`): company green, navy, white, and silver, with a snowy stellarator Christmas welcome screen.
 - **70s Retro** (`retro70s`): chocolate brown backgrounds with burnt orange, mustard gold, and olive accents, plus a matching disco welcome image.
 
-Select **70s Retro** in the Host theme dropdown to apply it across Artist, Host, and Video pages. Its welcome asset is `web/public/images/karaoke-retro70s-welcome.png`.
+Select **70s Retro** in the Host theme dropdown to apply it across Artist, Host, and the Windows stage. Its welcome asset is `web/public/images/karaoke-retro70s-welcome.png`.
 
 ## Video Score Effects
 
@@ -55,7 +55,7 @@ The active theme ID is part of the shared karaoke state:
 - `web/src/state/types.ts` (`themeId`)
 - `web/src/state/reducer.ts` (default + `theme.set` action)
 
-In production, Azure Table Storage persists the shared theme. The WebSocket relay pushes the host's selection to artist phones and the video page without polling or reloading. The local Vite development server uses browser storage instead.
+In production, Azure Table Storage persists the shared theme. The WebSocket relay pushes the host's selection to artist phones and the Windows stage without polling or reloading. The local Vite development server uses browser storage instead.
 
 - `web/src/state/store.ts` (client synchronization)
 - `web/api/party/index.js` (shared state endpoint)
@@ -97,9 +97,9 @@ Add a new entry to `THEMES`:
 - Choose a unique `id` (lowercase, no spaces)
 - Provide a human-readable `name`
 - Set `appBackgroundCss` (a CSS background string)
-- Optionally set `welcomeImageUrl` (used by the Video page idle/welcome screen)
+- Optionally set `welcomeImageUrl` (used by the Windows stage idle/welcome screen)
 - Optionally set `accentA`/`accentB`/`accentC`
-- Optionally set `singerScoreStyle` to one of the values above. If omitted, the Video page uses Neon Afterparty.
+- Optionally set `singerScoreStyle` to one of the values above. If omitted, the Windows stage uses Neon Afterparty.
 
 Minimal example:
 
@@ -143,13 +143,13 @@ The Host page builds the selector from the `THEMES` list:
 
 So once your theme is added to `THEMES`, it will automatically appear.
 
-## Video Page: Welcome Background
+## Windows Stage: Welcome Background
 
-The Video page uses the active theme’s `welcomeImageUrl` to show the idle welcome screen.
+The Windows stage uses the active theme’s `welcomeImageUrl` to show the idle welcome screen.
 
 Implementation:
 
-- `web/src/pages/VideoPage.tsx`
+- `web/src/pages/StageDisplay.tsx`
 
 Behavior:
 
@@ -173,6 +173,6 @@ The welcome artwork uses the company logo as its reference, alongside a stylised
 
 ## Arcade Games
 
-Select **Arcade Games** in the Host dropdown. Artist, Host, and Video pages use a dark arcade grid background with cyan `#22D3EE`, magenta `#E879F9`, and yellow `#FACC15` accents. The pixel-art welcome screen includes phone participation instructions, a pixel singer, joystick, hearts, and platform scenery.
+Select **Arcade Games** in the Host dropdown. Artist, Host, and the Windows stage use a dark arcade grid background with cyan `#22D3EE`, magenta `#E879F9`, and yellow `#FACC15` accents. The pixel-art welcome screen includes phone participation instructions, a pixel singer, joystick, hearts, and platform scenery.
 
 - Welcome image: `/images/karaoke-arcade-games-welcome.png`

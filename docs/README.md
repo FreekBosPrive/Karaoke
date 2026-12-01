@@ -10,6 +10,7 @@ This folder contains the **static blueprint** for the Karaoke application.
 ## Technical docs
 
 - [Architecture](./architecture.md)
+- [Karaoke Stage for Windows](../apps/video/README.md)
 - [GitHub runbook](./github-runbook.md)
 - [CI/CD (GitHub Actions)](./cicd-github-actions.md)
 - [Azure runbook](./azure-runbook.md)

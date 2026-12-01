@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { getDeviceId } from '../app/useDeviceIdentity'
+import { getStageBridge } from '../app/stageBridge'
 import type { KaraokeAction, KaraokeState, Song } from './types'
 import { sendPresenceHeartbeat, type PresenceHeartbeatPayload } from '../app/presence'
 import { createDefaultState, loadState, reduce, saveState, STORAGE_KEY } from './reducer'
@@ -108,7 +109,7 @@ function retryRealtime() {
 
 function currentRole() {
   const path = location.pathname.replace(/\/$/, '')
-  return path === '/host' ? 'host' : path === '/video' ? 'video' : 'artist'
+  return path === '/host' ? 'host' : path === '/stage-display' && getStageBridge() ? 'video' : 'artist'
 }
 
 async function connectRealtime() {
@@ -187,13 +188,13 @@ function resumeRealtime() {
   probeTimer = window.setTimeout(() => client.close(), 2500)
 }
 
-if (useServer) {
+if (useServer && (location.pathname.replace(/\/$/, '') !== '/stage-display' || getStageBridge())) {
   void refresh()
   void connectRealtime()
   window.addEventListener('online', resumeRealtime)
   window.addEventListener('pageshow', resumeRealtime)
   document.addEventListener('visibilitychange', resumeRealtime)
-} else {
+} else if (!useServer) {
   window.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY) return
     state = { ...loadState(), catalog }
@@ -231,6 +232,7 @@ export async function claimViewer(viewerId: string): Promise<'active' | 'occupie
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ type: 'video.claim', viewerId }),
+      signal: AbortSignal.timeout(5000),
     })
     return res.ok ? 'active' : res.status === 409 ? 'occupied' : 'offline'
   } catch {

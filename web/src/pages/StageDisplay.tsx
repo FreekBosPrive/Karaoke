@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { getStageBridge, type StagePlaybackEvent } from '../app/stageBridge'
 import { getNowPlaying } from '../state/reducer'
 import { claimViewer, releaseViewer, useKaraokeActions, useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
@@ -74,37 +75,32 @@ function makeSpotlights(): Spotlight[] {
   })
 }
 
-function loadYouTubeIFrameApi(): Promise<any> {
-  const existing = (window as any).YT
-  if (existing && existing.Player) return Promise.resolve(existing)
-
-  const w = window as any
-  w.__ytApiPromise = w.__ytApiPromise ??
-    new Promise((resolve) => {
-      const tag = document.createElement('script')
-      tag.src = 'https://www.youtube.com/iframe_api'
-      document.head.appendChild(tag)
-
-      w.onYouTubeIframeAPIReady = () => resolve(w.YT)
-    })
-
-  return w.__ytApiPromise
+export function StageDisplay() {
+  if (!getStageBridge()) return <div className="p-6">Open the Karaoke Windows app to display the stage.</div>
+  return <ConnectedStage />
 }
 
-export function VideoPage() {
+function ConnectedStage() {
   const [viewerId] = useState(uuid)
   const [viewerStatus, setViewerStatus] = useState<'waiting' | 'active' | 'occupied' | 'offline'>('waiting')
   useEffect(() => {
-    document.title = 'Karaoke (video)'
+    document.title = 'Karaoke Stage'
+    document.documentElement.classList.add('desktop-stage')
     let cancelled = false
     let renewing = false
+    let leaseTimeout: number | undefined
     const renew = async () => {
       if (renewing) return
       renewing = true
       const next = await claimViewer(viewerId)
       renewing = false
-      if (!cancelled) setViewerStatus((current) => next === 'offline' && current === 'active' ? current : next)
-      else if (next === 'active') releaseViewer(viewerId)
+      if (cancelled) {
+        if (next === 'active') releaseViewer(viewerId)
+        return
+      }
+      if (next !== 'offline') window.clearTimeout(leaseTimeout)
+      if (next === 'active') leaseTimeout = window.setTimeout(() => setViewerStatus('offline'), 25_000)
+      setViewerStatus((current) => next === 'offline' && current === 'active' ? current : next)
     }
     const release = () => releaseViewer(viewerId)
     const initial = window.setTimeout(renew, 0)
@@ -113,7 +109,9 @@ export function VideoPage() {
     window.addEventListener('pageshow', renew)
     return () => {
       cancelled = true
+      document.documentElement.classList.remove('desktop-stage')
       window.clearTimeout(initial)
+      window.clearTimeout(leaseTimeout)
       window.clearInterval(interval)
       window.removeEventListener('pagehide', release)
       window.removeEventListener('pageshow', renew)
@@ -124,7 +122,7 @@ export function VideoPage() {
   if (viewerStatus !== 'active') {
     return (
       <div role="status" className="grid min-h-screen place-items-center bg-black p-6 text-center text-lg">
-        {viewerStatus === 'occupied' ? 'There is already a video page started.' : viewerStatus === 'offline' ? 'Couldn’t connect the video page. Retrying…' : 'Connecting video page…'}
+        {viewerStatus === 'occupied' ? 'There is already a stage display running.' : viewerStatus === 'offline' ? 'Couldn’t connect the stage display. Retrying…' : 'Connecting stage display…'}
       </div>
     )
   }
@@ -256,144 +254,51 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const youtubeId = nowPlaying.song?.youtubeId
   const playingEntryId = nowPlaying.entry?.id
 
-  const playerHostRef = useRef<HTMLDivElement | null>(null)
-  const playerRef = useRef<any>(null)
-  const loadedEntryRef = useRef<{ id: string; muted: boolean } | null>(null)
-  const soundEnabledRef = useRef(false)
-  const [playerReady, setPlayerReady] = useState(false)
-  const [playbackPrompt, setPlaybackPrompt] = useState<'sound' | 'play' | null>('sound')
+  const entryId = state.isPlaying && youtubeId ? playingEntryId : undefined
+  const bridge = getStageBridge()!
+  const [event, setEvent] = useState<StagePlaybackEvent>()
+  const playback = entryId && event?.entryId === entryId ? event : undefined
 
-  const enablePlayback = () => {
-    const player = playerRef.current
-    if (!player || !playerReady) return
-    soundEnabledRef.current = true
-    setPlaybackPrompt(null)
-    player.unMute()
-    const entry = loadedEntryRef.current
-    if (entry) {
-      entry.muted = false
-      player.playVideo()
-    }
-  }
-
-  // Initialize player once.
   useEffect(() => {
-    let cancelled = false
-
-    const init = async () => {
-      if (!playerHostRef.current) return
-      if (playerRef.current) return
-
-      const YT = await loadYouTubeIFrameApi()
-      if (cancelled) return
-
-      const host = playerHostRef.current
-      if (!host) return
-      const iframe = document.createElement('iframe')
-      const params = new URLSearchParams({
-        controls: '0',
-        rel: '0',
-        playsinline: '1',
-        enablejsapi: '1',
-        origin: window.location.origin,
-      })
-      iframe.title = 'Karaoke video'
-      iframe.className = 'h-full w-full border-0'
-      iframe.allow = 'autoplay; encrypted-media'
-      iframe.referrerPolicy = 'strict-origin-when-cross-origin'
-      iframe.src = `https://www.youtube-nocookie.com/embed/?${params}`
-      host.replaceChildren(iframe)
-      playerRef.current = new YT.Player(iframe, {
-        events: {
-          onReady: () => {
-            if (cancelled) return
-            setPlayerReady(true)
-          },
-          onAutoplayBlocked: ({ target }: any) => {
-            const entry = loadedEntryRef.current
-            if (cancelled || !entry) return
-            soundEnabledRef.current = false
-            if (entry.muted) {
-              setPlaybackPrompt('play')
-              return
-            }
-            entry.muted = true
-            setPlaybackPrompt('sound')
-            target.mute()
-            target.playVideo()
-          },
-          onError: () => {
-            if (!cancelled && loadedEntryRef.current) setPlaybackPrompt(null)
-          },
-          onStateChange: (ev: any) => {
-            const entry = loadedEntryRef.current
-            if (cancelled || !entry) return
-            if (ev.data === 1) setPlaybackPrompt(entry.muted ? 'sound' : null)
-            if (ev.data === 0) {
-              void dispatch({ type: 'playback.ended', entryId: entry.id, viewerId })
-            }
-          },
-        },
-      })
+    if (!entryId || !youtubeId) return
+    const onMessage = ({ data }: MessageEvent<StagePlaybackEvent>) => {
+      if (data?.entryId === entryId) setEvent(data)
     }
+    bridge.addEventListener('message', onMessage)
+    bridge.postMessage({ type: 'play', entryId, youtubeId })
+    return () => {
+      bridge.removeEventListener('message', onMessage)
+      bridge.postMessage({ type: 'stop' })
+    }
+  }, [bridge, entryId, youtubeId])
 
-    void init()
-
+  const ended = playback?.type === 'ended'
+  useEffect(() => {
+    if (!entryId || !ended) return
+    let cancelled = false
+    let retry: number | undefined
+    const finish = async () => {
+      const accepted = await dispatch({ type: 'playback.ended', entryId, viewerId })
+      if (!cancelled && !accepted) retry = window.setTimeout(finish, 2000)
+    }
+    void finish()
     return () => {
       cancelled = true
-      loadedEntryRef.current = null
-      playerRef.current?.destroy?.()
-      playerRef.current = null
+      window.clearTimeout(retry)
     }
-  }, [dispatch, viewerId])
-
-  // Keep player in sync with state.
-  useEffect(() => {
-    const player = playerRef.current
-    if (!player || !playerReady) return
-
-    try {
-      if (!youtubeId || !playingEntryId || !state.isPlaying) {
-        if (!loadedEntryRef.current) return
-        loadedEntryRef.current = null
-        player.stopVideo?.()
-        setPlaybackPrompt(soundEnabledRef.current ? null : 'sound')
-        return
-      }
-
-      if (loadedEntryRef.current?.id === playingEntryId) return
-      const muted = !soundEnabledRef.current
-      loadedEntryRef.current = { id: playingEntryId, muted }
-      setPlaybackPrompt(muted ? 'sound' : null)
-      if (muted) player.mute()
-      else player.unMute()
-      player.loadVideoById(youtubeId)
-    } catch {
-      // ignore
-    }
-  }, [state.isPlaying, youtubeId, playingEntryId, playerReady])
+  }, [dispatch, ended, entryId, viewerId])
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-black">
-      {/* Video layer */}
-      <div className="absolute inset-0 z-0">
-        <div ref={playerHostRef} className="h-full w-full" />
-      </div>
-
-      {playerReady && playbackPrompt && (
-        <button
-          type="button"
-          className="absolute bottom-4 right-4 z-50 rounded-full border border-white/40 bg-black px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-          onClick={enablePlayback}
-        >
-          {playbackPrompt === 'play' ? 'Start video with sound' : 'Enable sound'}
-        </button>
+    <div className="relative min-h-screen overflow-hidden">
+      {playback?.type === 'error' && (
+        <div role="status" className="absolute inset-x-4 bottom-8 z-50 text-center text-lg text-white">
+          {playback.message} Ask the host to stop the song and start another one.
+        </div>
       )}
-
       {/* Welcome image overlay (idle). Fades out before video shows. */}
       <motion.div
         className="pointer-events-none absolute inset-0 z-10 bg-black"
-        animate={{ opacity: state.isPlaying ? 0 : 1 }}
+        animate={{ opacity: playback?.type === 'ready' ? 0 : 1 }}
         transition={{ duration: 0.9, ease: 'easeInOut' }}
       >
         <div

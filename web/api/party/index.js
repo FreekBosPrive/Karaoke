@@ -1,5 +1,5 @@
 const { getPresenceTable } = require('../shared/presenceTable')
-const { readParty, changeParty, changeViewer, isViewer } = require('../shared/partyTable')
+const { readParty, changeParty, changeViewer, isViewer, hasViewer } = require('../shared/partyTable')
 const { REACTIONS, THEMES } = require('../generated/party.cjs')
 const { issueTicket, snapshot, validId } = require('../shared/realtime')
 
@@ -90,6 +90,10 @@ module.exports = async function (context, req) {
     }
 
     if (action.type === 'playback.ended' && !(await isViewer(await getPresenceTable(), action.viewerId))) {
+      reply(409, { error: 'viewer_inactive' })
+      return
+    }
+    if (action.type === 'playback.startNext' && !(await hasViewer(await getPresenceTable()))) {
       reply(409, { error: 'viewer_inactive' })
       return
     }

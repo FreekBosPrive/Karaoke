@@ -6,10 +6,7 @@ This project uses GoDaddy-managed DNS. DNS must not be moved to Azure without ex
 
 - `karaoke.freekbos.de`
 
-The Host and Video experiences are served as paths on the same hostname:
-
-- `karaoke.freekbos.de/host`
-- `karaoke.freekbos.de/video`
+The host uses `karaoke.freekbos.de/host`. The Windows stage connects to the same hostname and needs no separate DNS record.
 
 ## Required behavior
 

@@ -25,10 +25,12 @@ export function HostPage() {
 
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
-  const [partyError, setPartyError] = useState(false)
+  const [partyError, setPartyError] = useState('')
 
   async function sendAction(action: KaraokeAction) {
-    setPartyError(!(await dispatch(action)))
+    setPartyError(await dispatch(action) ? '' : action.type === 'playback.startNext'
+      ? 'Couldn’t start playback. Make sure Karaoke Stage is running, then try again.'
+      : 'Couldn’t apply the change. Please try again.')
   }
 
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
@@ -93,7 +95,7 @@ export function HostPage() {
               )}
             </div>
 
-            {partyError && <p role="alert" className="mt-4 text-sm text-rose-300">Couldn’t apply the change. Please try again.</p>}
+            {partyError && <p role="alert" className="mt-4 text-sm text-rose-300">{partyError}</p>}
           </div>
 
           <ActivePeopleCard />

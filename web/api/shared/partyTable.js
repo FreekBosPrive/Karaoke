@@ -84,4 +84,9 @@ async function isViewer(table, viewerId) {
   return row?.viewerId === viewerId && Number(row.expiresAt) > Date.now()
 }
 
-module.exports = { readParty, changeParty, changePartyBatch, changeViewer, isViewer }
+async function hasViewer(table) {
+  const row = await getRow(table, 'viewer')
+  return Number(row?.expiresAt) > Date.now()
+}
+
+module.exports = { readParty, changeParty, changePartyBatch, changeViewer, isViewer, hasViewer }

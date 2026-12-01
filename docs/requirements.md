@@ -4,11 +4,11 @@ This document is a **static blueprint** of the Karaoke application. It describes
 
 ## 1) Purpose
 
-Create an internet-hosted karaoke web application for **personal use** with three distinct experiences:
+Create an internet-hosted karaoke system for **personal use** with three distinct experiences:
 
 - **Artist page** (mobile-first): singers/audience browse songs, join the queue, and react/score the current singer.
 - **Host page** (tablet/laptop): the host manages the queue and controls playback.
-- **Video page** (fullscreen): plays the YouTube karaoke video and shows an entertaining score overlay.
+- **Windows stage app** (fullscreen): plays the YouTube karaoke video and shows an entertaining score overlay.
 
 There are **no rooms**. There is exactly **one global party session**.
 
@@ -16,7 +16,7 @@ There are **no rooms**. There is exactly **one global party session**.
 
 - `karaoke.freekbos.de` → Artist page
 - `karaoke.freekbos.de/host` → Host page
-- `karaoke.freekbos.de/video` → Video page
+- The projector runs **Karaoke Stage for Windows**. There is no video playback page on the website.
 
 ## 3) Artist page (karaoke.freekbos.de)
 
@@ -71,21 +71,22 @@ Audience: the host only.
 Rules:
 
 - Host actions define the scoring window (start/stop).
-- If no video page is active, host cannot start playback.
+- If no stage app is active, host cannot start playback.
 
 ### 4.4 Catalog operations
 
 - The host can trigger a manual catalog refresh (scrape/import Karafun titles and update cache).
 
-## 5) Video page (karaoke.freekbos.de/video)
+## 5) Windows stage app
 
-Audience: screen-only (viewer page).
+Audience: screen-only (viewer display).
 
 ### 5.1 Playback requirements
 
-- Fullscreen YouTube playback (Karafun karaoke videos).
-- The video page outputs audio.
-- The host page controls playback; the video page does not offer playback controls.
+- Fullscreen direct YouTube playback (KaraFun karaoke videos), without an iframe.
+- The stage app outputs audio and reuses a signed-in YouTube profile across launches.
+- The host page controls playback; the stage app does not offer playback controls.
+- On natural completion, the stage reports the active queue entry to the backend for score finalization. On either natural completion or a host stop, it restores the welcome display.
 
 ### 5.2 Score overlay requirements
 
@@ -104,14 +105,14 @@ Visualization requirements:
 
 ### 5.3 Emoji bubble animation
 
-- Emoji reactions are visualized as bubbles floating up on the video page.
+- Emoji reactions appear as floating emoji on the stage.
 - Idle bubbles float in the lower part of the screen and are separate from emoji reactions.
 - The idle welcome image fits below the score bars with padding, maintaining its aspect ratio.
 
-### 5.4 Video page exclusivity
+### 5.4 Stage exclusivity
 
-- Only **one** active video page is allowed at a time.
-- If a second video page opens it must show: **“There is already a video page started.”**
+- Only **one** stage app can play at a time.
+- If a second stage app opens it must show: **“There is already a stage display running.”**
 - Exclusivity must be robust against crashes/reloads:
   - implemented via a server-tracked lease with a heartbeat and TTL expiration.
 
@@ -187,7 +188,7 @@ Themes are a selectable preset of:
 - predefined color palette
 - predefined images/backgrounds
 
-The host selects from a fixed list of themes (e.g., 70s, Christmas, New-year). The selected theme affects the Artist and Video pages.
+The host selects from a fixed list of themes (e.g., 70s, Christmas, New-year). The selected theme affects the Artist page and the Windows stage.
 
 ## 12) CI/CD
 

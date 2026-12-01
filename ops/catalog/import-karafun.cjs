@@ -29,7 +29,7 @@ async function main() {
     if (ids.length) {
       const videos = await youtube('videos', { id: ids.join(','), part: 'snippet,status' })
       for (const video of videos.items) {
-        if (video.status.privacyStatus !== 'public' || !video.status.embeddable || video.snippet.channelId !== channel.items[0].id) continue
+        if (video.status.privacyStatus !== 'public' || video.snippet.channelId !== channel.items[0].id) continue
         const track = video.snippet.title.match(/^(.+) - (.+) \| Karaoke Version \| KaraFun\s*$/i)
         if (!track) continue
         rows.set(video.id, { partitionKey: 'karafun', rowKey: video.id, title: track[1].trim(), artist: track[2].trim() })
@@ -38,7 +38,7 @@ async function main() {
     pageToken = page.nextPageToken
   } while (pageToken)
 
-  if (!rows.size) throw new Error('No matching embeddable KaraFun tracks found; the table was not changed.')
+  if (!rows.size) throw new Error('No matching public KaraFun tracks found; the table was not changed.')
   const table = connection
     ? TableClient.fromConnectionString(connection, 'KaraokeCatalog')
     : new TableClient(storage, 'KaraokeCatalog', new AzureCliCredential())

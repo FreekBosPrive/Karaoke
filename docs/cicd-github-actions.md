@@ -9,6 +9,7 @@ This document defines the intended CI/CD behavior.
 ## 2) Deployment targets
 
 - Frontend deploys to Azure Static Web Apps.
+- GitHub Actions publishes the self-contained Windows x64 stage as the `karaoke-stage-win-x64` workflow artifact. The Windows build must pass before the website is deployed.
 - The managed Functions API deploys with Static Web Apps.
 - The WebSocket relay deploys to Azure Container Apps Consumption. GitHub Actions uploads the build to private Blob Storage; the relay downloads it with a managed identity when starting. A dedicated registry is not required.
 
