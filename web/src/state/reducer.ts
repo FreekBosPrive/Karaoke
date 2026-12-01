@@ -1,4 +1,4 @@
-import type { KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
+import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
 import { nowIso, uuid } from './util'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
@@ -9,6 +9,7 @@ export function createDefaultState(): KaraokeState {
   return {
     catalog: [],
     queue: [],
+    history: [],
     nowPlayingEntryId: null,
     isPlaying: false,
     score: 0,
@@ -26,6 +27,19 @@ export function normalizeScores(state: KaraokeState): KaraokeState {
   }
 }
 
+function historyDetails({ id, songId, song, singerName, singerDeviceId, createdAt }: QueueEntry): HistoryEntry {
+  return { id, songId, song, singerName, singerDeviceId, createdAt }
+}
+
+export function restoreParty(state: KaraokeState): KaraokeState {
+  const completed = state.queue.filter(entry => entry.status === 'done')
+  return normalizeScores({
+    ...state,
+    queue: completed.length ? state.queue.filter(entry => entry.status !== 'done') : state.queue,
+    history: [...(state.history ?? []), ...completed.reverse().map(historyDetails)],
+  })
+}
+
 export function loadState(): KaraokeState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -38,7 +52,7 @@ export function loadState(): KaraokeState {
 
     const themeId = typeof parsed.themeId === 'string' && parsed.themeId !== 'default' ? parsed.themeId : 'partytime'
 
-    return normalizeScores({ ...parsed, catalog: [], recentReactions: parsed.recentReactions ?? [], themeId })
+    return restoreParty({ ...parsed, catalog: [], recentReactions: parsed.recentReactions ?? [], themeId })
   } catch {
     return createDefaultState()
   }
@@ -53,8 +67,29 @@ function leaderboardHighScore(leaderboard: LeaderboardEntry[]): number {
   return leaderboard.length ? Math.max(...leaderboard.map((e) => e.score)) : 0
 }
 
-export function getQueueSong(state: KaraokeState, entry: QueueEntry) {
+export function getQueueSong(state: KaraokeState, entry: Pick<QueueEntry, 'song' | 'songId'>) {
   return entry.song ?? state.catalog.find(song => song.id === entry.songId)
+}
+
+function finishPlayback(state: KaraokeState, now: number, stopped: boolean): KaraokeState {
+  if (!state.nowPlayingEntryId) return state
+  const entry = state.queue.find(item => item.id === state.nowPlayingEntryId)
+  const song = entry && getQueueSong(state, entry)
+  const finishedAt = new Date(now).toISOString()
+  const performance = song && entry ? {
+    id: uuid(), singerName: entry.singerName, songTitle: `${song.artist} — ${song.title}`, score: state.score, finishedAt,
+  } : null
+
+  return {
+    ...state,
+    queue: state.queue.filter(item => item !== entry),
+    history: entry ? [{ ...historyDetails(entry), song, finishedAt, score: state.score, stopped }, ...state.history] : state.history,
+    nowPlayingEntryId: null,
+    isPlaying: false,
+    score: 0,
+    recentReactions: [],
+    leaderboard: performance ? [...state.leaderboard, performance].sort((a, b) => b.score - a.score).slice(0, 20) : state.leaderboard,
+  }
 }
 
 export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
@@ -63,7 +98,9 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       const song = catalogSong ?? state.catalog.find(song => song.id === action.songId)
       if (!song) return state
       const cutoff = Date.now() - QUEUE_COOLDOWN_MS
-      if (state.queue.some((entry) => entry.songId === action.songId && entry.singerDeviceId === action.deviceId && Date.parse(entry.createdAt) > cutoff)) return state
+      const isRecentDuplicate = (entry: Pick<QueueEntry, 'songId' | 'singerDeviceId' | 'createdAt'>) =>
+        entry.songId === action.songId && entry.singerDeviceId === action.deviceId && Date.parse(entry.createdAt) > cutoff
+      if (state.queue.some(isRecentDuplicate) || state.history.some(isRecentDuplicate)) return state
       const entry = {
         id: uuid(),
         songId: action.songId,
@@ -76,17 +113,20 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       return { ...state, queue: [...state.queue, entry] }
     }
 
-    case 'queue.move': {
-      const index = state.queue.findIndex((q) => q.id === action.entryId)
-      if (index === -1) return state
+    case 'queue.move':
+    case 'queue.reorder': {
+      const waiting = state.queue.filter(item => item.status === 'queued')
+      const index = waiting.findIndex(item => item.id === action.entryId)
+      if (index < 0) return state
+      const target = action.type === 'queue.reorder'
+        ? waiting.findIndex(item => item.id === action.targetEntryId)
+        : index + (action.direction === 'up' ? -1 : 1)
+      if (target < 0 || target >= waiting.length || target === index) return state
 
-      const nextIndex = action.direction === 'up' ? index - 1 : index + 1
-      if (nextIndex < 0 || nextIndex >= state.queue.length) return state
-
-      const next = [...state.queue]
-      const [item] = next.splice(index, 1)
-      next.splice(nextIndex, 0, item)
-      return { ...state, queue: next }
+      const [item] = waiting.splice(index, 1)
+      waiting.splice(target, 0, item)
+      let next = 0
+      return { ...state, queue: state.queue.map(entry => entry.status === 'queued' ? waiting[next++] : entry) }
     }
 
     case 'queue.remove': {
@@ -120,21 +160,17 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       return { ...state, queue: state.queue.map((item) => item === entry ? { ...item, readyToken: undefined } : item) }
     }
 
-    case 'playback.startNext': {
-      if (state.isPlaying) return state
-      const current = state.queue.find((q) => q.status === 'queued')
-      if (!current) return state
-
-      const nextQueue = state.queue.map((q) => {
-        if (q.id === current.id) return { ...q, status: 'playing' as const, readyToken: undefined }
-        if (q.status === 'playing') return { ...q, status: 'done' as const }
-        return q
-      })
+    case 'playback.startNext':
+    case 'playback.startEntry': {
+      if (action.type === 'playback.startNext' && state.isPlaying) return state
+      const selected = state.queue.find(item => item.status === 'queued' && (action.type !== 'playback.startEntry' || item.id === action.entryId))
+      if (!selected || !getQueueSong(state, selected)) return state
+      const ready = finishPlayback(state, now, true)
 
       return {
-        ...state,
-        queue: nextQueue,
-        nowPlayingEntryId: current.id,
+        ...ready,
+        queue: ready.queue.map(item => item === selected ? { ...item, status: 'playing', readyToken: undefined } : item),
+        nowPlayingEntryId: selected.id,
         isPlaying: true,
         score: 0,
         recentReactions: [],
@@ -144,37 +180,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
     case 'playback.ended':
     case 'playback.stop': {
       if (action.type === 'playback.ended' && action.entryId !== state.nowPlayingEntryId) return state
-      if (!state.nowPlayingEntryId) {
-        return state
-      }
-
-      const nowPlaying = state.queue.find((q) => q.id === state.nowPlayingEntryId)
-      const song = nowPlaying ? getQueueSong(state, nowPlaying) : undefined
-
-      const performance: LeaderboardEntry | null =
-        nowPlaying && song
-          ? {
-              id: uuid(),
-              singerName: nowPlaying.singerName,
-              songTitle: `${song.artist} — ${song.title}`,
-              score: state.score,
-              finishedAt: nowIso(),
-            }
-          : null
-
-      const nextLeaderboard = performance ? [...state.leaderboard, performance] : state.leaderboard
-
-      const nextQueue = state.queue.map((q) => (q.id === state.nowPlayingEntryId ? { ...q, status: 'done' as const } : q))
-
-      return {
-        ...state,
-        queue: nextQueue,
-        isPlaying: false,
-        nowPlayingEntryId: null,
-        score: 0,
-        recentReactions: [],
-        leaderboard: nextLeaderboard.sort((a, b) => b.score - a.score).slice(0, 20),
-      }
+      return finishPlayback(state, now, action.type === 'playback.stop')
     }
 
     case 'reaction.send': {

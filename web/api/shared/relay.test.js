@@ -5,7 +5,8 @@ const { setTimeout: delay } = require('node:timers/promises')
 const { WebSocket } = require('ws')
 const { createRelay } = require('./relay')
 const { issueTicket } = require('./realtime')
-const { createDefaultState, normalizeScores, REACTIONS, readBurst, reduce } = require('../generated/party.cjs')
+const { createDefaultState, normalizeScores, REACTIONS, readBurst, reduce, restoreParty } = require('../generated/party.cjs')
+const { readParty } = require('./partyTable')
 
 const origin = 'https://karaoke.freekbos.de'
 const secret = 'local-test-key'
@@ -44,6 +45,16 @@ test('negative reactions stop at zero without carrying a penalty into later taps
   const restored = normalizeScores({ ...started, score: -3, leaderboard: [{ score: -2 }, { score: 4 }] })
   assert.equal(restored.score, 0)
   assert.deepEqual(restored.leaderboard.map(entry => entry.score), [0, 4])
+})
+
+test('completed entries from a saved queue are restored to history', () => {
+  const legacy = { id: 'legacy', songId: song.id, song, status: 'done', singerName: 'Legacy', readyToken: 'stale' }
+  const waiting = { ...legacy, id: 'waiting', status: 'queued' }
+  const restored = restoreParty({ ...createDefaultState(), queue: [legacy, waiting] })
+  assert.deepEqual(restored.queue, [waiting])
+  assert.equal(restored.history[0].id, legacy.id)
+  assert.equal(restored.history[0].readyToken, undefined)
+  assert.deepEqual(restoreParty(restored), restored)
 })
 
 function receive(socket, predicate, timeoutMs = 3500) {
@@ -108,7 +119,7 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   function act(action, deviceId = 'host', key = secret) {
     return fetch(`http://${address}/actions`, {
       method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-      body: JSON.stringify({ action, deviceId }),
+      body: JSON.stringify({ action, deviceId, host: deviceId === 'host' }),
     })
   }
 
@@ -188,6 +199,7 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   const recovered = await connect('phone-reconnected', 'artist')
   assert.equal(recovered.initial.state.leaderboard[0].score, expectedScore)
   assert.equal(recovered.initial.state.leaderboard[0].songTitle, 'Test Artist — Test Song')
+  assert.deepEqual(recovered.initial.state.history, [])
   assert.equal(catalogLookups, 2)
 
   const second = await (await act({ ...enqueue, deviceId: 'phone-2' }, 'phone-2')).json()
@@ -198,8 +210,36 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal((await act(removal, '')).status, 400)
   const updatedQueue = receive(artists[1].client, message => message.state?.queue.every(entry => entry.id !== waitingEntryId))
   assert.equal((await act(removal, 'phone-2')).status, 200)
-  assert.equal((await updatedQueue).state.queue.length, 1)
+  assert.equal((await updatedQueue).state.queue.length, 0)
   assert.equal((await act(removal, 'phone-2')).status, 409)
+
+  const queueSongs = await Promise.all(['phone-3', 'phone-4', 'phone-5'].map(async deviceId => {
+    const reply = await (await act({ ...enqueue, deviceId }, deviceId)).json()
+    return reply.state.queue.find(entry => entry.singerDeviceId === deviceId).id
+  }))
+  const [first, secondId, third] = queueSongs
+  const before = (await readParty(table)).state.queue.map(entry => entry.id)
+  const [top, middle, bottom] = before
+  const reordered = await (await act({ type: 'queue.reorder', entryId: bottom, targetEntryId: top })).json()
+  assert.deepEqual(reordered.state.queue.map(entry => entry.id), [bottom, top, middle])
+  await act({ type: 'queue.ready', entryId: first, ready: true })
+  const started = await (await act({ type: 'playback.startEntry', entryId: first })).json()
+  assert.equal(started.state.nowPlayingEntryId, first)
+  assert.equal(started.state.queue.find(entry => entry.id === first).readyToken, undefined)
+  assert.equal((await act({ type: 'playback.startEntry', entryId: 'stale' })).status, 409)
+  const switched = await (await act({ type: 'playback.startEntry', entryId: secondId })).json()
+  assert.equal(switched.state.nowPlayingEntryId, secondId)
+  assert.equal(switched.state.queue.some(entry => entry.id === first), false)
+  assert.equal(switched.state.history[0].id, first)
+  assert.equal(switched.state.history[0].stopped, true)
+  assert.equal(switched.state.history[0].singerDeviceId, undefined)
+  const oldEnded = await (await act({ type: 'playback.ended', entryId: first })).json()
+  assert.equal(oldEnded.state.nowPlayingEntryId, secondId)
+  const completed = await (await act({ type: 'playback.ended', entryId: secondId })).json()
+  assert.equal(completed.state.isPlaying, false)
+  assert.deepEqual(completed.state.queue.map(entry => entry.id), [third])
+  assert.deepEqual(completed.state.history.map(entry => [entry.id, entry.stopped]), [[secondId, false], [first, true], [entryId, true]])
+  assert.equal((await readParty(table)).state.history[0].id, secondId)
   await expiry
   assert.ok(performance.now() - presenceStarted >= 5900, 'artists stay listed until two heartbeats are missed')
 })

@@ -58,7 +58,7 @@ Acceptance criteria:
 Actor: host.
 
 1. Review queue.
-2. Reorder songs to avoid one singer doing many songs in a row.
+2. Drag and drop a song to reorder it, or use its up/down buttons. Only waiting songs are reorderable.
 3. Remove a bad entry.
 
 Acceptance criteria:
@@ -98,10 +98,10 @@ Preconditions:
 
 Flow:
 
-1. Host selects next queue item (or uses “Start next”).
-2. Host presses Start.
-3. Backend broadcasts “now playing” and opens scoring.
-4. The Windows stage opens the direct YouTube video, fades out the welcome graphics, and starts playback.
+1. The host presses **Play** on any waiting song, or **Start next** to play the first waiting song when idle.
+2. If replacing an active song, the backend finalizes it as stopped and puts it in History. Other waiting songs stay in order.
+3. The backend broadcasts the selected song as “Now Playing” and starts its score at zero.
+4. The Windows stage loads the selected YouTube video and starts playback.
 
 Acceptance criteria:
 
@@ -133,7 +133,7 @@ Actor: host, or the Windows stage at natural completion.
 1. Host presses Stop, or the stage reports that the current video ended.
 2. Backend closes scoring.
 3. Backend finalizes score for this performance and updates leaderboard.
-4. Backend advances queue state.
+4. The song leaves the active queue and appears at the top of the host’s **History**, marked **Finished** or **Stopped**. Other songs remain queued until the host starts one.
 
 Acceptance criteria:
 

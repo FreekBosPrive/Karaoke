@@ -28,9 +28,12 @@ function isValidAction(action) {
       return validId(action.entryId) && REACTIONS.some(({ key }) => key === action.emoji)
     case 'queue.move':
       return validId(action.entryId) && ['up', 'down'].includes(action.direction)
+    case 'queue.reorder':
+      return validId(action.entryId) && validId(action.targetEntryId)
     case 'queue.ready':
       return validId(action.entryId) && typeof action.ready === 'boolean'
     case 'queue.remove':
+    case 'playback.startEntry':
     case 'queue.removeOwn':
     case 'queue.skip':
       return validId(action.entryId)
@@ -103,7 +106,7 @@ module.exports = async function (context, req) {
       reply(409, { error: 'viewer_inactive' })
       return
     }
-    if (action.type === 'playback.startNext' && !(await hasViewer(await getPresenceTable()))) {
+    if (['playback.startNext', 'playback.startEntry'].includes(action.type) && !(await hasViewer(await getPresenceTable()))) {
       reply(409, { error: 'viewer_inactive' })
       return
     }
@@ -132,6 +135,7 @@ module.exports = async function (context, req) {
     }
     if (action.type === 'queue.enqueue' && !result.accepted[0]) { reply(409, { error: 'song_not_queued' }); return }
     if (action.type === 'queue.removeOwn' && !result.accepted[0]) { reply(409, { error: 'song_not_removed' }); return }
+    if (action.type === 'playback.startEntry' && !result.accepted[0]) { reply(409, { error: 'song_not_started' }); return }
     reply(200, snapshot(result, deviceId, host))
   } catch (error) {
     context.log.error(error)

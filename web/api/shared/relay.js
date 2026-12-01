@@ -144,6 +144,7 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
       }
       if (action.type === 'queue.enqueue' && !outcome.accepted) { json(response, 409, { error: 'song_not_queued' }); return }
       if (action.type === 'queue.removeOwn' && !outcome.accepted) { json(response, 409, { error: 'song_not_removed' }); return }
+      if (action.type === 'playback.startEntry' && !outcome.accepted) { json(response, 409, { error: 'song_not_started' }); return }
       json(response, 200, snapshot(outcome.result, deviceId, host === true))
     } catch {
       json(response, 400, { error: 'invalid_action' })

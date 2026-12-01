@@ -59,7 +59,7 @@ function emit() {
 function receive(snapshot: PartySnapshot) {
   if (snapshot.revision <= revision) return
   revision = snapshot.revision
-  state = { ...snapshot.state, catalog }
+  state = { ...defaults, ...snapshot.state, catalog }
   if (state.reactionBurst && typeof snapshot.serverTime === 'number') {
     state.reactionBurst = { ...state.reactionBurst, updatedAt: state.reactionBurst.updatedAt - snapshot.serverTime + Date.now() }
   }
@@ -212,7 +212,7 @@ export async function dispatch(action: KaraokeAction): Promise<boolean> {
     state = reduce(previous, action)
     saveState(state)
     emit()
-    return action.type !== 'reaction.send' || state !== previous
+    return !['reaction.send', 'playback.startEntry'].includes(action.type) || state !== previous
   }
 
   try {

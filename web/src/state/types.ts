@@ -29,6 +29,12 @@ export type LeaderboardEntry = {
   finishedAt: string
 }
 
+export type HistoryEntry = Pick<QueueEntry, 'id' | 'songId' | 'song' | 'singerName' | 'singerDeviceId' | 'createdAt'> & {
+  finishedAt?: string
+  score?: number
+  stopped?: boolean
+}
+
 export type ReactionEmoji =
   | 'fire'
   | 'heart'
@@ -47,6 +53,7 @@ export type ReactionEvent = {
 export type KaraokeState = {
   catalog: Song[]
   queue: QueueEntry[]
+  history: HistoryEntry[]
   nowPlayingEntryId: string | null
   isPlaying: boolean
   score: number
@@ -70,12 +77,14 @@ export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: numbe
 export type KaraokeAction =
   | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string }
   | { type: 'queue.move'; entryId: string; direction: 'up' | 'down' }
+  | { type: 'queue.reorder'; entryId: string; targetEntryId: string }
   | { type: 'queue.remove'; entryId: string }
   | { type: 'queue.removeOwn'; entryId: string; deviceId: string }
   | { type: 'queue.skip'; entryId: string }
   | { type: 'queue.ready'; entryId: string; ready: boolean }
   | { type: 'queue.dismissReady'; entryId: string; deviceId: string; readyToken: string }
   | { type: 'playback.startNext' }
+  | { type: 'playback.startEntry'; entryId: string }
   | { type: 'playback.stop' }
   | { type: 'playback.ended'; entryId: string; viewerId: string }
   | { type: 'reaction.send'; emoji: ReactionEmoji; deviceId: string; entryId: string }

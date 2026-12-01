@@ -33,7 +33,7 @@ function verifyTicket(secret, ticket) {
 }
 
 function snapshot({ state, revision }, deviceId, isHost = false) {
-  const { catalog: _catalog, reactionBursts, ...party } = state
+  const { catalog: _catalog, reactionBursts, history, ...party } = state
   const serverTime = Date.now()
   const buffer = getReactionBurst(reactionBursts, deviceId)
   return {
@@ -41,6 +41,7 @@ function snapshot({ state, revision }, deviceId, isHost = false) {
     serverTime,
     state: {
       ...party,
+      history: isHost ? history.map(({ singerDeviceId: _singerDeviceId, ...entry }) => entry) : [],
       reactionBurst: readBurst(buffer, serverTime).charge > 0 ? buffer : undefined,
       queue: state.queue.map(({ singerDeviceId, readyToken, ...entry }) => {
         const ownsEntry = Boolean(deviceId) && singerDeviceId === deviceId

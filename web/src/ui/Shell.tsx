@@ -16,10 +16,10 @@ export function Shell({
           <div className="text-lg font-semibold tracking-tight">{title}</div>
           {showNav ? (
             <nav className="flex items-center gap-3 text-sm text-white/70">
-              <Link className="hover:text-white" to="/">
+              <Link className="hover:text-white" to="/" reloadDocument>
                 Artists
               </Link>
-              <Link className="hover:text-white" to="/host">
+              <Link className="hover:text-white" to="/host" reloadDocument>
                 Host
               </Link>
             </nav>

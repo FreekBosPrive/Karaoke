@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
 import { THEMES } from '../theme/themes'
-import type { KaraokeAction } from '../state/types'
+import type { KaraokeAction, KaraokeState } from '../state/types'
 import { SongCatalog } from '../catalog/SongCatalog'
 import { getDeviceId } from '../app/useDeviceIdentity'
 
@@ -29,11 +29,11 @@ export function HostPage() {
   const { dispatch } = useKaraokeActions()
   const [partyError, setPartyError] = useState('')
 
-  async function sendAction(action: KaraokeAction) {
-    setPartyError(await dispatch(action) ? '' : action.type === 'playback.startNext'
-      ? 'Couldn’t start playback. Make sure Karaoke Stage is running, then try again.'
+  const sendAction = useCallback(async (action: KaraokeAction) => {
+    setPartyError(await dispatch(action) ? '' : action.type === 'playback.startNext' || action.type === 'playback.startEntry'
+      ? 'Couldn’t start playback. Make sure the song is still queued and Karaoke Stage is running.'
       : 'Couldn’t apply the change. Please try again.')
-  }
+  }, [dispatch])
 
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
   const highScore = useMemo(() => getHighScore(state), [state])
@@ -102,69 +102,141 @@ export function HostPage() {
 
           <ActivePeopleCard />
 
+          <HostQueue state={state} sendAction={sendAction} />
           <HostSongCatalog />
-
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <div className="text-xs uppercase tracking-widest text-white/50">Queue</div>
-            <div className="mt-3 space-y-2">
-              {state.queue.length ? (
-                state.queue.map((q) => {
-                  const song = getQueueSong(state, q)
-                  return (
-                    <div key={q.id} className="rounded-xl border border-white/10 bg-black/30 p-3">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold">
-                            {q.singerName}{' '}
-                            <span className="text-xs text-white/50">({q.status})</span>
-                          </div>
-                          <div className="truncate text-xs text-white/60">
-                            {song ? `${song.artist} — ${song.title}` : 'Unknown song'}
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {q.status === 'queued' && (
-                            <button
-                              type="button"
-                              aria-pressed={Boolean(q.readyToken)}
-                              disabled={!(q.canNotify ?? q.singerDeviceId)}
-                              className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs font-semibold text-white/80 hover:bg-black/40 aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black disabled:opacity-40"
-                              onClick={() => void sendAction({ type: 'queue.ready', entryId: q.id, ready: !q.readyToken })}
-                            >
-                              Get Ready
-                            </button>
-                          )}
-                          <button
-                            className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs text-white/70 hover:bg-black/40"
-                            onClick={() => void sendAction({ type: 'queue.move', entryId: q.id, direction: 'up' })}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs text-white/70 hover:bg-black/40"
-                            onClick={() => void sendAction({ type: 'queue.move', entryId: q.id, direction: 'down' })}
-                          >
-                            ↓
-                          </button>
-                          <button
-                            className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs text-white/70 hover:bg-black/40"
-                            onClick={() => void sendAction({ type: 'queue.remove', entryId: q.id })}
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })
-              ) : (
-                <div className="text-white/60">Queue is empty.</div>
-              )}
-            </div>
-          </div>
+          <HostHistory state={state} />
         </section>
       </HostGate>
     </Shell>
+  )
+}
+
+const queueButton = 'min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-xs font-semibold text-white/80 hover:bg-black/40 disabled:opacity-40'
+
+function HostQueue({ state, sendAction }: { state: KaraokeState; sendAction: (action: KaraokeAction) => Promise<void> }) {
+  const queue = state.queue.filter(entry => entry.status === 'queued')
+  const [draggedId, setDraggedId] = useState<string>()
+  const [targetId, setTargetId] = useState<string>()
+  const pointer = useRef<{ id: number; x: number; y: number }>(null)
+  const from = queue.findIndex(entry => entry.id === draggedId)
+  const targetAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-host-queue-entry]')?.dataset.hostQueueEntry
+
+  useEffect(() => {
+    if (!draggedId) return
+    const entryId = draggedId
+    const clearDrag = () => {
+      pointer.current = null
+      setDraggedId(undefined)
+      setTargetId(undefined)
+    }
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== pointer.current?.id) return
+      pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+      setTargetId(targetAt(event.clientX, event.clientY))
+    }
+    const drop = (event: PointerEvent) => {
+      if (event.pointerId !== pointer.current?.id) return
+      const targetEntryId = targetAt(event.clientX, event.clientY)
+      clearDrag()
+      if (targetEntryId && targetEntryId !== entryId) void sendAction({ type: 'queue.reorder', entryId, targetEntryId })
+    }
+    const cancel = (event: PointerEvent) => {
+      if (event.pointerId === pointer.current?.id) clearDrag()
+    }
+    let frame: number
+    const scroll = () => {
+      const position = pointer.current
+      if (position) {
+        const edge = 56
+        const distance = position.y < edge ? position.y - edge : Math.max(0, position.y - (window.innerHeight - edge))
+        if (distance) {
+          window.scrollBy(0, Math.sign(distance) * Math.min(20, Math.ceil(Math.abs(distance) / 4)))
+          setTargetId(targetAt(position.x, position.y))
+        }
+      }
+      frame = window.requestAnimationFrame(scroll)
+    }
+    frame = window.requestAnimationFrame(scroll)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', drop)
+    window.addEventListener('pointercancel', cancel)
+    window.addEventListener('blur', clearDrag)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', drop)
+      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('blur', clearDrag)
+    }
+  }, [draggedId, sendAction])
+
+  return (
+    <section aria-labelledby="host-queue-title" className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-5">
+      <h2 id="host-queue-title" className="text-xs uppercase tracking-widest text-white/50">Queue</h2>
+      {queue.length === 0 ? <p className="mt-3 text-white/60">Queue is empty.</p> : (
+        <ol className="mt-3 space-y-2">
+          {queue.map((entry, index) => {
+            const song = getQueueSong(state, entry)
+            const label = song ? `${song.artist} — ${song.title}` : 'Unknown song'
+            const targeted = from >= 0 && from !== index && targetId === entry.id
+            return (
+              <li key={entry.id} data-host-queue-entry={entry.id} className={`relative flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/30 p-3 ${draggedId === entry.id ? 'opacity-60' : ''}`}>
+                {targeted && <span aria-hidden="true" className={`pointer-events-none absolute inset-x-1 h-1 rounded bg-[var(--accent-a)] ${index < from ? '-top-1' : '-bottom-1'}`} />}
+                <button
+                  type="button"
+                  aria-label={`Drag to reorder ${label}`}
+                  title="Drag to reorder; use the arrow buttons with a keyboard"
+                  disabled={queue.length < 2}
+                  className={`${queueButton} touch-none select-none cursor-grab active:cursor-grabbing`}
+                  onPointerDown={event => {
+                    if (!event.isPrimary || event.button !== 0 || pointer.current) return
+                    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+                    setDraggedId(entry.id)
+                  }}
+                >
+                  ⠿
+                </button>
+                <div className="min-w-0 flex-1 basis-32">
+                  <div className="truncate font-semibold">{entry.singerName}</div>
+                  <div className="truncate text-xs text-white/60">{label}</div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40" aria-label={`Play ${label}`} disabled={!song} onClick={() => void sendAction({ type: 'playback.startEntry', entryId: entry.id })}>▶ Play</button>
+                  <button type="button" className={`${queueButton} aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black`} aria-pressed={Boolean(entry.readyToken)} disabled={!(entry.canNotify ?? entry.singerDeviceId)} onClick={() => void sendAction({ type: 'queue.ready', entryId: entry.id, ready: !entry.readyToken })}>Get Ready</button>
+                  <button type="button" className={queueButton} aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => void sendAction({ type: 'queue.move', entryId: entry.id, direction: 'up' })}>↑</button>
+                  <button type="button" className={queueButton} aria-label={`Move ${label} down`} disabled={index === queue.length - 1} onClick={() => void sendAction({ type: 'queue.move', entryId: entry.id, direction: 'down' })}>↓</button>
+                  <button type="button" className={queueButton} aria-label={`Remove ${label}`} onClick={() => void sendAction({ type: 'queue.remove', entryId: entry.id })}>✕</button>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+function HostHistory({ state }: { state: KaraokeState }) {
+  return (
+    <section aria-labelledby="host-history-title" className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-5 md:col-span-2">
+      <h2 id="host-history-title" className="text-xs uppercase tracking-widest text-white/50">History</h2>
+      {state.history.length ? (
+        <ol className="mt-3 space-y-2">
+          {state.history.map(entry => {
+            const song = getQueueSong(state, entry)
+            return (
+              <li key={entry.id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-white/10 bg-black/30 p-3">
+                <div className="min-w-0 break-words">
+                  <div className="font-semibold">{entry.singerName}</div>
+                  <div className="text-sm text-white/60">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
+                </div>
+                <div className="text-sm text-white/70">{entry.stopped ? 'Stopped' : 'Finished'}{entry.score !== undefined && ` · ${entry.score} pts`}</div>
+              </li>
+            )
+          })}
+        </ol>
+      ) : <p className="mt-3 text-white/60">No songs played yet.</p>}
+    </section>
   )
 }
 

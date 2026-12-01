@@ -58,7 +58,7 @@ Audience: the host only.
 ### 4.2 Queue management
 
 - Search song catalog and add songs to the queue under an artist name.
-- Reorder queue items up/down.
+- Drag and drop waiting songs to reorder them on laptop or tablet. Up/down buttons provide a keyboard alternative. The order updates for all participants.
 - Remove a queue item.
 - Skip a queue item.
 - A **Get Ready** toggle on each queued song lets the host alert its artist. The toggle is cleared when the host turns it off, the artist dismisses the notice, or the song starts. Removing or skipping the entry also removes its notice.
@@ -66,9 +66,10 @@ Audience: the host only.
 
 ### 4.3 Playback control
 
-- Start song (sets the global “Now Playing” and opens scoring).
+- **Play** beside any waiting song starts that specific song immediately, even if another song is playing. Replacing a song finalizes the previous performance as stopped and opens scoring from zero for the new song.
 - Stop song (closes scoring).
-- Advance to next queue entry.
+- **Start next** starts the first waiting song when idle.
+- On natural completion or a host stop, move the performance out of the active queue and into the host-only **History** list, newest first. Show the song, singer, final score, and whether it finished or was stopped. Preserve history through restart; resetting the party clears it.
 
 Rules:
 
