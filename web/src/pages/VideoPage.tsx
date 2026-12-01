@@ -144,11 +144,10 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const scoreFloor = leader && leader.score <= 0 ? leader.score - 1 : 0
   const leaderScore = (leader?.score ?? 0) - scoreFloor
   const currentScore = state.score - scoreFloor
-  const scale = Math.max(leaderScore, currentScore, 1)
+  const scale = Math.max(showLeader ? leaderScore * 1.12 : 30, currentScore, 1)
   const leaderBar = clampPct((leaderScore / scale) * 100)
   const currentBar = clampPct((currentScore / scale) * 100)
   const isBeatingLeader = state.isPlaying && showLeader && currentScore > leaderScore
-  const heat = state.isPlaying ? clampPct((currentScore / (showLeader ? leaderScore : 30)) * 100) / 100 : 0
 
   const currentSingerName = nowPlaying.entry?.singerName ?? ''
   const leaderSingerName = leader?.singerName ?? ''
@@ -454,7 +453,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
       {/* Two-bar overlay */}
       <div className="pointer-events-none absolute inset-x-0 top-8 z-40">
-        <div className="mx-auto w-full max-w-5xl px-4">
+        <div className="mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] px-4">
           <div className="space-y-3">
             {showLeader && (
               <div className="relative z-10 h-10 overflow-hidden rounded-full bg-white/10">
@@ -462,15 +461,6 @@ function VideoStage({ viewerId }: { viewerId: string }) {
                   className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"
                   animate={{ width: `${leaderBar}%` }}
                   transition={{ type: 'spring', stiffness: 220, damping: 30 }}
-                />
-                <motion.div
-                  className="absolute inset-0 opacity-30"
-                  style={{
-                    background:
-                      'linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.35) 50%, transparent 100%)',
-                  }}
-                  animate={{ x: ['-60%', '120%'] }}
-                  transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
                 />
                 <div className="relative z-10 truncate px-5 text-lg font-extrabold leading-10 tracking-tight text-white drop-shadow">
                   {leaderLabel}
@@ -481,7 +471,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
             <SingerScoreBar
               name={currentSingerName}
               fillPct={state.isPlaying ? currentBar : idlePulsePct}
-              heat={heat}
+              leaderFillPct={showLeader ? leaderBar : null}
               playingEntryId={state.isPlaying ? playingEntryId ?? null : null}
               isAhead={isBeatingLeader}
             />
