@@ -14,6 +14,7 @@ export function createDefaultState(): KaraokeState {
     isPlaying: false,
     score: 0,
     leaderboard: [],
+    leaderboardVisible: false,
     recentReactions: [],
     themeId: 'partytime',
   }
@@ -35,6 +36,7 @@ export function restoreParty(state: KaraokeState): KaraokeState {
   const completed = state.queue.filter(entry => entry.status === 'done')
   return normalizeScores({
     ...state,
+    leaderboardVisible: state.leaderboardVisible === true,
     queue: completed.length ? state.queue.filter(entry => entry.status !== 'done') : state.queue,
     history: [...(state.history ?? []), ...completed.reverse().map(historyDetails)],
   })
@@ -210,6 +212,10 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
 
     case 'theme.set': {
       return { ...state, themeId: action.themeId }
+    }
+
+    case 'leaderboard.setVisible': {
+      return state.leaderboardVisible === action.visible ? state : { ...state, leaderboardVisible: action.visible }
     }
 
     default:

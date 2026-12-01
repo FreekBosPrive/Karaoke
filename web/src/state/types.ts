@@ -64,6 +64,7 @@ export type KaraokeState = {
   isPlaying: boolean
   score: number
   leaderboard: LeaderboardEntry[]
+  leaderboardVisible: boolean
   lastPerformance?: LeaderboardEntry
   recentReactions: ReactionEvent[]
   themeId: string
@@ -96,6 +97,7 @@ export type KaraokeAction =
   | { type: 'playback.ended'; entryId: string; viewerId: string }
   | { type: 'reaction.send'; emoji: ReactionEmoji; deviceId: string; entryId: string }
   | { type: 'party.reset' }
+  | { type: 'leaderboard.setVisible'; visible: boolean }
   | { type: 'theme.set'; themeId: string }
 
 export const QUEUE_COOLDOWN_MS = 10_000

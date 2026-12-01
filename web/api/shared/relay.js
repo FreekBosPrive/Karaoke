@@ -130,6 +130,10 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
       }
       const { action, deviceId, host } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       if (!action || typeof action.type !== 'string') { json(response, 400, { error: 'invalid_action' }); return }
+      if (action.type === 'leaderboard.setVisible') {
+        if (host !== true) { json(response, 403, { error: 'forbidden' }); return }
+        if (typeof action.visible !== 'boolean') { json(response, 400, { error: 'invalid_action' }); return }
+      }
       const bindDevice = action.type === 'queue.removeOwn' || action.type === 'reaction.send'
       if (bindDevice && (!validId(deviceId) || !validId(action.entryId))) {
         json(response, 400, { error: 'invalid_action' })

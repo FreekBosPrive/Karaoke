@@ -154,6 +154,16 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   const expiry = receive(host.client, message => message.type === 'presence' && message.people.length === 0, 7500)
 
   assert.equal((await act({ type: 'party.reset' }, 'host', 'invalid')).status, 403)
+  assert.equal(video.initial.state.leaderboardVisible, false)
+  const showBoard = { type: 'leaderboard.setVisible', visible: true }
+  assert.equal((await act(showBoard, 'phone-0')).status, 403)
+  assert.equal((await act({ ...showBoard, visible: 'true' })).status, 400)
+  const boardShown = receive(video.client, message => message.state?.leaderboardVisible === true)
+  assert.equal((await act(showBoard)).status, 200)
+  assert.equal((await boardShown).state.isPlaying, false)
+  const boardHidden = receive(video.client, message => message.state?.leaderboardVisible === false)
+  assert.equal((await act({ ...showBoard, visible: false })).status, 200)
+  assert.equal((await boardHidden).state.lastPerformance, undefined)
   const enqueue = { type: 'queue.enqueue', songId: song.id, singerName: 'Singer 0', deviceId: 'phone-0' }
   assert.equal((await act({ ...enqueue, songId: 'missing0001' })).status, 409)
   const queued = await (await act(enqueue)).json()

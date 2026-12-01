@@ -113,6 +113,8 @@ After a performance is finalized, the video wall fades in the leaderboard as it 
 
 The Windows stage plays applause when the bar lands in its official leaderboard position, or when that position appears with reduced motion enabled. A result outside the top 20 does not cue applause.
 
+The host can show or hide the current leaderboard on the video wall without changing playback. This static view has no singer-bar animation, celebration sounds, or timeout. The automatic end-of-song reveal runs independently and takes precedence while active; afterward, the stage returns to the host-selected view. Resetting the party hides the manual leaderboard.
+
 ### 5.3 Emoji bubble animation
 
 - Emoji reactions appear as floating emoji on the stage.

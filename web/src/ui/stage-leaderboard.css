@@ -21,6 +21,7 @@
 }
 
 .stage-ranking[data-score-style="pixel"] { border-radius: .35rem; }
+.stage-ranking-manual { z-index: 40; }
 
 .stage-ranking h2 {
   margin: 0 0 .45rem;

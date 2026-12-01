@@ -63,6 +63,14 @@ export function HostPage() {
               </button>
               <button
                 className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
+                type="button"
+                aria-pressed={state.leaderboardVisible}
+                onClick={() => void sendAction({ type: 'leaderboard.setVisible', visible: !state.leaderboardVisible })}
+              >
+                {state.leaderboardVisible ? 'Hide Leaderboard' : 'Show Leaderboard'}
+              </button>
+              <button
+                className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
                 onClick={() => void sendAction({ type: 'party.reset' })}
               >
                 Reset party

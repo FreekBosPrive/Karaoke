@@ -39,6 +39,8 @@ function isValidAction(action) {
       return validId(action.entryId)
     case 'theme.set':
       return THEMES.some(({ id }) => id === action.themeId)
+    case 'leaderboard.setVisible':
+      return typeof action.visible === 'boolean'
     case 'playback.startNext':
     case 'playback.stop':
     case 'party.reset':

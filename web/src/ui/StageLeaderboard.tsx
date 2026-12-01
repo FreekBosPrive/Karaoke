@@ -13,6 +13,47 @@ export type StageResult = {
   after: LeaderboardEntry[]
 }
 
+function rankingTheme(scoreStyle: SingerScoreStyle, slots: number): CSSProperties {
+  const colors = scoreProfiles[scoreStyle].colors
+  return {
+    '--rank-row': `${100 / slots}%`, '--rank-slots': slots,
+    '--rank-light': colors[0], '--rank-bright': colors[2], '--rank-hot': colors[3], '--rank-accent': colors[4],
+  } as CSSProperties
+}
+
+function RankingLabel({ entry, badge }: { entry: LeaderboardEntry; badge: string }) {
+  return (
+    <div className="stage-ranking-label">
+      <strong className="stage-ranking-badge">{badge}</strong>
+      <div className="stage-ranking-name"><strong>{entry.singerName}</strong> <span>· {entry.songTitle}</span></div>
+      <strong className="stage-ranking-points">{entry.score}</strong>
+    </div>
+  )
+}
+
+export function StageStandings({ entries, scoreStyle }: { entries: LeaderboardEntry[]; scoreStyle: SingerScoreStyle }) {
+  const slots = Math.max(1, entries.length)
+  const scale = Math.max(1, entries[0]?.score ?? 0)
+  return (
+    <section className="stage-ranking stage-ranking-manual" aria-label="Current leaderboard"
+      data-score-style={scoreStyle} style={rankingTheme(scoreStyle, slots)}>
+      <h2>Leaderboard</h2>
+      {entries.length ? (
+        <div className="stage-ranking-lanes">
+          {entries.map((entry, index) => (
+            <div key={entry.id} className="stage-ranking-row" style={{ top: `${100 * index / slots}%` }}>
+              <div className="stage-ranking-track">
+                <div className="stage-ranking-fill" aria-hidden="true" style={{ width: `${100 * entry.score / scale}%` }} />
+                <RankingLabel entry={entry} badge={`#${index + 1}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : <p className="py-3 text-center text-white">No completed performances yet.</p>}
+    </section>
+  )
+}
+
 export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; scoreStyle: SingerScoreStyle }) {
   const reducedMotion = useReducedMotion()
   const [phase, setPhase] = useState<'charge' | 'flight' | 'impact' | 'settled'>('charge')
@@ -47,28 +88,19 @@ export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; 
   const slots = Math.max(2, before.length + 1, after.length + (rank ? 1 : 2))
   const limit = Math.max(1, before[0]?.score ?? 0, after[0]?.score ?? 0, performance.score)
   const position = (slot: number) => `${slot * 100 / slots}%`
-  const colors = scoreProfiles[scoreStyle].colors
-  const theme = {
-    '--rank-row': `${100 / slots}%`, '--rank-slots': slots,
-    '--rank-light': colors[0], '--rank-bright': colors[2], '--rank-hot': colors[3], '--rank-accent': colors[4],
-  } as CSSProperties
   const singerSlot = charged ? 0 : rank || after.length + 1
 
   const label = (entry: LeaderboardEntry, badge: string, scale: number) => (
     <>
       <motion.div className="stage-ranking-fill" aria-hidden="true" initial={false}
         animate={{ width: `${100 * entry.score / scale}%` }} transition={{ duration: flying ? .65 : 0 }} />
-      <div className="stage-ranking-label">
-        <strong className="stage-ranking-badge">{badge}</strong>
-        <div className="stage-ranking-name"><strong>{entry.singerName}</strong> <span>· {entry.songTitle}</span></div>
-        <strong className="stage-ranking-points">{entry.score}</strong>
-      </div>
+      <RankingLabel entry={entry} badge={badge} />
     </>
   )
 
   return (
     <motion.section className="stage-ranking" aria-label="Performance leaderboard" data-phase={revealPhase}
-      data-score-style={scoreStyle} style={theme} exit={{ opacity: 0, transition: { duration: reducedMotion ? 0 : .65 } }}>
+      data-score-style={scoreStyle} style={rankingTheme(scoreStyle, slots)} exit={{ opacity: 0, transition: { duration: reducedMotion ? 0 : .65 } }}>
       <motion.h2 initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : .46 }}>Leaderboard</motion.h2>
       <div className="stage-ranking-lanes">
         <AnimatePresence>

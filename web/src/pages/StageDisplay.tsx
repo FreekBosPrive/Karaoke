@@ -7,7 +7,7 @@ import { uuid } from '../state/util'
 import { REACTIONS, type LeaderboardEntry } from '../state/types'
 import { getTheme } from '../theme/getTheme'
 import { SingerScoreBar } from '../ui/SingerScoreBar'
-import { StageLeaderboard, type StageResult } from '../ui/StageLeaderboard'
+import { StageLeaderboard, StageStandings, type StageResult } from '../ui/StageLeaderboard'
 
 type Floaty = {
   id: string
@@ -419,7 +419,10 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           {resultVisible && <StageLeaderboard key={resultId} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
         </AnimatePresence>
       )}
-      {!resultVisible && <div className="pointer-events-none absolute inset-x-0 top-8 z-40">
+      {state.leaderboardVisible && !resultVisible && (
+        <StageStandings entries={leaderboard} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
+      )}
+      {!resultVisible && <div className="pointer-events-none absolute inset-x-0 top-8 z-40" style={{ visibility: state.leaderboardVisible ? 'hidden' : undefined }}>
         <div className="mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] px-4">
           <div className="space-y-3">
             {showLeader && (
