@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
-import { getNowPlaying, getHighScore } from '../state/reducer'
+import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
 import { THEMES } from '../theme/themes'
 import type { KaraokeAction } from '../state/types'
 
@@ -103,7 +103,7 @@ export function HostPage() {
             <div className="mt-3 space-y-2">
               {state.queue.length ? (
                 state.queue.map((q) => {
-                  const song = state.catalog.find((s) => s.id === q.songId)
+                  const song = getQueueSong(state, q)
                   return (
                     <div key={q.id} className="rounded-xl border border-white/10 bg-black/30 p-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">

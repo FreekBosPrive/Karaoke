@@ -10,6 +10,7 @@ export type QueueEntryStatus = 'queued' | 'playing' | 'done' | 'skipped'
 export type QueueEntry = {
   id: string
   songId: string
+  song?: Song
   singerName: string
   singerDeviceId?: string
   canNotify?: boolean

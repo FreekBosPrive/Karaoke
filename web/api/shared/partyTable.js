@@ -1,5 +1,6 @@
 const { gzipSync, gunzipSync } = require('node:zlib')
 const { createDefaultState, reduce } = require('../generated/party.cjs')
+const { findSong } = require('./catalogTable')
 
 const partitionKey = 'party'
 
@@ -39,13 +40,16 @@ async function changeParty(table, action) {
   return changePartyBatch(table, [action])
 }
 
-async function changePartyBatch(table, actions) {
+async function changePartyBatch(table, actions, lookupSong = findSong) {
+  const songs = actions.some(action => action.type === 'queue.enqueue')
+    ? await Promise.all(actions.map(action => action.type === 'queue.enqueue' ? lookupSong(action.songId) : undefined))
+    : []
   for (let attempt = 0; attempt < 8; attempt++) {
     const row = await getRow(table, 'state')
     const current = fromRow(row)
     let state = current.state
-    const accepted = actions.map(action => {
-      const next = reduce(state, action)
+    const accepted = actions.map((action, index) => {
+      const next = reduce(state, action, songs[index])
       const changed = next !== state
       state = next
       return changed

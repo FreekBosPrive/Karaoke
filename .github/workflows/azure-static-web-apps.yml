@@ -39,10 +39,10 @@ jobs:
         working-directory: web
         run: npm run build
 
-      - name: Verify the realtime relay
+      - name: Verify the catalog and realtime relay
         run: |
           npm ci --omit=dev --prefix web/api
-          node --test web/api/shared/relay.test.js
+          node --test web/api/shared/catalogTable.test.js web/api/shared/relay.test.js
 
       - name: Sign in to Azure for realtime deployment
         if: vars.KARAOKE_REALTIME_DEPLOY == 'true'
@@ -100,4 +100,9 @@ jobs:
           az staticwebapp appsettings set --name swa-karaoke-freekbos --resource-group rg-karaoke-weu \
             --setting-names KARAOKE_REALTIME_URL="$RELAY_URL" KARAOKE_REALTIME_SECRET="$RELAY_SECRET" --output none
           node ops/realtime/smoke.cjs
+
+      - name: Verify the production catalog endpoint
+        run: |
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 --max-time 15 \
+            https://karaoke.freekbos.de/api/catalog | jq -e '.songs | type == "array"'
 

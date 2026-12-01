@@ -5,10 +5,11 @@ const { setTimeout: delay } = require('node:timers/promises')
 const { WebSocket } = require('ws')
 const { createRelay } = require('./relay')
 const { issueTicket } = require('./realtime')
-const { createDefaultState, REACTIONS } = require('../generated/party.cjs')
+const { REACTIONS } = require('../generated/party.cjs')
 
 const origin = 'https://karaoke.freekbos.de'
 const secret = 'local-test-key'
+const song = { id: 'song_test01', youtubeId: 'song_test01', title: 'Test Song', artist: 'Test Artist' }
 
 function receive(socket, predicate) {
   return new Promise((resolve, reject) => {
@@ -44,7 +45,11 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
       rows.set(entity.rowKey, { ...entity, etag: String(writes) })
     },
   }
-  const { server, sockets } = createRelay({ secret, origin, getTable: async () => table })
+  let catalogLookups = 0
+  const { server, sockets } = createRelay({ secret, origin, getTable: async () => table, lookupSong: async id => {
+    catalogLookups++
+    return id === song.id ? song : undefined
+  } })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const address = `127.0.0.1:${server.address().port}`
@@ -84,9 +89,12 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal((await hostPresence).people.length, 60)
   assert.equal(unauthorisedPresence, false)
 
-  const { id: songId } = createDefaultState().catalog[0]
   assert.equal((await act({ type: 'party.reset' }, 'host', 'invalid')).status, 403)
-  const queued = await (await act({ type: 'queue.enqueue', songId, singerName: 'Singer 0', deviceId: 'phone-0' })).json()
+  const enqueue = { type: 'queue.enqueue', songId: song.id, singerName: 'Singer 0', deviceId: 'phone-0' }
+  assert.equal((await act({ ...enqueue, songId: 'missing0001' })).status, 409)
+  const queued = await (await act(enqueue)).json()
+  assert.deepEqual(queued.state.queue[0].song, song)
+  assert.equal(queued.state.catalog, undefined)
   const entryId = queued.state.queue[0].id
   const readyForSinger = receive(artists[0].client, message => message.state?.queue[0]?.readyToken)
   const readyForOthers = receive(artists[1].client, message => message.type === 'state' && message.revision === queued.revision + 1)
@@ -125,4 +133,6 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal((await act(reaction)).status, 409)
   const recovered = await connect('phone-reconnected', 'artist')
   assert.equal(recovered.initial.state.leaderboard[0].score, expectedScore)
+  assert.equal(recovered.initial.state.leaderboard[0].songTitle, 'Test Artist — Test Song')
+  assert.equal(catalogLookups, 2)
 })

@@ -72,7 +72,7 @@ Suggested tables:
 
 - `KaraokeState` — single row snapshot of the global party state
 - `KaraokeLeaderboard` — top performances
-- `KaraokeCatalog` — cached songs + catalog version
+- `KaraokeCatalog` — cached KaraFun YouTube tracks, read separately from realtime party state. See [Song catalog](song-catalog.md).
 - `KaraokeVideoLease` — lease holder + expiry
 - `KaraokeThemes` — predefined theme presets
 

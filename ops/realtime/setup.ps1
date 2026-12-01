@@ -27,6 +27,8 @@ Invoke-Az role assignment create --role Contributor --assignee-object-id $deploy
 Invoke-Az role assignment create --role 'Storage Blob Data Contributor' --assignee-object-id $deployer.principalId --assignee-principal-type ServicePrincipal --scope $blobScope --output none
 Invoke-Az role assignment create --role 'Storage Blob Data Reader' --assignee-object-id $runtime.principalId --assignee-principal-type ServicePrincipal --scope $blobScope --output none
 Invoke-Az role assignment create --role 'Storage Table Data Contributor' --assignee-object-id $runtime.principalId --assignee-principal-type ServicePrincipal --scope $tableScope --output none
+Invoke-Az storage table create --account-name $storage --name KaraokeCatalog --auth-mode login --output none
+Invoke-Az role assignment create --role 'Storage Table Data Reader' --assignee-object-id $runtime.principalId --assignee-principal-type ServicePrincipal --scope "$storageId/tableServices/default/tables/KaraokeCatalog" --output none
 
 [ordered]@{
     KARAOKE_AZURE_CLIENT_ID = $deployer.clientId

@@ -112,6 +112,7 @@ module.exports = async function (context, req) {
     const result = await changeParty(await getPresenceTable(), action)
     if (!result) { reply(503, { error: 'party_busy' }); return }
     if (action.type === 'reaction.send' && !result.accepted[0]) { reply(409, { error: 'performance_inactive' }); return }
+    if (action.type === 'queue.enqueue' && !result.accepted[0]) { reply(409, { error: 'song_not_queued' }); return }
     reply(200, snapshot(result, deviceId, host))
   } catch (error) {
     context.log.error(error)

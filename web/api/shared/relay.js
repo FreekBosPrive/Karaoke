@@ -7,7 +7,7 @@ const { matches, snapshot, verifyTicket } = require('./realtime')
 const maxBacklog = 512
 const presenceTtl = 12_000
 
-function createRelay({ secret, origin, getTable = getPresenceTable }) {
+function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }) {
   if (!secret || !origin) throw new Error('Realtime secret and origin are required')
 
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 })
@@ -63,7 +63,7 @@ function createRelay({ secret, origin, getTable = getPresenceTable }) {
         const count = firstControl === 0 ? 1 : Math.min(64, firstControl < 0 ? pending.length : firstControl)
         const batch = pending.splice(0, count)
         try {
-          const result = await changePartyBatch(await getTable(), batch.map(({ action }) => action))
+          const result = await changePartyBatch(await getTable(), batch.map(({ action }) => action), lookupSong)
           if (result) {
             latest = result
             if (result.accepted.some(Boolean)) broadcastState(result)
@@ -113,6 +113,7 @@ function createRelay({ secret, origin, getTable = getPresenceTable }) {
       const outcome = await enqueue(action)
       if (!outcome) { json(response, 503, { error: 'party_busy' }); return }
       if (action.type === 'reaction.send' && !outcome.accepted) { json(response, 409, { error: 'performance_inactive' }); return }
+      if (action.type === 'queue.enqueue' && !outcome.accepted) { json(response, 409, { error: 'song_not_queued' }); return }
       json(response, 200, snapshot(outcome.result, deviceId, host === true))
     } catch {
       json(response, 400, { error: 'invalid_action' })

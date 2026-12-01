@@ -1,5 +1,4 @@
-import type { KaraokeAction, KaraokeState, LeaderboardEntry } from './types'
-import { MOCK_CATALOG } from './mockCatalog'
+import type { KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
 import { nowIso, uuid } from './util'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from './types'
 
@@ -7,7 +6,7 @@ export const STORAGE_KEY = 'karaoke.state.v1'
 
 export function createDefaultState(): KaraokeState {
   return {
-    catalog: MOCK_CATALOG,
+    catalog: [],
     queue: [],
     nowPlayingEntryId: null,
     isPlaying: false,
@@ -24,35 +23,42 @@ export function loadState(): KaraokeState {
     if (!raw) return createDefaultState()
     const parsed = JSON.parse(raw) as KaraokeState
 
-    if (!Array.isArray(parsed.catalog) || !Array.isArray(parsed.queue) || !Array.isArray(parsed.leaderboard)) {
+    if (!Array.isArray(parsed.queue) || !Array.isArray(parsed.leaderboard)) {
       return createDefaultState()
     }
 
     const themeId = typeof parsed.themeId === 'string' && parsed.themeId !== 'default' ? parsed.themeId : 'partytime'
 
-    return { ...parsed, recentReactions: parsed.recentReactions ?? [], themeId }
+    return { ...parsed, catalog: [], recentReactions: parsed.recentReactions ?? [], themeId }
   } catch {
     return createDefaultState()
   }
 }
 
 export function saveState(state: KaraokeState) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  const { catalog: _catalog, ...party } = state
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(party))
 }
 
 function leaderboardHighScore(leaderboard: LeaderboardEntry[]): number {
   return leaderboard.length ? Math.max(...leaderboard.map((e) => e.score)) : 0
 }
 
-export function reduce(state: KaraokeState, action: KaraokeAction): KaraokeState {
+export function getQueueSong(state: KaraokeState, entry: QueueEntry) {
+  return entry.song ?? state.catalog.find(song => song.id === entry.songId)
+}
+
+export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song): KaraokeState {
   switch (action.type) {
     case 'queue.enqueue': {
-      if (!state.catalog.some((song) => song.id === action.songId)) return state
+      const song = catalogSong ?? state.catalog.find(song => song.id === action.songId)
+      if (!song) return state
       const cutoff = Date.now() - QUEUE_COOLDOWN_MS
       if (state.queue.some((entry) => entry.songId === action.songId && entry.singerDeviceId === action.deviceId && Date.parse(entry.createdAt) > cutoff)) return state
       const entry = {
         id: uuid(),
         songId: action.songId,
+        song,
         singerName: action.singerName.trim().slice(0, 80) || 'Unknown',
         singerDeviceId: action.deviceId,
         status: 'queued' as const,
@@ -128,7 +134,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction): KaraokeState
       }
 
       const nowPlaying = state.queue.find((q) => q.id === state.nowPlayingEntryId)
-      const song = nowPlaying ? state.catalog.find((s) => s.id === nowPlaying.songId) : undefined
+      const song = nowPlaying ? getQueueSong(state, nowPlaying) : undefined
 
       const performance: LeaderboardEntry | null =
         nowPlaying && song
@@ -171,7 +177,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction): KaraokeState
     }
 
     case 'party.reset': {
-      return createDefaultState()
+      return { ...createDefaultState(), catalog: state.catalog }
     }
 
     case 'theme.set': {
@@ -185,7 +191,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction): KaraokeState
 
 export function getNowPlaying(state: KaraokeState) {
   const entry = state.nowPlayingEntryId ? state.queue.find((q) => q.id === state.nowPlayingEntryId) : undefined
-  const song = entry ? state.catalog.find((s) => s.id === entry.songId) : undefined
+  const song = entry ? getQueueSong(state, entry) : undefined
 
   return { entry: entry ?? null, song: song ?? null }
 }

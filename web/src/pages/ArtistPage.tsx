@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
-import { sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
-import { getNowPlaying } from '../state/reducer'
+import { refreshCatalog, sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
+import { getNowPlaying, getQueueSong } from '../state/reducer'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
 import { ReadyNotice } from '../ui/ReadyNotice'
 
@@ -16,6 +16,8 @@ export function ArtistPage() {
   const { dispatch } = useKaraokeActions()
 
   const [search, setSearch] = useState('')
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [catalogLimit, setCatalogLimit] = useState(100)
   const [nameDraft, setNameDraft] = useState(identity.displayName)
   const [needsName, setNeedsName] = useState(!identity.displayName)
   const [queueLocks, setQueueLocks] = useState<ReadonlySet<string>>(new Set())
@@ -23,6 +25,12 @@ export function ArtistPage() {
   const queueTimers = useRef(new Map<string, number>())
   const [queueError, setQueueError] = useState(false)
   const [dismissedNotice, setDismissedNotice] = useState<string>()
+
+  useEffect(() => {
+    let active = true
+    void refreshCatalog().then(() => { if (active) setCatalogStatus('ready') }, () => { if (active) setCatalogStatus('error') })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const timers = queueTimers.current
@@ -93,7 +101,7 @@ export function ArtistPage() {
       {readyEntry && readyToken && (
         <ReadyNotice
           key={readyToken}
-          songTitle={state.catalog.find((song) => song.id === readyEntry.songId)?.title}
+          songTitle={getQueueSong(state, readyEntry)?.title}
           onDismiss={() => void dismissReady(readyEntry.id, readyToken)}
         />
       )}
@@ -202,12 +210,18 @@ export function ArtistPage() {
             className="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2"
             placeholder="Search songs…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setCatalogLimit(100) }}
           />
           {queueError && <p role="alert" className="mt-2 text-sm text-rose-300">Couldn’t queue the song. Please try again.</p>}
 
           <div className="mt-3 max-h-[420px] space-y-2 overflow-auto pr-1">
-            {filtered.map((song) => (
+            {catalogStatus === 'loading' && !state.catalog.length && <p role="status">Loading songs…</p>}
+            {catalogStatus === 'error' && <button className="text-sm underline" onClick={() => {
+              setCatalogStatus('loading')
+              void refreshCatalog().then(() => setCatalogStatus('ready'), () => setCatalogStatus('error'))
+            }}>Couldn’t load songs. Try again</button>}
+            {catalogStatus === 'ready' && !filtered.length && <p role="status">{search.trim() ? 'No matching songs.' : 'No songs available yet.'}</p>}
+            {filtered.slice(0, catalogLimit).map((song) => (
               <button
                 key={song.id}
                 className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-left hover:bg-black/40 disabled:opacity-60"
@@ -221,6 +235,7 @@ export function ArtistPage() {
                 <span className="shrink-0 rounded-lg bg-[var(--accent-a)] px-3 py-1 text-sm font-semibold text-black">{queueLocks.has(song.id) ? 'Queued' : 'Queue'}</span>
               </button>
             ))}
+            {filtered.length > catalogLimit && <button className="text-sm underline" onClick={() => setCatalogLimit(limit => limit + 100)}>Show more songs</button>}
           </div>
         </div>
 
@@ -231,7 +246,7 @@ export function ArtistPage() {
               state.queue
                 .filter((q) => q.status === 'queued' || q.status === 'playing')
                 .map((q) => {
-                  const song = state.catalog.find((s) => s.id === q.songId)
+                  const song = getQueueSong(state, q)
                   const isPlaying = q.status === 'playing'
                   return (
                     <div

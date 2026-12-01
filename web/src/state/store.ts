@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { getDeviceId } from '../app/useDeviceIdentity'
-import type { KaraokeAction, KaraokeState } from './types'
+import type { KaraokeAction, KaraokeState, Song } from './types'
 import { sendPresenceHeartbeat, type PresenceHeartbeatPayload } from '../app/presence'
 import { createDefaultState, loadState, reduce, saveState, STORAGE_KEY } from './reducer'
 
@@ -8,6 +8,8 @@ const useServer = import.meta.env.PROD
 const endpoint = '/api/party'
 const defaults = createDefaultState()
 let state = useServer ? defaults : loadState()
+let catalog: Song[] = []
+let catalogRequest: Promise<void> | undefined
 let revision = -1
 let reading = false
 const listeners = new Set<() => void>()
@@ -56,8 +58,26 @@ function emit() {
 function receive(snapshot: PartySnapshot) {
   if (snapshot.revision <= revision) return
   revision = snapshot.revision
-  state = { ...snapshot.state, catalog: defaults.catalog }
+  state = { ...snapshot.state, catalog }
   emit()
+}
+
+export function refreshCatalog(): Promise<void> {
+  if (catalogRequest) return catalogRequest
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 10_000)
+  catalogRequest = fetch('/api/catalog', { signal: controller.signal }).then(async response => {
+    if (!response.ok) throw new Error('Catalog unavailable')
+    const { songs } = await response.json() as { songs: Song[] }
+    if (!Array.isArray(songs)) throw new Error('Invalid catalog')
+    catalog = songs
+    state = { ...state, catalog }
+    emit()
+  }).finally(() => {
+    window.clearTimeout(timeout)
+    catalogRequest = undefined
+  })
+  return catalogRequest
 }
 
 async function refresh() {
@@ -176,14 +196,14 @@ if (useServer) {
 } else {
   window.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY) return
-    state = loadState()
+    state = { ...loadState(), catalog }
     emit()
   })
 }
 
 export async function dispatch(action: KaraokeAction): Promise<boolean> {
   if (!useServer) {
-    state = reduce(loadState(), action)
+    state = reduce({ ...loadState(), catalog }, action)
     saveState(state)
     emit()
     return true
