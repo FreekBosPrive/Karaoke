@@ -1,7 +1,7 @@
 .singer-score-bar {
   position: relative;
   height: 2.5rem;
-  isolation: isolate;
+  z-index: 1;
 }
 
 .singer-score-track,

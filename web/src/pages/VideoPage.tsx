@@ -456,7 +456,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
         <div className="mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] px-4">
           <div className="space-y-3">
             {showLeader && (
-              <div className="relative z-10 h-10 overflow-hidden rounded-full bg-white/10">
+              <div className="relative z-0 h-10 overflow-hidden rounded-full bg-white/10">
                 <motion.div
                   className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"
                   animate={{ width: `${leaderBar}%` }}
