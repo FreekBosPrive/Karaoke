@@ -134,7 +134,7 @@ export function ArtistPage() {
       )}
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div id="reactions" className="min-w-0 scroll-mt-32 break-words rounded-2xl border border-white/10 bg-white/5 p-5 md:scroll-mt-20">
+        <div id="reactions" className="min-w-0 scroll-mt-32 break-words rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-5 md:scroll-mt-20">
           <div className="text-xs uppercase tracking-widest text-white/50">Now Playing</div>
           {nowPlaying.song ? (
             <div className="mt-2">
@@ -149,11 +149,13 @@ export function ArtistPage() {
 
           <div className="mt-4">
             <div className="text-xs uppercase tracking-widest text-white/50">React (scoring)</div>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 grid grid-cols-7 gap-1 sm:gap-2" role="group" aria-label="Reactions">
               {REACTIONS.map((r) => (
                 <button
                   key={r.key}
-                  className={`rounded-xl border px-3 py-2 text-lg transition ${
+                  type="button"
+                  aria-label={r.label}
+                  className={`grid min-h-12 min-w-0 place-items-center rounded-xl border p-0 text-[clamp(1.5rem,7vw,1.875rem)] leading-none transition ${
                     playingEntryId
                       ? 'border-white/10 bg-black/30 hover:bg-black/40'
                       : 'cursor-not-allowed border-white/5 bg-black/10 opacity-40'
@@ -164,8 +166,7 @@ export function ArtistPage() {
                     void dispatch({ type: 'reaction.send', emoji: r.key, deviceId: identity.deviceId, entryId: playingEntryId })
                   }}
                 >
-                  <span className="mr-2">{r.emoji}</span>
-                  <span className="text-xs text-white/60">{r.label}</span>
+                  <span aria-hidden="true">{r.emoji}</span>
                 </button>
               ))}
             </div>
