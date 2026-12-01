@@ -58,15 +58,15 @@ Audience: the host only.
 ### 4.2 Queue management
 
 - Search song catalog and add songs to the queue under an artist name.
-- Drag and drop waiting songs to reorder them on laptop or tablet. Up/down buttons provide a keyboard alternative. The order updates for all participants.
-- Remove a queue item.
+- Drag the six-dot grip or song details to reorder waiting songs on laptop or tablet. The held row becomes translucent and follows the pointer while nearby rows slide aside to show where it will land. The order updates for all participants on drop. For keyboard access, focus the grip, pick up the row with Space or Enter, move it with the arrow keys, and press Space or Enter to drop it. Escape cancels the move.
+- Remove a queue item with its red trash button. Confirm the removal before it takes effect.
 - Skip a queue item.
 - A **Get Ready** toggle on each queued song lets the host alert its artist. The toggle is cleared when the host turns it off, the artist dismisses the notice, or the song starts. Removing or skipping the entry also removes its notice.
 - Manual fairness management is expected (host keeps the list honest).
 
 ### 4.3 Playback control
 
-- **Play** beside any waiting song starts that specific song immediately, even if another song is playing. Replacing a song finalizes the previous performance as stopped and opens scoring from zero for the new song.
+- The text-only **Play** button at the far right of a waiting song starts that specific song immediately, even if another song is playing. Replacing a song finalizes the previous performance as stopped and opens scoring from zero for the new song.
 - Stop song (closes scoring).
 - **Start next** starts the first waiting song when idle.
 - On natural completion or a host stop, move the performance out of the active queue and into the host-only **History** list, newest first. Show the song, singer, final score, and whether it finished or was stopped. Preserve history through restart; resetting the party clears it.

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Shell } from '../ui/Shell'
 import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
@@ -116,29 +118,64 @@ const queueButton = 'min-h-10 rounded-lg border border-white/10 bg-black/30 px-2
 function HostQueue({ state, sendAction }: { state: KaraokeState; sendAction: (action: KaraokeAction) => Promise<void> }) {
   const queue = state.queue.filter(entry => entry.status === 'queued')
   const [draggedId, setDraggedId] = useState<string>()
-  const [targetId, setTargetId] = useState<string>()
-  const pointer = useRef<{ id: number; x: number; y: number }>(null)
+  const [targetIndex, setTargetIndex] = useState<number>()
+  const [preview, setPreview] = useState<{ left: number; top: number; width: number }>()
+  const [saving, setSaving] = useState(false)
+  const pointer = useRef<{ id: number; y: number; offsetX: number; offsetY: number; width: number; height: number }>(null)
+  const list = useRef<HTMLOListElement>(null)
+  const reduceMotion = useReducedMotion()
   const from = queue.findIndex(entry => entry.id === draggedId)
-  const targetAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-host-queue-entry]')?.dataset.hostQueueEntry
+  const orderedQueue = [...queue]
+  if (from >= 0 && targetIndex !== undefined && from !== targetIndex) {
+    const [entry] = orderedQueue.splice(from, 1)
+    orderedQueue.splice(targetIndex, 0, entry)
+  }
+
+  const clearDrag = useCallback(() => {
+    pointer.current = null
+    setDraggedId(undefined)
+    setTargetIndex(undefined)
+    setPreview(undefined)
+  }, [])
+
+  const finishDrag = useCallback(async (entryId: string, index?: number) => {
+    const targetEntryId = list.current?.querySelector<HTMLElement>(`[data-queue-index="${index}"]`)?.dataset.hostQueueEntry
+    if (!targetEntryId || targetEntryId === entryId) {
+      clearDrag()
+      return
+    }
+    pointer.current = null
+    setPreview(undefined)
+    setTargetIndex(index)
+    setSaving(true)
+    try {
+      await sendAction({ type: 'queue.reorder', entryId, targetEntryId })
+    } finally {
+      clearDrag()
+      setSaving(false)
+    }
+  }, [clearDrag, sendAction])
 
   useEffect(() => {
-    if (!draggedId) return
-    const entryId = draggedId
-    const clearDrag = () => {
-      pointer.current = null
-      setDraggedId(undefined)
-      setTargetId(undefined)
+    if (!draggedId || !pointer.current) return
+    const destinationAt = (y: number) => {
+      const position = pointer.current
+      if (!position || !list.current) return undefined
+      const center = y - position.offsetY + position.height / 2 - list.current.getBoundingClientRect().top
+      return [...list.current.querySelectorAll<HTMLElement>('[data-host-queue-entry]')].filter(row =>
+        row.dataset.hostQueueEntry !== draggedId && center > row.offsetTop + row.offsetHeight / 2,
+      ).length
     }
     const move = (event: PointerEvent) => {
-      if (event.pointerId !== pointer.current?.id) return
-      pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-      setTargetId(targetAt(event.clientX, event.clientY))
+      const position = pointer.current
+      if (event.pointerId !== position?.id) return
+      position.y = event.clientY
+      setPreview({ left: event.clientX - position.offsetX, top: event.clientY - position.offsetY, width: position.width })
+      setTargetIndex(destinationAt(event.clientY))
     }
     const drop = (event: PointerEvent) => {
       if (event.pointerId !== pointer.current?.id) return
-      const targetEntryId = targetAt(event.clientX, event.clientY)
-      clearDrag()
-      if (targetEntryId && targetEntryId !== entryId) void sendAction({ type: 'queue.reorder', entryId, targetEntryId })
+      void finishDrag(draggedId, destinationAt(event.clientY))
     }
     const cancel = (event: PointerEvent) => {
       if (event.pointerId === pointer.current?.id) clearDrag()
@@ -151,7 +188,7 @@ function HostQueue({ state, sendAction }: { state: KaraokeState; sendAction: (ac
         const distance = position.y < edge ? position.y - edge : Math.max(0, position.y - (window.innerHeight - edge))
         if (distance) {
           window.scrollBy(0, Math.sign(distance) * Math.min(20, Math.ceil(Math.abs(distance) / 4)))
-          setTargetId(targetAt(position.x, position.y))
+          setTargetIndex(destinationAt(position.y))
         }
       }
       frame = window.requestAnimationFrame(scroll)
@@ -160,54 +197,106 @@ function HostQueue({ state, sendAction }: { state: KaraokeState; sendAction: (ac
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', drop)
     window.addEventListener('pointercancel', cancel)
-    window.addEventListener('blur', clearDrag)
+    const interrupt = () => { if (pointer.current) clearDrag() }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') interrupt() }
+    window.addEventListener('blur', interrupt)
+    window.addEventListener('keydown', escape)
     return () => {
       window.cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', drop)
       window.removeEventListener('pointercancel', cancel)
-      window.removeEventListener('blur', clearDrag)
+      window.removeEventListener('blur', interrupt)
+      window.removeEventListener('keydown', escape)
     }
-  }, [draggedId, sendAction])
+  }, [draggedId, clearDrag, finishDrag])
 
   return (
     <section aria-labelledby="host-queue-title" className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-5">
       <h2 id="host-queue-title" className="text-xs uppercase tracking-widest text-white/50">Queue</h2>
       {queue.length === 0 ? <p className="mt-3 text-white/60">Queue is empty.</p> : (
-        <ol className="mt-3 space-y-2">
-          {queue.map((entry, index) => {
+        <ol ref={list} className="relative mt-3 flex flex-col gap-2">
+          {orderedQueue.map((entry, index) => {
             const song = getQueueSong(state, entry)
             const label = song ? `${song.artist} — ${song.title}` : 'Unknown song'
-            const targeted = from >= 0 && from !== index && targetId === entry.id
-            return (
-              <li key={entry.id} data-host-queue-entry={entry.id} className={`relative flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/30 p-3 ${draggedId === entry.id ? 'opacity-60' : ''}`}>
-                {targeted && <span aria-hidden="true" className={`pointer-events-none absolute inset-x-1 h-1 rounded bg-[var(--accent-a)] ${index < from ? '-top-1' : '-bottom-1'}`} />}
+            const held = draggedId === entry.id && !saving
+            const rowClass = 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-white/10 p-3'
+            const contents = (
+              <>
                 <button
                   type="button"
+                  data-queue-grip
                   aria-label={`Drag to reorder ${label}`}
-                  title="Drag to reorder; use the arrow buttons with a keyboard"
+                  aria-pressed={held}
+                  title="Drag to reorder, or press Space then use the arrow keys"
                   disabled={queue.length < 2}
                   className={`${queueButton} touch-none select-none cursor-grab active:cursor-grabbing`}
-                  onPointerDown={event => {
-                    if (!event.isPrimary || event.button !== 0 || pointer.current) return
-                    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-                    setDraggedId(entry.id)
+                  onKeyDown={event => {
+                    if (saving || pointer.current || (draggedId && !held)) return
+                    if (event.key === ' ' || event.key === 'Enter') {
+                      event.preventDefault()
+                      if (event.repeat) return
+                      if (held) void finishDrag(entry.id, targetIndex)
+                      else setDraggedId(entry.id)
+                    } else if (held && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+                      event.preventDefault()
+                      const next = index + (event.key === 'ArrowUp' ? -1 : 1)
+                      if (next >= 0 && next < queue.length) {
+                        const grip = event.currentTarget
+                        setTargetIndex(next)
+                        requestAnimationFrame(() => grip.focus({ preventScroll: true }))
+                      }
+                    } else if (held && (event.key === 'Escape' || event.key === 'Tab')) {
+                      clearDrag()
+                    }
                   }}
                 >
                   ⠿
                 </button>
-                <div className="min-w-0 flex-1 basis-32">
-                  <div className="truncate font-semibold">{entry.singerName}</div>
-                  <div className="truncate text-xs text-white/60">{label}</div>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <div className="min-w-0 flex-1 basis-32 touch-none select-none cursor-grab">
+                    <div className="truncate font-semibold">{entry.singerName}</div>
+                    <div className="truncate text-xs text-white/60">{label}</div>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button type="button" className={`${queueButton} aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black`} aria-pressed={Boolean(entry.readyToken)} disabled={!(entry.canNotify ?? entry.singerDeviceId)} onClick={() => void sendAction({ type: 'queue.ready', entryId: entry.id, ready: !entry.readyToken })}>Get Ready</button>
+                    <button type="button" className={`${queueButton} !text-red-400 hover:!text-red-300`} aria-label={`Remove ${label}`} onClick={() => {
+                      if (window.confirm(`Remove ${label} for ${entry.singerName} from the queue?`)) void sendAction({ type: 'queue.remove', entryId: entry.id })
+                    }}>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button type="button" className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40" aria-label={`Play ${label}`} disabled={!song} onClick={() => void sendAction({ type: 'playback.startEntry', entryId: entry.id })}>▶ Play</button>
-                  <button type="button" className={`${queueButton} aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black`} aria-pressed={Boolean(entry.readyToken)} disabled={!(entry.canNotify ?? entry.singerDeviceId)} onClick={() => void sendAction({ type: 'queue.ready', entryId: entry.id, ready: !entry.readyToken })}>Get Ready</button>
-                  <button type="button" className={queueButton} aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => void sendAction({ type: 'queue.move', entryId: entry.id, direction: 'up' })}>↑</button>
-                  <button type="button" className={queueButton} aria-label={`Move ${label} down`} disabled={index === queue.length - 1} onClick={() => void sendAction({ type: 'queue.move', entryId: entry.id, direction: 'down' })}>↓</button>
-                  <button type="button" className={queueButton} aria-label={`Remove ${label}`} onClick={() => void sendAction({ type: 'queue.remove', entryId: entry.id })}>✕</button>
-                </div>
-              </li>
+                <button type="button" className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40" aria-label={`Play ${label}`} disabled={!song} onClick={() => void sendAction({ type: 'playback.startEntry', entryId: entry.id })}>Play</button>
+              </>
+            )
+            return (
+              <motion.li
+                key={entry.id}
+                layout={reduceMotion ? false : 'position'}
+                transition={{ layout: { duration: .18, ease: 'easeOut' } }}
+                data-host-queue-entry={entry.id}
+                data-queue-index={queue.indexOf(entry)}
+                className={`${rowClass} ${held && preview ? 'border-dashed border-[var(--accent-a)] bg-white/5' : 'bg-black/30'} ${held && !preview ? 'ring-1 ring-[var(--accent-a)]' : ''}`}
+                onPointerDown={event => {
+                  if (saving || draggedId || pointer.current || queue.length < 2 || !event.isPrimary || event.button !== 0) return
+                  const button = (event.target as Element).closest('button')
+                  if (button && !button.hasAttribute('data-queue-grip')) return
+                  const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
+                  event.preventDefault()
+                  pointer.current = { id: event.pointerId, y: event.clientY, offsetX: event.clientX - left, offsetY: event.clientY - top, width, height }
+                  setPreview({ left, top, width })
+                  setDraggedId(entry.id)
+                }}
+              >
+                <div className={held && preview ? 'invisible contents' : 'contents'}>{contents}</div>
+                {held && preview && createPortal(
+                  <div aria-hidden="true" inert className={`${rowClass} pointer-events-none fixed z-50 bg-slate-950 opacity-85 shadow-2xl ring-1 ring-[var(--accent-a)]`} style={preview}>{contents}</div>,
+                  document.body,
+                )}
+              </motion.li>
             )
           })}
         </ol>
