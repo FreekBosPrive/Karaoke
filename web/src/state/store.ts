@@ -63,7 +63,8 @@ function receive(snapshot: PartySnapshot) {
   emit()
 }
 
-export function refreshCatalog(): Promise<void> {
+export function loadCatalog(): Promise<void> {
+  if (catalog.length) return Promise.resolve()
   if (catalogRequest) return catalogRequest
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 10_000)

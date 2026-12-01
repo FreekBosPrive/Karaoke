@@ -31,6 +31,7 @@ function isValidAction(action) {
     case 'queue.ready':
       return validId(action.entryId) && typeof action.ready === 'boolean'
     case 'queue.remove':
+    case 'queue.removeOwn':
     case 'queue.skip':
       return validId(action.entryId)
     case 'theme.set':
@@ -74,7 +75,7 @@ module.exports = async function (context, req) {
       return
     }
 
-    const action = req.body
+    let action = req.body
     if (action?.type === 'video.claim' || action?.type === 'video.release') {
       if (!validId(action.viewerId)) { reply(400, { error: 'invalid_viewer' }); return }
       const accepted = await changeViewer(await getPresenceTable(), action.viewerId, action.type === 'video.release')
@@ -83,7 +84,12 @@ module.exports = async function (context, req) {
     }
     if (!isValidAction(action)) { reply(400, { error: 'invalid_action' }); return }
 
-    const artistAction = ['queue.enqueue', 'queue.dismissReady', 'reaction.send'].includes(action.type)
+    if (action.type === 'queue.removeOwn') {
+      if (!validId(deviceId)) { reply(400, { error: 'invalid_device' }); return }
+      action = { type: action.type, entryId: action.entryId, deviceId }
+    }
+
+    const artistAction = ['queue.enqueue', 'queue.dismissReady', 'queue.removeOwn', 'reaction.send'].includes(action.type)
     if (!artistAction && action.type !== 'playback.ended' && !host) {
       reply(403, { error: 'host_only' })
       return
@@ -117,6 +123,7 @@ module.exports = async function (context, req) {
     if (!result) { reply(503, { error: 'party_busy' }); return }
     if (action.type === 'reaction.send' && !result.accepted[0]) { reply(409, { error: 'performance_inactive' }); return }
     if (action.type === 'queue.enqueue' && !result.accepted[0]) { reply(409, { error: 'song_not_queued' }); return }
+    if (action.type === 'queue.removeOwn' && !result.accepted[0]) { reply(409, { error: 'song_not_removed' }); return }
     reply(200, snapshot(result, deviceId, host))
   } catch (error) {
     context.log.error(error)

@@ -109,6 +109,7 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   const reaction = { type: 'reaction.send', emoji: 'fire', deviceId: 'phone-0', entryId }
   assert.equal((await act(reaction)).status, 409)
   assert.equal((await act({ type: 'playback.startNext' })).status, 200)
+  assert.equal((await act({ type: 'queue.removeOwn', entryId }, 'phone-0')).status, 409)
 
   const burst = Array.from({ length: 40 }, (_, index) => REACTIONS[index % REACTIONS.length])
   const expectedScore = burst.reduce((sum, item) => sum + item.weight, 0)
@@ -137,6 +138,17 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal(recovered.initial.state.leaderboard[0].score, expectedScore)
   assert.equal(recovered.initial.state.leaderboard[0].songTitle, 'Test Artist — Test Song')
   assert.equal(catalogLookups, 2)
+
+  const second = await (await act({ ...enqueue, deviceId: 'phone-2' }, 'phone-2')).json()
+  const waitingEntryId = second.state.queue.at(-1).id
+  const removal = { type: 'queue.removeOwn', entryId: waitingEntryId, deviceId: 'phone-2' }
+  assert.equal((await act(removal, 'phone-1')).status, 409)
+  assert.equal((await act(removal, undefined)).status, 409)
+  assert.equal((await act(removal, '')).status, 400)
+  const updatedQueue = receive(artists[1].client, message => message.state?.queue.every(entry => entry.id !== waitingEntryId))
+  assert.equal((await act(removal, 'phone-2')).status, 200)
+  assert.equal((await updatedQueue).state.queue.length, 1)
+  assert.equal((await act(removal, 'phone-2')).status, 409)
   await expiry
   assert.ok(performance.now() - presenceStarted >= 5900, 'artists stay listed until two heartbeats are missed')
 })

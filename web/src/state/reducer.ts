@@ -87,6 +87,12 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       return { ...state, queue: nextQueue, nowPlayingEntryId, isPlaying, score: nowPlayingEntryId ? state.score : 0 }
     }
 
+    case 'queue.removeOwn': {
+      const entry = state.queue.find(item => item.id === action.entryId)
+      if (!entry || !action.deviceId || entry.singerDeviceId !== action.deviceId || entry.status !== 'queued' || state.nowPlayingEntryId === entry.id) return state
+      return { ...state, queue: state.queue.filter(item => item !== entry) }
+    }
+
     case 'queue.skip': {
       const nextQueue = state.queue.map((q) => (q.id === action.entryId ? { ...q, status: 'skipped' as const, readyToken: undefined } : q))
       return { ...state, queue: nextQueue }

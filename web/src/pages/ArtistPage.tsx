@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
 import { sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
@@ -7,12 +8,27 @@ import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
 import { ReadyNotice } from '../ui/ReadyNotice'
 import { SongCatalog } from '../catalog/SongCatalog'
 
+const sections = [
+  { path: '/', label: 'React' },
+  { path: '/songs', label: 'Songs' },
+  { path: '/queue', label: 'Queue' },
+  { path: '/leaderboard', label: 'Scores' },
+]
+
+type ArtistContext = {
+  deviceId: string
+  enqueue: (songId: string) => Promise<void>
+  queueLocks: ReadonlySet<string>
+  queueError: boolean
+}
+
 export function ArtistPage() {
   useEffect(() => {
     document.title = 'Karaoke'
   }, [])
 
   const { identity, setDisplayName } = useDeviceIdentity()
+  const { pathname } = useLocation()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
 
@@ -29,14 +45,8 @@ export function ArtistPage() {
     return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [])
 
-  useEffect(() => {
-    setNeedsName(!identity.displayName)
-    setNameDraft(identity.displayName)
-  }, [identity.displayName])
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
-  const nowPlaying = useMemo(() => getNowPlaying(state), [state])
-
-  const playingEntryId = state.isPlaying ? state.nowPlayingEntryId : null
   const readyEntry = state.queue.find((entry) => entry.status === 'queued' && entry.singerDeviceId === identity.deviceId && entry.readyToken && entry.readyToken !== dismissedNotice)
   const readyToken = readyEntry?.readyToken
 
@@ -83,9 +93,11 @@ export function ArtistPage() {
 
   return (
     <Shell title="Karaoke • Artists" showNav={false}>
-      <nav aria-label="Party sections" className="sticky top-[53px] z-[9] -mx-4 -mt-6 mb-3 grid grid-cols-4 gap-1.5 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur md:hidden">
-        {([['songs', 'Songs'], ['reactions', 'React'], ['queue', 'Queue'], ['leaderboard', 'Scores']] as const).map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="flex min-h-11 items-center justify-center rounded-xl border border-white/15">{label}</a>
+      <nav aria-label="Party sections" className="sticky top-[53px] z-[9] -mx-4 -mt-6 mb-4 grid grid-cols-4 gap-1.5 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur sm:gap-2">
+        {sections.map(({ path, label }) => (
+          <NavLink key={path} to={path} end className={({ isActive }) => `flex min-h-11 items-center justify-center rounded-xl border ${isActive ? 'border-transparent bg-[var(--accent-a)] font-semibold text-black' : 'border-white/15'}`}>
+            {label}
+          </NavLink>
         ))}
       </nav>
       {readyEntry && readyToken && (
@@ -118,7 +130,7 @@ export function ArtistPage() {
             </button>
           </div>
         </div>
-      ) : (
+      ) : pathname === '/' && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="min-w-0 break-words">
             <div className="text-xs uppercase tracking-widest text-white/50">You</div>
@@ -126,109 +138,137 @@ export function ArtistPage() {
           </div>
           <button
             className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80 hover:bg-black/40"
-            onClick={() => setNeedsName(true)}
+            onClick={() => { setNameDraft(identity.displayName); setNeedsName(true) }}
           >
             Change name
           </button>
         </div>
       )}
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <div id="reactions" className="min-w-0 scroll-mt-32 break-words rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-5 md:scroll-mt-20">
-          <div className="text-xs uppercase tracking-widest text-white/50">Now Playing</div>
-          {nowPlaying.song ? (
-            <div className="mt-2">
-              <div className="text-lg font-semibold">
-                {nowPlaying.song.artist} — {nowPlaying.song.title}
-              </div>
-              <div className="mt-1 text-sm text-white/60">Singer: {nowPlaying.entry?.singerName}</div>
-            </div>
-          ) : (
-            <div className="mt-2 text-white/60">Nothing playing right now.</div>
-          )}
-
-          <div className="mt-4">
-            <div className="text-xs uppercase tracking-widest text-white/50">React (scoring)</div>
-            <div className="mt-2 grid grid-cols-7 gap-1 sm:gap-2" role="group" aria-label="Reactions">
-              {REACTIONS.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  aria-label={r.label}
-                  className={`grid min-h-12 min-w-0 place-items-center rounded-xl border p-0 text-[clamp(1.5rem,7vw,1.875rem)] leading-none transition ${
-                    playingEntryId
-                      ? 'border-white/10 bg-black/30 hover:bg-black/40'
-                      : 'cursor-not-allowed border-white/5 bg-black/10 opacity-40'
-                  }`}
-                  disabled={!playingEntryId}
-                  onClick={() => {
-                    if (!playingEntryId) return
-                    void dispatch({ type: 'reaction.send', emoji: r.key, deviceId: identity.deviceId, entryId: playingEntryId })
-                  }}
-                >
-                  <span aria-hidden="true">{r.emoji}</span>
-                </button>
-              ))}
-            </div>
-            {!playingEntryId && <div className="mt-2 text-xs text-white/50">Reactions unlock only while playing.</div>}
-          </div>
-        </div>
-
-        <div id="leaderboard" className="min-w-0 scroll-mt-32 rounded-2xl border border-white/10 bg-white/5 p-5 md:scroll-mt-20">
-          <div className="text-xs uppercase tracking-widest text-white/50">Leaderboard</div>
-          <div className="mt-2 space-y-2">
-            {state.leaderboard.length ? (
-              state.leaderboard.slice(0, 5).map((e, idx) => (
-                <div key={e.id} className="flex items-center justify-between rounded-xl bg-black/30 px-3 py-2">
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold">#{idx + 1} — {e.singerName}</div>
-                    <div className="truncate text-xs text-white/60">{e.songTitle}</div>
-                  </div>
-                  <div className="ml-3 text-lg font-extrabold">{e.score}</div>
-                </div>
-              ))
-            ) : (
-              <div className="text-white/60">No scores yet.</div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section className="mt-6 grid items-start gap-4 md:grid-cols-2">
-        <div id="queue" className="min-w-0 scroll-mt-32 break-words rounded-2xl border border-white/10 bg-white/5 p-5 md:order-2 md:scroll-mt-20">
-          <div className="text-xs uppercase tracking-widest text-white/50">Queue</div>
-          <div className="mt-3 space-y-2">
-            {state.queue.filter((q) => q.status === 'queued' || q.status === 'playing').length ? (
-              state.queue
-                .filter((q) => q.status === 'queued' || q.status === 'playing')
-                .map((q) => {
-                  const song = getQueueSong(state, q)
-                  const isPlaying = q.status === 'playing'
-                  return (
-                    <div
-                      key={q.id}
-                      className={`rounded-xl border px-3 py-2 ${
-                        isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'
-                      }`}
-                    >
-                      <div className="text-sm font-semibold">{q.singerName} {isPlaying ? '— NOW' : ''}</div>
-                      <div className="text-xs text-white/60">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
-                    </div>
-                  )
-                })
-            ) : (
-              <div className="text-white/60">Queue is empty.</div>
-            )}
-          </div>
-        </div>
-        <SongCatalog
-          songs={state.catalog}
-          themeId={state.themeId}
-          onQueue={enqueue}
-          queued={queueLocks}
-          queueError={queueError ? 'Couldn’t queue the song. Please try again.' : undefined}
-        />
-      </section>
+      <Outlet context={{ deviceId: identity.deviceId, enqueue, queueLocks, queueError } satisfies ArtistContext} />
     </Shell>
+  )
+}
+
+export function ArtistNowPlaying() {
+  const { deviceId } = useOutletContext<ArtistContext>()
+  const state = useKaraokeState()
+  const { dispatch } = useKaraokeActions()
+  const nowPlaying = getNowPlaying(state)
+  const playingEntryId = state.isPlaying ? state.nowPlayingEntryId : null
+  return (
+    <section id="reactions" className="min-w-0 break-words rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-5">
+      <div className="text-xs uppercase tracking-widest text-white/50">Now Playing</div>
+      {nowPlaying.song ? (
+        <div className="mt-2">
+          <div className="text-lg font-semibold">
+            {nowPlaying.song.artist} — {nowPlaying.song.title}
+          </div>
+          <div className="mt-1 text-sm text-white/60">Singer: {nowPlaying.entry?.singerName}</div>
+        </div>
+      ) : (
+        <div className="mt-2 text-white/60">Nothing playing right now.</div>
+      )}
+      <div className="mt-4">
+        <div className="text-xs uppercase tracking-widest text-white/50">React (scoring)</div>
+        <div className="mt-2 grid grid-cols-7 gap-1 sm:gap-2" role="group" aria-label="Reactions">
+          {REACTIONS.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              aria-label={r.label}
+              className={`grid min-h-12 min-w-0 place-items-center rounded-xl border p-0 text-[clamp(1.5rem,7vw,1.875rem)] leading-none transition ${
+                playingEntryId
+                  ? 'border-white/10 bg-black/30 hover:bg-black/40'
+                  : 'cursor-not-allowed border-white/5 bg-black/10 opacity-40'
+              }`}
+              disabled={!playingEntryId}
+              onClick={() => {
+                if (!playingEntryId) return
+                void dispatch({ type: 'reaction.send', emoji: r.key, deviceId, entryId: playingEntryId })
+              }}
+            >
+              <span aria-hidden="true">{r.emoji}</span>
+            </button>
+          ))}
+        </div>
+        {!playingEntryId && <div className="mt-2 text-xs text-white/50">Reactions unlock only while playing.</div>}
+      </div>
+    </section>
+  )
+}
+
+export function ArtistSongs() {
+  const { enqueue, queueLocks, queueError } = useOutletContext<ArtistContext>()
+  const { catalog, themeId } = useKaraokeState()
+  return <SongCatalog songs={catalog} themeId={themeId} onQueue={enqueue} queued={queueLocks} queueError={queueError ? 'Couldn’t queue the song. Please try again.' : undefined} />
+}
+
+export function ArtistQueue() {
+  const { deviceId } = useOutletContext<ArtistContext>()
+  const state = useKaraokeState()
+  const { dispatch } = useKaraokeActions()
+  const [removing, setRemoving] = useState<string>()
+  const [error, setError] = useState(false)
+  const queue = state.queue.filter(entry => entry.status === 'queued' || entry.status === 'playing')
+
+  async function remove(entryId: string) {
+    if (removing) return
+    setRemoving(entryId)
+    setError(false)
+    const removed = await dispatch({ type: 'queue.removeOwn', entryId, deviceId })
+    setError(!removed)
+    setRemoving(undefined)
+  }
+
+  return (
+    <section className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-5">
+      <h2 className="text-xs uppercase tracking-widest text-white/65">Queue</h2>
+      {error && <p role="alert" className="mt-2 text-sm text-rose-300">Couldn’t remove the song. It may have already started or been removed.</p>}
+      {queue.length ? (
+        <ol className="mt-3 space-y-2">
+          {queue.map(entry => {
+            const song = getQueueSong(state, entry)
+            const isPlaying = entry.status === 'playing'
+            const canRemove = entry.status === 'queued' && entry.singerDeviceId === deviceId
+            return (
+              <li key={entry.id} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'}`}>
+                <div className="min-w-0 break-words">
+                  <div className="text-sm font-semibold">{entry.singerName}{isPlaying ? ' — NOW' : ''}</div>
+                  <div className="text-xs text-white/70">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
+                </div>
+                {canRemove && (
+                  <button type="button" className="min-h-11 shrink-0 rounded-lg border border-rose-300/40 px-2.5 text-sm font-semibold text-rose-200 disabled:opacity-50" aria-label={`Remove ${song?.title ?? 'song'} from the queue`} disabled={Boolean(removing)} onClick={() => void remove(entry.id)}>
+                    {removing === entry.id ? 'Removing…' : 'Remove'}
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      ) : <p className="mt-3 text-white/65">Queue is empty.</p>}
+    </section>
+  )
+}
+
+export function ArtistLeaderboard() {
+  const { leaderboard } = useKaraokeState()
+  return (
+    <section className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-5">
+      <h2 className="text-xs uppercase tracking-widest text-white/65">Leaderboard</h2>
+      {leaderboard.length ? (
+        <ol className="mt-3 space-y-2">
+          {leaderboard.map((entry, index) => (
+            <li key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/30 px-3 py-2">
+              <div className="min-w-0 break-words">
+                <div className="font-semibold">#{index + 1} — {entry.singerName}</div>
+                <div className="text-xs text-white/70">{entry.songTitle}</div>
+              </div>
+              <div className="shrink-0 text-lg font-extrabold">{entry.score}</div>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="mt-3 text-white/65">No scores yet.</p>}
+    </section>
   )
 }

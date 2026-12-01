@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
-import { ArtistPage } from './pages/ArtistPage'
+import { ArtistLeaderboard, ArtistNowPlaying, ArtistPage, ArtistQueue, ArtistSongs } from './pages/ArtistPage'
 import { HostPage } from './pages/HostPage'
 import { StageDisplay } from './pages/StageDisplay'
 import { ThemeApplier } from './theme/ThemeApplier'
@@ -14,7 +14,14 @@ function NotFound() {
 }
 
 const router = createBrowserRouter([
-  { path: '/', element: <ArtistPage /> },
+  {
+    path: '/', element: <ArtistPage />, children: [
+      { index: true, element: <ArtistNowPlaying /> },
+      { path: 'songs', element: <ArtistSongs /> },
+      { path: 'queue', element: <ArtistQueue /> },
+      { path: 'leaderboard', element: <ArtistLeaderboard /> },
+    ],
+  },
   // Legacy compatibility
   { path: '/artist', element: <Navigate to="/" replace /> },
   { path: '/artists', element: <Navigate to="/" replace /> },

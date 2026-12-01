@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { refreshCatalog } from '../state/store'
+import { loadCatalog } from '../state/store'
 import type { Song } from '../state/types'
 import { COLLECTIONS, collectionSongs, featuredCollection, pickSongs } from './collections'
 import type { CollectionId } from './collections'
@@ -30,7 +30,7 @@ export const SongCatalog = memo(function SongCatalog({ songs, themeId, onQueue, 
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(songs.length ? 'ready' : 'loading')
   useEffect(() => {
     let active = true
-    void refreshCatalog().then(() => { if (active) setStatus('ready') }, () => { if (active) setStatus('error') })
+    void loadCatalog().then(() => { if (active) setStatus('ready') }, () => { if (active) setStatus('error') })
     return () => { active = false }
   }, [request])
 

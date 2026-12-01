@@ -11,7 +11,7 @@ Actor: singer/audience on phone.
 3. If missing:
    - Prompt for a display name.
    - Persist identity locally (cookie/localStorage).
-4. Artist lands on song browser + queue view.
+4. Artist lands on Now Playing and can open Songs, Queue, or Scores from the artist navigation.
 
 Acceptance criteria:
 
@@ -22,7 +22,7 @@ Acceptance criteria:
 
 Actor: singer.
 
-1. Use search to filter the catalog.
+1. Open **Songs** and search or browse a collection.
 2. Select a song.
 3. Tap “Add to queue”.
 
@@ -30,6 +30,14 @@ Acceptance criteria:
 
 - Queue updates for everyone in near realtime.
 - Rapid repeat taps create one entry. The same artist can queue the same song again after a 10-second cooldown; other songs can still be queued during that time.
+
+### UC2a — Artist removes their own waiting song
+
+1. Open **Queue** from the same browser used to add the song.
+2. Tap **Remove** next to the waiting entry.
+3. The entry disappears from everyone’s queue. If it has already started, removal is rejected and playback continues.
+
+Other artists’ entries and the song already playing have no artist-side **Remove** button.
 
 ## UC3 — Host queues a song for an artist
 

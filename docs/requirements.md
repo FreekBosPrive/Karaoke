@@ -31,9 +31,9 @@ Audience: everyone.
 - Add a selected song to the queue under the singer’s chosen name.
 - After a song is queued, disable that song’s Queue button for 10 seconds on the artist’s device. Other songs remain available.
 - Show a flashing, animated **Get Ready — You’re next!** notice centered in the viewport regardless of scroll position, only on the browser associated with the notified queue entry. The artist can dismiss it.
-- Display the full queue so users can see what is coming up.
-- Display the leaderboard.
-- Display “Now Playing” (current singer + song title).
+- Provide separate artist pages for Songs, Queue, Scores, and Now Playing. Keep artist navigation and Get Ready notices available across all four.
+- Display the active queue and allow an artist to remove entries queued from their own browser only while those entries are waiting. Apply ownership and playback-state checks on the server; display names do not establish ownership.
+- Display the leaderboard on Scores and the current singer and song on Now Playing.
 
 ### 3.2 Identity requirements
 

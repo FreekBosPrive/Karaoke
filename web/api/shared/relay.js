@@ -2,7 +2,7 @@ const { createServer } = require('node:http')
 const { WebSocket, WebSocketServer } = require('ws')
 const { getPresenceTable } = require('./presenceTable')
 const { changePartyBatch, readParty } = require('./partyTable')
-const { matches, snapshot, verifyTicket } = require('./realtime')
+const { matches, snapshot, validId, verifyTicket } = require('./realtime')
 
 const maxBacklog = 512
 const presenceTtl = 6_000
@@ -130,10 +130,15 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
       }
       const { action, deviceId, host } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       if (!action || typeof action.type !== 'string') { json(response, 400, { error: 'invalid_action' }); return }
-      const outcome = await enqueue(action)
+      if (action.type === 'queue.removeOwn' && (!validId(deviceId) || !validId(action.entryId))) {
+        json(response, 400, { error: 'invalid_action' })
+        return
+      }
+      const outcome = await enqueue(action.type === 'queue.removeOwn' ? { type: action.type, entryId: action.entryId, deviceId } : action)
       if (!outcome) { json(response, 503, { error: 'party_busy' }); return }
       if (action.type === 'reaction.send' && !outcome.accepted) { json(response, 409, { error: 'performance_inactive' }); return }
       if (action.type === 'queue.enqueue' && !outcome.accepted) { json(response, 409, { error: 'song_not_queued' }); return }
+      if (action.type === 'queue.removeOwn' && !outcome.accepted) { json(response, 409, { error: 'song_not_removed' }); return }
       json(response, 200, snapshot(outcome.result, deviceId, host === true))
     } catch {
       json(response, 400, { error: 'invalid_action' })

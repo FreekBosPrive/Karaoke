@@ -67,6 +67,7 @@ export type KaraokeAction =
   | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string }
   | { type: 'queue.move'; entryId: string; direction: 'up' | 'down' }
   | { type: 'queue.remove'; entryId: string }
+  | { type: 'queue.removeOwn'; entryId: string; deviceId: string }
   | { type: 'queue.skip'; entryId: string }
   | { type: 'queue.ready'; entryId: string; ready: boolean }
   | { type: 'queue.dismissReady'; entryId: string; deviceId: string; readyToken: string }
