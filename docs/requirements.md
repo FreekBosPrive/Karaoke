@@ -70,7 +70,7 @@ Audience: the host only.
 - The text-only **Play** button at the far right of a waiting song starts that specific song immediately, even if another song is playing. Replacing a song finalizes the previous performance as stopped and opens scoring from zero for the new song.
 - Stop song (closes scoring).
 - **Start next** starts the first waiting song when idle.
-- **Audio** opens a separate host-only mixer at `/host/audio`. The host sets the YouTube, Boom, and Applause channels independently from 0% (mute) to 100%. Adjusting a slider updates Karaoke Stage automatically without interrupting playback. Levels are saved across restarts and party resets.
+- **Audio** opens a separate host-only mixer at `/host/audio`. The host sets the YouTube, Boom, Applause, and Idle Music channels independently from 0% (mute) to 100%. Adjusting a slider updates Karaoke Stage automatically without interrupting playback. Levels are saved across restarts and party resets.
 - On natural completion or a host stop, move the performance out of the active queue and into the host-only **History** list, newest first. Show the song, singer, final score, and whether it finished or was stopped. Preserve history through restart; resetting the party clears it.
 
 Rules:
@@ -91,6 +91,7 @@ Audience: screen-only (viewer display).
 - Fullscreen direct YouTube playback (KaraFun karaoke videos), without an iframe.
 - The Windows stage opens fullscreen on the last chosen display. The right-click display menu updates the saved choice without restarting playback. If the saved display is disconnected, the stage uses a connected display without overwriting the preference.
 - The stage app outputs audio and reuses a signed-in YouTube profile across launches.
+- Between performances, the stage shuffles original recordings from Azure Table Storage, plays roughly ten-second excerpts starting partway through each track, and overlaps them with a two-second crossfade. The projector shows the track name but not its video; the two YouTube players stay in a movable Windows window on the host display. Starting karaoke cuts idle music immediately. No karaoke track is used as a fallback for a missing original.
 - The host page controls playback; the stage app does not offer playback controls.
 - A themed, beveled QR card stays in the bottom-right corner during idle and playback. It opens the public artist page at `https://karaoke.freekbos.de`. The frame follows the selected theme; the code stays black on white for scanning.
 - On natural completion, the stage reports the active queue entry to the backend for score finalization. On either natural completion or a host stop, it restores the welcome display.

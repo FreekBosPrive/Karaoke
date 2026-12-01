@@ -9,6 +9,7 @@ const channels = [
   { key: 'youtube', label: 'YouTube' },
   { key: 'boom', label: 'Boom' },
   { key: 'applause', label: 'Applause' },
+  { key: 'idle', label: 'Idle music' },
 ] as const
 
 export function HostAudioPage() {

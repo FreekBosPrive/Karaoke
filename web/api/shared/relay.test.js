@@ -164,15 +164,18 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   const boardHidden = receive(video.client, message => message.state?.leaderboardVisible === false)
   assert.equal((await act({ ...showBoard, visible: false })).status, 200)
   assert.equal((await boardHidden).state.lastPerformance, undefined)
-  assert.deepEqual(video.initial.state.audioLevels, { youtube: 80, boom: 50, applause: 50 })
-  const setAudio = { type: 'audio.setLevels', levels: { youtube: 0, boom: 65, applause: 85 } }
+  assert.deepEqual(video.initial.state.audioLevels, { youtube: 80, boom: 50, applause: 50, idle: 35 })
+  const setAudio = { type: 'audio.setLevels', levels: { youtube: 0, boom: 65, applause: 85, idle: 0 } }
   assert.equal((await act(setAudio, 'phone-0')).status, 403)
   assert.equal((await act({ ...setAudio, levels: { ...setAudio.levels, boom: 101 } })).status, 400)
+  assert.equal((await act({ ...setAudio, levels: { ...setAudio.levels, idle: -1 } })).status, 400)
   const changedAudio = receive(video.client, message => message.state?.audioLevels.youtube === 0)
   assert.equal((await act(setAudio)).status, 200)
   const stageAudio = (await changedAudio).state
   assert.deepEqual(stageAudio.audioLevels, setAudio.levels)
   assert.deepEqual(reduce(stageAudio, { type: 'party.reset' }).audioLevels, setAudio.levels)
+  assert.deepEqual(reduce(stageAudio, { type: 'audio.setLevels', levels: { youtube: 80, boom: 50, applause: 50 } }).audioLevels,
+    { youtube: 80, boom: 50, applause: 50, idle: 0 })
   const enqueue = { type: 'queue.enqueue', songId: song.id, singerName: 'Singer 0', deviceId: 'phone-0' }
   assert.equal((await act({ ...enqueue, songId: 'missing0001' })).status, 409)
   const queued = await (await act(enqueue)).json()

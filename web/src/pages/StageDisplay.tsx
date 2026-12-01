@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { getStageBridge, setStageSound, type StagePlaybackEvent } from '../app/stageBridge'
+import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
 import { getNowPlaying } from '../state/reducer'
 import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
@@ -282,17 +282,38 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [resultId])
   const resultVisible = Boolean(resultId && resultId !== expiredResultId)
   const bridge = getStageBridge()!
-  const { youtube, boom, applause } = state.audioLevels
+  const { youtube, boom, applause, idle } = state.audioLevels
+  const [idleLabel, setIdleLabel] = useState<string | null>(null)
   useEffect(() => {
-    bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause } })
-  }, [bridge, youtube, boom, applause])
+    bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle } })
+  }, [bridge, youtube, boom, applause, idle])
+  const idleEnabled = !state.isPlaying && idle > 0
+  useEffect(() => {
+    if (!idleEnabled) return
+    const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
+      if (data?.type === 'idleTrack') setIdleLabel(data.label)
+    }
+    const enable = () => bridge.postMessage({ type: 'idle', enabled: true })
+    const disable = () => bridge.postMessage({ type: 'idle', enabled: false })
+    bridge.addEventListener('message', onMessage)
+    window.addEventListener('pagehide', disable)
+    window.addEventListener('pageshow', enable)
+    enable()
+    return () => {
+      disable()
+      bridge.removeEventListener('message', onMessage)
+      window.removeEventListener('pagehide', disable)
+      window.removeEventListener('pageshow', enable)
+      setIdleLabel(null)
+    }
+  }, [bridge, idleEnabled])
   const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' }>>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
 
   useEffect(() => {
     if (!entryId || !youtubeId) return
-    const onMessage = ({ data }: MessageEvent<StagePlaybackEvent>) => {
-      if (data?.entryId !== entryId) return
+    const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
+      if (!data || data.type === 'idleTrack' || data.entryId !== entryId) return
       if (data.type === 'progress') sendPlaybackProgress(data, viewerId)
       else setEvent(data)
     }
@@ -435,7 +456,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
             <SingerScoreBar
               scoreStyle={theme.singerScoreStyle ?? 'neon'}
-              name={currentSingerName}
+              name={idleEnabled && idleLabel ? idleLabel : currentSingerName}
               fillPct={state.isPlaying ? currentBar : idlePulsePct}
               leaderFillPct={showLeader ? leaderBar : null}
               playingEntryId={state.isPlaying ? playingEntryId ?? null : null}

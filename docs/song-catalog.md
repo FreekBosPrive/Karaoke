@@ -4,11 +4,11 @@ The artist page reads `GET /api/catalog`. Azure Table Storage is the source of t
 
 ## Azure storage
 
-The production table is `KaraokeCatalog` on `stkaraokeweufreek`, in `rg-karaoke-weu`. Each track uses partition key `karafun` and its YouTube video ID as row key. The only other fields used by the app are lowercase `title` and `artist`. Static Web Apps uses the existing storage configuration; the realtime relay identity has `Storage Table Data Reader` scoped to this table. Import operators need `Storage Table Data Contributor` on the catalog table or the configured storage connection string.
+The production table is `KaraokeCatalog` on `stkaraokeweufreek`, in `rg-karaoke-weu`. Each track uses partition key `karafun` and its KaraFun YouTube video ID as row key; `title` and `artist` describe the song. Optional `originalYoutubeId` and `originalYoutubeVerifiedAt` fields record the original YouTube match and verification date. Karaoke Stage reads validated, distinct original recordings from `GET /api/catalog?view=originals`. The JSON snapshot is an import source only. Artists and the queue still receive KaraFun IDs. Static Web Apps uses the existing storage configuration; the realtime relay identity has `Storage Table Data Reader` scoped to this table. Import operators need `Storage Table Data Contributor` on the catalog table or the configured storage connection string.
 
 ## Import KaraFun tracks
 
-Use the official YouTube Data API for the KaraFun channel. The importer walks the uploads playlist and imports public videos with the standard KaraFun song-title format. It upserts by video ID and does not delete existing rows. It is an operator command, not a scheduled job.
+Use the official YouTube Data API for the KaraFun channel. The importer walks the uploads playlist and imports public videos with the standard KaraFun song-title format. It merges by video ID, preserving existing original recording links, and does not delete rows. It is an operator command, not a scheduled job.
 
 Verify playback in [Karaoke Stage](../apps/video/README.md) before using tracks at a party. The stage opens the direct YouTube watch page, so the Data API’s embeddable flag is no longer a catalog requirement. YouTube can still restrict playback of individual tracks.
 

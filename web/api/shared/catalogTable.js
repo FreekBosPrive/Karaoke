@@ -36,23 +36,37 @@ async function findSong(songId, getTable = getCatalogTable) {
   }
 }
 
-async function readCatalog(getTable = getCatalogTable) {
+async function readCatalogData(getTable = getCatalogTable) {
   const songs = []
-  const queryOptions = { filter: "PartitionKey eq 'karafun'", select: ['RowKey', 'title', 'artist'] }
+  const originals = new Map()
+  const queryOptions = { filter: "PartitionKey eq 'karafun'", select: ['RowKey', 'title', 'artist', 'originalYoutubeId'] }
   for await (const entity of getTable().listEntities({ queryOptions })) {
     const song = toSong(entity)
-    if (song) songs.push(song)
+    if (!song) continue
+    songs.push(song)
+    const { originalYoutubeId } = entity
+    if (typeof originalYoutubeId === 'string' && originalYoutubeId !== song.youtubeId && videoIdPattern.test(originalYoutubeId) && !originals.has(originalYoutubeId)) {
+      originals.set(originalYoutubeId, { youtubeId: originalYoutubeId, title: song.title, artist: song.artist })
+    }
   }
-  return songs.sort((left, right) => left.artist.localeCompare(right.artist) || left.title.localeCompare(right.title))
+  songs.sort((left, right) => left.artist.localeCompare(right.artist) || left.title.localeCompare(right.title))
+  return { songs, originals: [...originals.values()] }
 }
 
-function getCatalog() {
-  if (cache && cache.expires > Date.now()) return Promise.resolve(cache.songs)
-  inFlight ??= readCatalog().then(songs => {
-    cache = { songs, expires: Date.now() + 60_000 }
-    return songs
+async function readCatalog(getTable) {
+  return (await readCatalogData(getTable)).songs
+}
+
+function getCatalogData() {
+  if (cache && cache.expires > Date.now()) return Promise.resolve(cache.data)
+  inFlight ??= readCatalogData().then(data => {
+    cache = { data, expires: Date.now() + 60_000 }
+    return data
   }).finally(() => { inFlight = undefined })
   return inFlight
 }
 
-module.exports = { findSong, getCatalog, readCatalog }
+async function getCatalog() { return (await getCatalogData()).songs }
+async function getOriginalRecordings() { return (await getCatalogData()).originals }
+
+module.exports = { findSong, getCatalog, getOriginalRecordings, readCatalog, readCatalogData }

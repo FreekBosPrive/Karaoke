@@ -82,7 +82,7 @@ function emit() {
 function receive(snapshot: PartySnapshot) {
   if (snapshot.revision <= revision) return
   revision = snapshot.revision
-  state = { ...defaults, ...snapshot.state, catalog }
+  state = { ...defaults, ...snapshot.state, audioLevels: { ...defaults.audioLevels, ...snapshot.state.audioLevels }, catalog }
   if (!state.isPlaying || progress?.entryId !== state.nowPlayingEntryId) setPlaybackProgress()
   if (state.reactionBurst && typeof snapshot.serverTime === 'number') {
     state.reactionBurst = { ...state.reactionBurst, updatedAt: state.reactionBurst.updatedAt - snapshot.serverTime + Date.now() }

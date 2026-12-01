@@ -123,4 +123,6 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 --max-time 15 \
             https://karaoke.freekbos.de/api/catalog | jq -e '.songs | type == "array"'
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 --max-time 15 \
+            'https://karaoke.freekbos.de/api/catalog?view=originals' | jq -e '.songs | length >= 2 and all(.[]; .youtubeId and .title and .artist and (has("id") | not))'
 

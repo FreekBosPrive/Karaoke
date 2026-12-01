@@ -6,12 +6,14 @@ export type StagePlaybackEvent = {
   message?: string
 } | ({ type: 'progress' } & PlaybackProgress)
 
+export type StageIdleEvent = { type: 'idleTrack'; label: string | null }
+
 type StageSound = 'boom' | 'applause'
 
 type StageBridge = {
-  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'stop' } | { type: 'sound'; cue: StageSound; playing: boolean } | { type: 'audio'; levels: AudioLevels }): void
-  addEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent>) => void): void
-  removeEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent>) => void): void
+  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'stop' } | { type: 'sound'; cue: StageSound; playing: boolean } | { type: 'audio'; levels: AudioLevels } | { type: 'idle'; enabled: boolean }): void
+  addEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => void): void
+  removeEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => void): void
 }
 
 declare global {

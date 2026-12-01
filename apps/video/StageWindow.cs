@@ -26,6 +26,10 @@ internal sealed class StageWindow : Window
     private readonly TextBlock status = new() { FontSize = 23, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30), VerticalAlignment = VerticalAlignment.Center };
     private readonly Uri stageUrl;
     private YouTubePlayer? player;
+    private CoreWebView2Environment? browserEnvironment;
+    private IdleMusicWindow? idleMusic;
+    private int idleVolume = 35;
+    private bool karaokeRequested;
     private MediaPlayer? boom;
     private MediaPlayer? applause;
     private bool reportTiming;
@@ -84,6 +88,7 @@ internal sealed class StageWindow : Window
                 }
 
                 player = new YouTubePlayer(video.CoreWebView2, ReportPlayback, ReportPlaybackProgress);
+                browserEnvironment = environment;
                 boom = OpenCue("Boom.mp3");
                 applause = OpenCue("Applause.mp3");
                 await graphics.EnsureCoreWebView2Async(environment);
@@ -98,6 +103,8 @@ internal sealed class StageWindow : Window
                     if (!args.Cancel)
                     {
                         player.Stop();
+                        karaokeRequested = false;
+                        idleMusic?.Stop();
                         boom?.Stop();
                         applause?.Stop();
                     }
@@ -125,6 +132,7 @@ internal sealed class StageWindow : Window
         {
             closed = true;
             player?.Stop();
+            idleMusic?.Shutdown();
             boom?.Close();
             applause?.Close();
             graphics.Dispose();
@@ -167,6 +175,15 @@ internal sealed class StageWindow : Window
         }
 
         menu.Items.Add(new Separator());
+        var players = new MenuItem { Header = "Idle music players", IsEnabled = browserEnvironment is not null };
+        players.Click += (_, _) =>
+        {
+            var window = GetIdleMusicWindow();
+            if (window is null) return;
+            window.WindowState = WindowState.Normal;
+            window.Activate();
+        };
+        menu.Items.Add(players);
         var exit = new MenuItem { Header = "Exit" };
         exit.Click += (_, _) => Close();
         menu.Items.Add(exit);
@@ -208,6 +225,22 @@ internal sealed class StageWindow : Window
 
     private bool IsStageUrl(string? source) => string.Equals(source, stageUrl.AbsoluteUri, StringComparison.Ordinal);
 
+    private IdleMusicWindow? GetIdleMusicWindow()
+    {
+        if (idleMusic is not null) return idleMusic;
+        if (browserEnvironment is null || closed) return null;
+        var window = new IdleMusicWindow(browserEnvironment, stageUrl, ReportIdleTrack) { Volume = idleVolume };
+        idleMusic = window;
+        window.Show();
+        var stageDisplay = Screen.FromHandle(new WindowInteropHelper(this).Handle);
+        var hostDisplay = Screen.AllScreens.FirstOrDefault(display => display.Primary && !SameDisplay(display.DeviceName, stageDisplay.DeviceName))
+            ?? Screen.AllScreens.FirstOrDefault(display => !SameDisplay(display.DeviceName, stageDisplay.DeviceName)) ?? stageDisplay;
+        var area = hostDisplay.WorkingArea;
+        const uint noResizeOrZOrderOrActivate = 0x0015;
+        SetWindowPos(new WindowInteropHelper(window).Handle, 0, area.Left + 24, area.Top + 24, 0, 0, noResizeOrZOrderOrActivate);
+        return window;
+    }
+
     private void OnStageMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
         if (!IsStageUrl(args.Source) || player is null) return;
@@ -221,6 +254,20 @@ internal sealed class StageWindow : Window
             player.Volume = youtubeLevel;
             if (boom is not null) boom.Volume = boomLevel / 100d;
             if (applause is not null) applause.Volume = applauseLevel / 100d;
+            if (TryReadLevel(levels, "idle", out var idleLevel))
+            {
+                idleVolume = idleLevel;
+                if (idleMusic is not null)
+                {
+                    idleMusic.Volume = idleLevel;
+                    if (idleLevel == 0) idleMusic.Stop();
+                }
+            }
+        }
+        if (type == "idle" && data.TryGetProperty("enabled", out var enabled))
+        {
+            if (enabled.ValueKind == JsonValueKind.False) idleMusic?.Stop();
+            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && idleVolume > 0) GetIdleMusicWindow()?.Start();
         }
         if (type == "sound" && TryRead(data, "cue", out var cue) && data.TryGetProperty("playing", out var playing))
         {
@@ -235,6 +282,7 @@ internal sealed class StageWindow : Window
         }
         if (type == "stop")
         {
+            karaokeRequested = false;
             player.Stop();
             boom?.Stop();
         }
@@ -242,6 +290,8 @@ internal sealed class StageWindow : Window
             TryRead(data, "youtubeId", out var youtubeId) && Regex.IsMatch(entryId, "\\A[a-zA-Z0-9_-]{1,128}\\z") &&
             Regex.IsMatch(youtubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
         {
+            karaokeRequested = true;
+            idleMusic?.Stop();
             applause?.Stop();
             reportTiming = data.TryGetProperty("reportTiming", out var timing) && timing.ValueKind == JsonValueKind.True;
             player.Play(entryId, youtubeId);
@@ -274,6 +324,12 @@ internal sealed class StageWindow : Window
     {
         if (!closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
             core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type, entryId, message }));
+    }
+
+    private void ReportIdleTrack(string? label)
+    {
+        if (!closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "idleTrack", label }));
     }
 
     private void ReportPlaybackProgress(string entryId, double position, double duration)

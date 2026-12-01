@@ -6,14 +6,16 @@ export type PlaybackProgress = {
   duration: number
 }
 
-export type AudioLevels = { youtube: number; boom: number; applause: number }
+export type AudioLevels = { youtube: number; boom: number; applause: number; idle: number }
+type AudioUpdate = Omit<AudioLevels, 'idle'> & Partial<Pick<AudioLevels, 'idle'>>
 
-export const DEFAULT_AUDIO_LEVELS: AudioLevels = { youtube: 80, boom: 50, applause: 50 }
+export const DEFAULT_AUDIO_LEVELS: AudioLevels = { youtube: 80, boom: 50, applause: 50, idle: 35 }
 
-export function validAudioLevels(value: unknown): value is AudioLevels {
+export function validAudioLevels(value: unknown): value is AudioUpdate {
   if (!value || typeof value !== 'object') return false
-  const { youtube, boom, applause } = value as Partial<AudioLevels>
-  return [youtube, boom, applause].every(level => typeof level === 'number' && Number.isInteger(level) && level >= 0 && level <= 100)
+  const { youtube, boom, applause, idle } = value as Partial<AudioLevels>
+  const levels = idle === undefined ? [youtube, boom, applause] : [youtube, boom, applause, idle]
+  return levels.every(level => typeof level === 'number' && Number.isInteger(level) && level >= 0 && level <= 100)
 }
 
 export type Song = {
@@ -109,7 +111,7 @@ export type KaraokeAction =
   | { type: 'reaction.send'; emoji: ReactionEmoji; deviceId: string; entryId: string }
   | { type: 'party.reset' }
   | { type: 'leaderboard.setVisible'; visible: boolean }
-  | { type: 'audio.setLevels'; levels: AudioLevels }
+  | { type: 'audio.setLevels'; levels: AudioUpdate }
   | { type: 'theme.set'; themeId: string }
 
 export const QUEUE_COOLDOWN_MS = 10_000

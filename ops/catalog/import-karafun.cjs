@@ -44,7 +44,7 @@ async function main() {
     : new TableClient(storage, 'KaraokeCatalog', new AzureCliCredential())
   const songs = Array.from(rows.values())
   for (let offset = 0; offset < songs.length; offset += 100) {
-    await table.submitTransaction(songs.slice(offset, offset + 100).map(song => ['upsert', song, 'Replace']))
+    await table.submitTransaction(songs.slice(offset, offset + 100).map(song => ['upsert', song, 'Merge']))
   }
   console.log(`Imported ${songs.length} KaraFun tracks into KaraokeCatalog.`)
 }

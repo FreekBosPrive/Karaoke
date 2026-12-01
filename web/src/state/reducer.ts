@@ -38,7 +38,7 @@ export function restoreParty(state: KaraokeState): KaraokeState {
   return normalizeScores({
     ...state,
     leaderboardVisible: state.leaderboardVisible === true,
-    audioLevels: validAudioLevels(state.audioLevels) ? state.audioLevels : DEFAULT_AUDIO_LEVELS,
+    audioLevels: validAudioLevels(state.audioLevels) ? { ...DEFAULT_AUDIO_LEVELS, ...state.audioLevels } : DEFAULT_AUDIO_LEVELS,
     queue: completed.length ? state.queue.filter(entry => entry.status !== 'done') : state.queue,
     history: [...(state.history ?? []), ...completed.reverse().map(historyDetails)],
   })
@@ -221,9 +221,9 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
     }
 
     case 'audio.setLevels': {
-      const { youtube, boom, applause } = action.levels
-      return state.audioLevels.youtube === youtube && state.audioLevels.boom === boom && state.audioLevels.applause === applause
-        ? state : { ...state, audioLevels: { youtube, boom, applause } }
+      const { youtube, boom, applause, idle = state.audioLevels.idle } = action.levels
+      return state.audioLevels.youtube === youtube && state.audioLevels.boom === boom && state.audioLevels.applause === applause && state.audioLevels.idle === idle
+        ? state : { ...state, audioLevels: { youtube, boom, applause, idle } }
     }
 
     default:
