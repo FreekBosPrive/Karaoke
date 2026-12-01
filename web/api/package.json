@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "commonjs",
   "dependencies": {
-    "@azure/data-tables": "^13.3.0"
+    "@azure/data-tables": "^13.3.0",
+    "@azure/identity": "^4.14.1",
+    "ws": "^8.23.1"
   },
   "engines": {
     "node": "22.x"

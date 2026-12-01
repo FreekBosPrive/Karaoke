@@ -1,9 +1,12 @@
 const { getPresenceTable } = require('../shared/presenceTable')
 const { readParty, changeParty, changeViewer, isViewer } = require('../shared/partyTable')
 const { REACTIONS, THEMES } = require('../generated/party.cjs')
+const { issueTicket, snapshot, validId } = require('../shared/realtime')
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
-const validId = (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value)
+const relayUrl = process.env.KARAOKE_REALTIME_URL
+const relaySecret = process.env.KARAOKE_REALTIME_SECRET
+const realtimeEnabled = Boolean(relayUrl && relaySecret)
 
 function isHost(req) {
   try {
@@ -11,21 +14,6 @@ function isHost(req) {
     return principal.identityProvider === 'aad' && principal.userDetails?.toLowerCase() === hostEmail
   } catch {
     return false
-  }
-}
-
-function snapshot({ state, revision }, deviceId) {
-  const { catalog: _catalog, ...party } = state
-  return {
-    revision,
-    state: {
-      ...party,
-      queue: state.queue.map(({ singerDeviceId, ...entry }) => ({
-        ...entry,
-        canNotify: Boolean(singerDeviceId),
-        singerDeviceId: singerDeviceId === deviceId ? singerDeviceId : undefined,
-      })),
-    },
   }
 }
 
@@ -69,10 +57,20 @@ module.exports = async function (context, req) {
 
   try {
     const deviceId = req.headers['x-karaoke-device']
+    const host = isHost(req)
     if (req.method === 'GET') {
+      if (req.query?.realtime === '1') {
+        if (!realtimeEnabled) { reply(200, { enabled: false }); return }
+        if (!validId(deviceId)) { reply(400, { error: 'invalid_device' }); return }
+        const role = req.query.role === 'host' && host ? 'host' : req.query.role === 'video' ? 'video' : 'artist'
+        const url = new URL('/live', relayUrl)
+        url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:'
+        reply(200, { enabled: true, url: url.href, ticket: issueTicket(relaySecret, deviceId, role) })
+        return
+      }
       const current = await readParty(await getPresenceTable())
       if (req.headers['x-karaoke-revision'] === String(current.revision)) { reply(204); return }
-      reply(200, snapshot(current, deviceId))
+      reply(200, snapshot(current, deviceId, host))
       return
     }
 
@@ -86,19 +84,35 @@ module.exports = async function (context, req) {
     if (!isValidAction(action)) { reply(400, { error: 'invalid_action' }); return }
 
     const artistAction = ['queue.enqueue', 'queue.dismissReady', 'reaction.send'].includes(action.type)
-    if (!artistAction && action.type !== 'playback.ended' && !isHost(req)) {
+    if (!artistAction && action.type !== 'playback.ended' && !host) {
       reply(403, { error: 'host_only' })
       return
     }
 
-    const table = await getPresenceTable()
-    if (action.type === 'playback.ended' && !(await isViewer(table, action.viewerId))) {
+    if (action.type === 'playback.ended' && !(await isViewer(await getPresenceTable(), action.viewerId))) {
       reply(409, { error: 'viewer_inactive' })
       return
     }
-    const result = await changeParty(table, action)
+    if (realtimeEnabled) {
+      try {
+        const response = await fetch(new URL('/actions', relayUrl), {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + relaySecret, 'content-type': 'application/json' },
+          body: JSON.stringify({ action, deviceId, host }),
+          signal: AbortSignal.timeout(8_000),
+          redirect: 'error',
+        })
+        reply(response.status, await response.json())
+      } catch (error) {
+        context.log.error(error)
+        reply(503, { error: 'realtime_unavailable' })
+      }
+      return
+    }
+    const result = await changeParty(await getPresenceTable(), action)
     if (!result) { reply(503, { error: 'party_busy' }); return }
-    reply(200, snapshot(result, deviceId))
+    if (action.type === 'reaction.send' && !result.accepted[0]) { reply(409, { error: 'performance_inactive' }); return }
+    reply(200, snapshot(result, deviceId, host))
   } catch (error) {
     context.log.error(error)
     reply(500, { error: 'party_unavailable' })

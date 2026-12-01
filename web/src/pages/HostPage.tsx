@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Shell } from '../ui/Shell'
-import { useKaraokeActions, useKaraokeState } from '../state/store'
+import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
 import { getNowPlaying, getHighScore } from '../state/reducer'
 import { THEMES } from '../theme/themes'
 import type { KaraokeAction } from '../state/types'
@@ -163,17 +163,21 @@ export function HostPage() {
 }
 
 function ActivePeopleCard() {
-  const [people, setPeople] = useState<{ deviceId: string; displayName: string; secondsAgo: number }[]>([])
-  const [status, setStatus] = useState<'loading' | 'ok' | 'error'>('loading')
+  const realtime = useRealtimePresence()
+  const [legacyPeople, setPeople] = useState<{ deviceId: string; displayName: string }[]>([])
+  const [legacyStatus, setStatus] = useState<'loading' | 'ok' | 'error'>('loading')
+  const people = realtime.status === 'legacy' ? legacyPeople : realtime.people
+  const status = realtime.status === 'legacy' ? legacyStatus : realtime.status === 'live' ? 'ok' : realtime.status === 'connecting' ? 'loading' : 'error'
 
   useEffect(() => {
+    if (realtime.status !== 'legacy') return
     let cancelled = false
 
     const tick = async () => {
       try {
         const res = await fetch('/api/presence/active?sinceSeconds=12', { credentials: 'include' })
         if (!res.ok) throw new Error(String(res.status))
-        const data = (await res.json()) as { people?: { deviceId: string; displayName: string; secondsAgo: number }[] }
+        const data = (await res.json()) as { people?: { deviceId: string; displayName: string }[] }
         if (cancelled) return
         setPeople((data.people ?? []).filter((p) => p.deviceId))
         setStatus('ok')
@@ -190,7 +194,7 @@ function ActivePeopleCard() {
       cancelled = true
       window.clearInterval(t)
     }
-  }, [])
+  }, [realtime.status])
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -206,7 +210,6 @@ function ActivePeopleCard() {
           people.map((p) => (
             <div key={p.deviceId} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 py-2">
               <div className="min-w-0 truncate font-semibold">{p.displayName || 'Unknown'}</div>
-              <div className="shrink-0 text-xs text-white/60">{p.secondsAgo}s</div>
             </div>
           ))
         ) : (

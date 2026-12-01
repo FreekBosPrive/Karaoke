@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { getDeviceId } from '../app/useDeviceIdentity'
 import type { KaraokeAction, KaraokeState } from './types'
+import { sendPresenceHeartbeat, type PresenceHeartbeatPayload } from '../app/presence'
 import { createDefaultState, loadState, reduce, saveState, STORAGE_KEY } from './reducer'
 
 const useServer = import.meta.env.PROD
@@ -10,12 +11,49 @@ let state = useServer ? defaults : loadState()
 let revision = -1
 let reading = false
 const listeners = new Set<() => void>()
+const presenceListeners = new Set<() => void>()
+type PartySnapshot = { revision: number; state: Omit<KaraokeState, 'catalog'> }
+type Person = { deviceId: string; displayName: string }
+type RealtimeStatus = 'connecting' | 'live' | 'offline' | 'legacy'
+type LiveMessage = ({ type: 'state' } & PartySnapshot) | { type: 'presence'; people: Person[] } | { type: 'pong' }
+let realtime = { status: (useServer ? 'connecting' : 'legacy') as RealtimeStatus, people: [] as Person[] }
+let socket: WebSocket | undefined
+let connecting = false
+let retryTimer: number | undefined
+let probeTimer: number | undefined
+let attempts = 0
+let heartbeat: PresenceHeartbeatPayload | undefined
+
+const getRealtime = () => realtime
+function subscribePresence(listener: () => void) {
+  presenceListeners.add(listener)
+  return () => presenceListeners.delete(listener)
+}
+
+function updateRealtime(status: RealtimeStatus, people: Person[] = []) {
+  if (realtime.status === status && !realtime.people.length && !people.length) return
+  realtime = { status, people }
+  for (const listener of presenceListeners) listener()
+}
+
+export function useRealtimePresence() {
+  return useSyncExternalStore(subscribePresence, getRealtime)
+}
+
+export function sendArtistHeartbeat(payload: PresenceHeartbeatPayload) {
+  heartbeat = payload
+  if (realtime.status === 'legacy') {
+    sendPresenceHeartbeat(payload)
+  } else if (realtime.status === 'live' && socket?.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ type: 'heartbeat', displayName: payload.displayName }))
+  }
+}
 
 function emit() {
   for (const listener of listeners) listener()
 }
 
-function receive(snapshot: { revision: number; state: Omit<KaraokeState, 'catalog'> }) {
+function receive(snapshot: PartySnapshot) {
   if (snapshot.revision <= revision) return
   revision = snapshot.revision
   state = { ...snapshot.state, catalog: defaults.catalog }
@@ -41,10 +79,100 @@ async function refresh() {
   }
 }
 
+function retryRealtime() {
+  updateRealtime('offline')
+  window.clearTimeout(retryTimer)
+  const delay = Math.min(8000, 400 * 2 ** Math.min(attempts++, 5)) + Math.random() * 250
+  retryTimer = window.setTimeout(connectRealtime, delay)
+}
+
+function currentRole() {
+  const path = location.pathname.replace(/\/$/, '')
+  return path === '/host' ? 'host' : path === '/video' ? 'video' : 'artist'
+}
+
+async function connectRealtime() {
+  if (connecting || socket || realtime.status === 'legacy') return
+  const role = currentRole()
+  if (role === 'artist' && document.hidden) return
+  window.clearTimeout(retryTimer)
+  connecting = true
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 5_000)
+  try {
+    const res = await fetch(`${endpoint}?realtime=1&role=${role}`, {
+      headers: { 'x-karaoke-device': getDeviceId() },
+      signal: controller.signal,
+      redirect: 'error',
+    })
+    if (!res.ok) throw new Error('Realtime ticket unavailable')
+    const config = await res.json() as { enabled: false } | { enabled: true; url: string; ticket: string }
+    if (!config.enabled) {
+      updateRealtime('legacy')
+      if (heartbeat) sendArtistHeartbeat(heartbeat)
+      void refresh()
+      window.setInterval(refresh, 1250)
+      return
+    }
+    if (role === 'artist' && document.hidden) return
+    const client = new WebSocket(config.url)
+    socket = client
+    const handshake = window.setTimeout(() => client.close(), 25_000)
+    client.addEventListener('open', () => client.send(JSON.stringify({ type: 'auth', ticket: config.ticket })))
+    client.addEventListener('message', event => {
+      if (socket !== client) return
+      let message: LiveMessage
+      try { message = JSON.parse(event.data) as LiveMessage } catch { return }
+      if (message.type === 'state') {
+        window.clearTimeout(handshake)
+        attempts = 0
+        if (realtime.status !== 'live') {
+          updateRealtime('live')
+          if (heartbeat) sendArtistHeartbeat(heartbeat)
+        }
+        receive(message)
+      } else if (message.type === 'presence') {
+        updateRealtime(realtime.status, message.people)
+      } else if (message.type === 'pong') {
+        window.clearTimeout(probeTimer)
+      }
+    })
+    client.addEventListener('error', () => client.close())
+    client.addEventListener('close', () => {
+      window.clearTimeout(handshake)
+      if (socket !== client) return
+      window.clearTimeout(probeTimer)
+      socket = undefined
+      retryRealtime()
+    })
+  } catch {
+    retryRealtime()
+  } finally {
+    window.clearTimeout(timeout)
+    connecting = false
+  }
+}
+
+function resumeRealtime() {
+  if (document.hidden) return
+  if (realtime.status === 'legacy') { void refresh(); return }
+  const client = socket
+  if (realtime.status !== 'live' || client?.readyState !== WebSocket.OPEN) {
+    void connectRealtime()
+    return
+  }
+  client.send(JSON.stringify({ type: 'probe' }))
+  if (heartbeat) sendArtistHeartbeat(heartbeat)
+  window.clearTimeout(probeTimer)
+  probeTimer = window.setTimeout(() => client.close(), 2500)
+}
+
 if (useServer) {
   void refresh()
-  window.setInterval(refresh, 1_250)
-  document.addEventListener('visibilitychange', refresh)
+  void connectRealtime()
+  window.addEventListener('online', resumeRealtime)
+  window.addEventListener('pageshow', resumeRealtime)
+  document.addEventListener('visibilitychange', resumeRealtime)
 } else {
   window.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY) return

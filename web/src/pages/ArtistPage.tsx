@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
-import { sendPresenceHeartbeat } from '../app/presence'
-import { useKaraokeActions, useKaraokeState } from '../state/store'
+import { sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying } from '../state/reducer'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
 import { ReadyNotice } from '../ui/ReadyNotice'
@@ -81,7 +80,7 @@ export function ArtistPage() {
   // Presence heartbeat (for the Host party people list)
   useEffect(() => {
     const tick = () =>
-      sendPresenceHeartbeat({ deviceId: identity.deviceId, displayName: identity.displayName })
+      sendArtistHeartbeat({ deviceId: identity.deviceId, displayName: identity.displayName })
 
     // immediate ping + then every 3s
     tick()

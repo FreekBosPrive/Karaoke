@@ -36,18 +36,28 @@ async function writeRow(table, row, entity) {
 }
 
 async function changeParty(table, action) {
+  return changePartyBatch(table, [action])
+}
+
+async function changePartyBatch(table, actions) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const row = await getRow(table, 'state')
     const current = fromRow(row)
-    const state = reduce(current.state, action)
-    if (state === current.state) return current
+    let state = current.state
+    const accepted = actions.map(action => {
+      const next = reduce(state, action)
+      const changed = next !== state
+      state = next
+      return changed
+    })
+    if (!accepted.some(Boolean)) return { ...current, accepted }
 
     const { catalog: _catalog, ...data } = state
     const chunks = gzipSync(JSON.stringify(data)).toString('base64').match(/.{1,24000}/g)
     const revision = current.revision + 1
     const entity = { partitionKey, rowKey: 'state', revision, chunkCount: chunks.length }
     chunks.forEach((chunk, index) => { entity[`data${index}`] = chunk })
-    if (await writeRow(table, row, entity)) return { state, revision }
+    if (await writeRow(table, row, entity)) return { state, revision, accepted }
     await new Promise(resolve => setTimeout(resolve, 10 + Math.random() * 20 * (attempt + 1)))
   }
   return null
@@ -70,4 +80,4 @@ async function isViewer(table, viewerId) {
   return row?.viewerId === viewerId && Number(row.expiresAt) > Date.now()
 }
 
-module.exports = { readParty, changeParty, changeViewer, isViewer }
+module.exports = { readParty, changeParty, changePartyBatch, changeViewer, isViewer }

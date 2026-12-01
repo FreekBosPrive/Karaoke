@@ -43,7 +43,7 @@ The active theme ID is part of the shared karaoke state:
 - `web/src/state/types.ts` (`themeId`)
 - `web/src/state/reducer.ts` (default + `theme.set` action)
 
-In production, Azure Table Storage persists the shared state. Each open page checks for updates from `/api/party`; the host's selection reaches artist phones and the video page without a reload. The local Vite development server uses browser storage instead.
+In production, Azure Table Storage persists the shared theme. The WebSocket relay pushes the host's selection to artist phones and the video page without polling or reloading. The local Vite development server uses browser storage instead.
 
 - `web/src/state/store.ts` (client synchronization)
 - `web/api/party/index.js` (shared state endpoint)

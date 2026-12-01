@@ -8,8 +8,8 @@ This document is a **static blueprint** of the intended technical architecture.
 - Styling/animation: Tailwind + Framer Motion
 - Hosting: Azure Static Web Apps
 - Backend/API: Azure Functions (server-authoritative reducer)
-- Realtime: Azure Web PubSub
-- Persistence: Azure Storage Account (Table Storage + Blob if needed)
+- Realtime: secure WebSockets on Azure Container Apps Consumption
+- Persistence: Azure Table Storage; private Blob Storage holds versioned relay releases
 
 This stack is selected to prioritize:
 
@@ -23,15 +23,11 @@ A single SPA serves three experiences.
 
 Routes:
 
-- `/artist`
+- `/` (artist)
 - `/host`
 - `/video`
 
-Root `/` redirects based on hostname:
-
-- `karaoke.freekbos.de` → `/artist`
-- `karaoke.freekbos.de/host` → `/host`
-- `karaoke.freekbos.de/video` → `/video`
+The three experiences share `karaoke.freekbos.de`. Legacy artist routes redirect to `/`.
 
 ## 3) Server-authoritative state
 
@@ -49,12 +45,11 @@ Clients submit **actions** (enqueue, reorder, start, react) and receive state up
 
 ## 4) Realtime event model
 
-- Clients connect to Web PubSub to receive state broadcasts.
-- Clients send actions to the backend (HTTP) which:
-  - validates action
-  - updates state
-  - persists snapshots
-  - broadcasts updated state
+- All 40 artist phones, the host and the video page connect directly to the relay over `wss://`. Azure Functions issues short-lived tickets and remains the HTTP entry point for actions and authorization.
+- The relay processes validated actions in order. It batches adjacent reactions, never moves a reaction across a playback action, and pushes the accepted score and emoji events after the state is persisted.
+- A connection receives a current revisioned snapshot. Reconnects fetch fresh state from the relay; ordinary updates don't poll. Each artist heartbeats every three seconds while the browser is running. Only the authenticated host receives the presence roster. The video page renews a separate durable viewer lease.
+- Get Ready state goes only to the host and the intended artist. Browsers cannot publish scores or host actions via the socket.
+- Capacity target: 60 artist connections plus host and video in verification. Reaction latency target: 95% of accepted reactions visible within 250 ms on a good network, including a 40-phone burst.
 
 Suggested action types:
 
@@ -89,6 +84,5 @@ Suggested tables:
 
 ## 7) DNS and custom domains
 
-- All three subdomains point to the same Static Web App.
-- Hostname routing maps users to the correct SPA route.
+- Only `karaoke.freekbos.de` points to the Static Web App. The relay uses the HTTPS hostname assigned by Azure, so it requires no additional DNS records.
 

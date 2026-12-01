@@ -231,9 +231,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     }))
 
     const ids = new Set(floaties.map((floaty) => floaty.id))
-    const start = window.setTimeout(() => setFloaties((current) => [...current, ...floaties].slice(-64)), 0)
+    window.setTimeout(() => setFloaties((current) => [...current, ...floaties].slice(-64)), 0)
     window.setTimeout(() => setFloaties((current) => current.filter((floaty) => !ids.has(floaty.id))), 2_600)
-    return () => window.clearTimeout(start)
   }, [state.isPlaying, state.recentReactions])
 
   // Idle bubbles: gentle, low-energy movement.
