@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { preload } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ElectricRim, SparkBurst } from './SingerScoreEffects'
-import fireTexture from './assets/singer-fire.webp'
+import type { SingerScoreStyle } from '../theme/types'
+import { ElectricRim, LeadAtmosphere, SparkBurst } from './SingerScoreEffects'
+import { scoreProfiles } from './singer-score-profiles'
 import './singer-score-bar.css'
 
 type SingerScoreBarProps = {
+  scoreStyle: SingerScoreStyle
   name: string
   fillPct: number
   leaderFillPct: number | null
@@ -14,36 +15,48 @@ type SingerScoreBarProps = {
   isAhead: boolean
 }
 
-const impactDurationMs = 1080
+const impactDurationMs = 1900
 const embers = Array.from({ length: 14 }, (_, index) => ({
   '--origin': `${3 + (index * 37) % 94}%`,
   '--travel-x': `${-38 + (index * 37) % 91}px`,
-  '--travel-y': `${(index % 4 === 0 ? 1 : -1) * (18 + (index * 17) % 47)}px`,
+  '--travel-y': `${-(18 + (index * 17) % 47)}px`,
   '--duration': `${680 + (index * 47) % 630}ms`,
   '--delay': `${-(index * 137) % 1200}ms`,
 } as CSSProperties))
 
-export function SingerScoreBar({ name, fillPct, leaderFillPct, playingEntryId, isAhead }: SingerScoreBarProps) {
-  const reducedMotion = useReducedMotion()
-  const previous = useRef({ playingEntryId, leaderFillPct, hasCrossed: isAhead })
-  const [impact, setImpact] = useState<{ entryId: string; origin: number } | null>(null)
-  const hasLeader = leaderFillPct !== null
+function ScoreFlames({ scoreStyle }: { scoreStyle: SingerScoreStyle }) {
+  const { paths, columns } = scoreProfiles[scoreStyle]
+  const width = 145 / columns
+  return (
+    <div className="singer-fire">
+      {Array.from({ length: columns }, (_, index) => (
+        <svg key={index} viewBox="0 0 90 81" preserveAspectRatio="none" style={{
+          left: `${index / (columns - 1) * (100 - width)}%`, width: `${width}%`, height: 43 + index * 29 % 40,
+          '--tempo': `${135 + index * 17 % 126}ms`, '--delay': `${-index * 77}ms`,
+        } as CSSProperties}>
+          {paths.map(path => <path key={path} d={path} />)}
+        </svg>
+      ))}
+    </div>
+  )
+}
 
-  useEffect(() => {
-    if (!reducedMotion && hasLeader) preload(fireTexture, { as: 'image' })
-  }, [reducedMotion, hasLeader])
+export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playingEntryId, isAhead }: SingerScoreBarProps) {
+  const reducedMotion = useReducedMotion()
+  const previous = useRef({ playingEntryId, leaderFillPct, isAhead, scoreStyle })
+  const [impact, setImpact] = useState<{ entryId: string; origin: number; style: SingerScoreStyle } | null>(null)
 
   useEffect(() => {
     const last = previous.current
-    const samePerformance = last.playingEntryId === playingEntryId
-    previous.current = { playingEntryId, leaderFillPct, hasCrossed: isAhead || (samePerformance && last.hasCrossed) }
+    const samePerformance = last.playingEntryId === playingEntryId && last.scoreStyle === scoreStyle
+    previous.current = { playingEntryId, leaderFillPct, isAhead, scoreStyle }
 
     if (!playingEntryId || !samePerformance || !isAhead || reducedMotion) {
       setImpact(null)
-    } else if (!last.hasCrossed && last.leaderFillPct !== null) {
-      setImpact({ entryId: playingEntryId, origin: last.leaderFillPct })
+    } else if (!last.isAhead && last.leaderFillPct !== null && leaderFillPct !== null) {
+      setImpact({ entryId: playingEntryId, origin: leaderFillPct, style: scoreStyle })
     }
-  }, [playingEntryId, isAhead, leaderFillPct, reducedMotion])
+  }, [playingEntryId, isAhead, leaderFillPct, reducedMotion, scoreStyle])
 
   useEffect(() => {
     if (!impact) return
@@ -53,50 +66,38 @@ export function SingerScoreBar({ name, fillPct, leaderFillPct, playingEntryId, i
 
   const pressure = leaderFillPct === null ? 0 : fillPct / Math.max(leaderFillPct, 0.01)
   const phase = !playingEntryId ? 'idle' : isAhead ? 'leading' : pressure >= 0.75 ? 'closing' : 'cool'
-  const blasting = impact !== null && phase === 'leading' && !reducedMotion && impact.entryId === playingEntryId
+  const blasting = impact !== null && phase === 'leading' && !reducedMotion && impact.entryId === playingEntryId && impact.style === scoreStyle
+  const leading = phase === 'leading' && !reducedMotion
+  const colors = scoreProfiles[scoreStyle].colors
 
   return (
-    <div className={`singer-score-bar singer-score-bar--${phase}`}>
-      <div className="singer-score-track" aria-hidden="true" />
-      <motion.div
-        className="singer-score-fill"
-        aria-hidden="true"
-        initial={false}
-        animate={{ width: `${fillPct}%` }}
-        transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 280, damping: 27 }}
-      >
+    <div className={`singer-score-bar singer-score-bar--${phase}`} data-score-style={scoreStyle} style={{
+      '--score-white': colors[0], '--score-light': colors[1], '--score-bright': colors[2],
+      '--score-hot': colors[3], '--score-accent': colors[4],
+    } as CSSProperties}>
+      {leading && scoreStyle !== 'pixel' && <LeadAtmosphere key={scoreStyle} scoreStyle={scoreStyle} />}
+      <div className={`singer-score-rig${blasting ? ' singer-score-rig--impact' : ''}`}>
+        <div className="singer-score-track" aria-hidden="true" />
         <motion.div
-          className="singer-score-recoil"
-          animate={blasting ? {
-            x: [0, -22, 16, -12, 8, -4, 0],
-            y: [0, 5, -4, 3, -2, 1, 0],
-            rotate: [0, -1.5, 1.15, -.75, .5, -.2, 0],
-          } : { x: 0, y: 0, rotate: 0 }}
-          transition={{ duration: blasting ? .55 : 0, ease: 'easeOut' }}
+          className="singer-score-fill"
+          aria-hidden="true"
+          initial={false}
+          animate={{ width: `${fillPct}%` }}
+          transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 280, damping: 27 }}
         >
-          <motion.div
-            className="singer-score-body"
-            animate={phase === 'leading' && !reducedMotion ? { scaleY: [1, 1.42, 1.08, 1.26, 1] } : { scaleY: 1 }}
-            transition={phase === 'leading' && !reducedMotion ? {
-              duration: 1.28, delay: blasting ? .24 : 0, repeat: Infinity, ease: 'easeInOut',
-            } : { duration: 0 }}
-          >
-            {phase === 'leading' && !reducedMotion && (
-              <div className="singer-fire">
-                <div className="singer-fire-strip" />
-                <div className="singer-fire-strip singer-fire-strip--underside" />
-              </div>
-            )}
+          <div className="singer-score-body">
+            {leading && <ScoreFlames scoreStyle={scoreStyle} />}
             <div className="singer-score-core"><div className="singer-score-sweep" /></div>
-            {(phase === 'closing' || blasting) && !reducedMotion && <ElectricRim />}
-          </motion.div>
-          {phase === 'leading' && !reducedMotion && (
+            {(phase === 'closing' || blasting) && !reducedMotion && <ElectricRim key={scoreStyle} colors={colors} />}
+          </div>
+          {leading && (
             <div className="singer-embers">
               {embers.map((style, index) => <i key={index} style={style} />)}
             </div>
           )}
         </motion.div>
-      </motion.div>
+        <div className="singer-score-name truncate"><span>{name}</span></div>
+      </div>
       {blasting && (
         <div className="singer-impact" aria-hidden="true" style={{ left: `${impact.origin}%` }}>
           <motion.div
@@ -111,10 +112,15 @@ export function SingerScoreBar({ name, fillPct, leaderFillPct, playingEntryId, i
             animate={{ opacity: [.92, .78, 0], scale: [.15, 1.65, 3.65] }}
             transition={{ duration: .68, ease: 'easeOut' }}
           />
-          <SparkBurst />
+          <motion.div
+            className="singer-impact-ring singer-impact-ring--echo"
+            initial={{ opacity: 0, scale: .2 }}
+            animate={{ opacity: [0, .85, 0], scale: [.2, 1.3, 5] }}
+            transition={{ duration: .78, delay: .12, ease: 'easeOut' }}
+          />
+          <SparkBurst scoreStyle={scoreStyle} />
         </div>
       )}
-      <div className="singer-score-name truncate"><span>{name}</span></div>
     </div>
   )
 }

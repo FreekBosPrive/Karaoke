@@ -6,7 +6,7 @@
 
 .singer-score-track,
 .singer-score-fill,
-.singer-score-recoil,
+.singer-score-rig,
 .singer-score-body,
 .singer-score-core {
   position: absolute;
@@ -18,7 +18,7 @@
 .singer-score-fill { right: auto; }
 .singer-score-core {
   overflow: hidden;
-  background: linear-gradient(110deg, #3072b6, #68addf);
+  background: linear-gradient(110deg, var(--score-base, #3072b6), var(--score-accent));
   box-shadow: inset 0 0 0 1px #bbe9ff3d, 0 0 12px #63baff40;
 }
 
@@ -49,22 +49,22 @@
 }
 
 .singer-score-bar--closing .singer-score-core {
-  background: radial-gradient(ellipse at 53% 19%, #ffe030, transparent 64%), linear-gradient(#ffbd24, #ff6909 55%, #a91a06);
-  box-shadow: inset 0 0 0 2px #fff1a7, 0 0 8px #fff0a7, 0 0 24px #ff5b12d6;
+  background: linear-gradient(100deg, var(--score-base, #562616), var(--score-hot) 52%, var(--score-light));
+  box-shadow: inset 0 0 0 2px var(--score-light), 0 0 10px var(--score-bright), 0 0 24px var(--score-hot);
 }
 
 .singer-score-bar--closing .singer-score-sweep { animation-duration: 1.65s; }
 
 .singer-score-bar--leading .singer-score-core {
-  background: linear-gradient(180deg, #ff9a03 0%, #fffaca 15%, #fffbd9 26%, #ffb813 38%, #ff6409 51%, #c62908 68%, #6c1607 100%);
-  box-shadow: inset 0 0 0 1px #fff0a4b0, 0 0 10px 2px #fff4ad, 0 0 27px 5px #ff7b13, 0 0 45px 8px #e9370abb;
+  background: linear-gradient(180deg, var(--score-hot), var(--score-white) 22%, var(--score-light) 35%, var(--score-bright) 49%, var(--score-hot) 65%, var(--score-base, #562616));
+  box-shadow: inset 0 0 0 1px var(--score-white), 0 0 10px 2px var(--score-light), 0 0 27px 5px var(--score-bright), 0 0 45px 8px var(--score-hot);
 }
 
 .singer-score-bar--leading .singer-score-name span {
   padding: .25em .6em .29em;
   margin-left: -.6em;
   border-radius: 999px;
-  background: linear-gradient(90deg, #360f0dda, #360f0db0, #360f0d7a);
+  background: linear-gradient(90deg, #120b23ed, #120b23a8, #120b2366);
 }
 
 .singer-score-bar--leading .singer-score-sweep { animation-duration: 1.05s; }
@@ -80,35 +80,17 @@
 .singer-fire,
 .singer-embers { position: absolute; inset: 0; }
 
-.singer-fire-strip {
+.singer-fire svg {
   position: absolute;
-  right: -24px;
-  bottom: 56%;
-  left: -24px;
-  height: 65px;
-  background: url('./assets/singer-fire.webp') center bottom / 272px 65px repeat-x;
-  mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  bottom: 58%;
+  overflow: visible;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 0 5px var(--score-bright));
+  animation: singer-flame var(--tempo) ease-in-out var(--delay) infinite alternate;
 }
-
-.singer-fire-strip--underside {
-  top: 60%;
-  bottom: auto;
-  height: 51px;
-  background-position: calc(50% + 115px) bottom;
-  background-size: 237px 51px;
-  transform: scaleY(-1);
-}
-
-.singer-fire::after {
-  position: absolute;
-  right: -25px;
-  bottom: 52%;
-  width: 110px;
-  height: 81px;
-  background: url('./assets/singer-fire.webp') 36% bottom / 259px 81px no-repeat;
-  mask-image: radial-gradient(ellipse at 63% 84%, #000 21%, transparent 73%);
-  content: '';
-}
+.singer-fire path { fill: var(--flame-outer, var(--score-hot)); }
+.singer-fire path:nth-child(2) { fill: var(--flame-inner, var(--score-bright)); }
+.singer-fire path:nth-child(3) { fill: var(--score-white); }
 
 .singer-embers i {
   position: absolute;
@@ -117,8 +99,8 @@
   width: 10px;
   height: 2px;
   border-radius: 50%;
-  background: #fff3c3;
-  box-shadow: 0 0 6px 1px #ff680f;
+  background: var(--score-light);
+  box-shadow: 0 0 6px 1px var(--score-hot);
   animation: singer-ember var(--duration) ease-out var(--delay) infinite;
 }
 
@@ -136,14 +118,14 @@
 .singer-impact-flash {
   width: clamp(95px, 13vw, 172px);
   aspect-ratio: 1;
-  background: radial-gradient(circle, #fff 0%, #fffdf0 9%, #fffdba 17%, #ffb524d9 28%, #ff4d0866 43%, #f3401300 70%);
+  background: radial-gradient(circle, #fff 9%, var(--score-white) 17%, var(--score-bright) 30%, transparent 68%);
 }
 
 .singer-impact-ring {
   width: clamp(65px, 9.5vw, 145px);
   aspect-ratio: 1;
-  border: 2px solid #fff4a8;
-  box-shadow: 0 0 9px 2px #ff7517, 0 0 4px 1px #ffe46d inset;
+  border: 2px solid var(--score-light);
+  box-shadow: 0 0 9px 2px var(--score-hot), 0 0 4px 1px var(--score-bright) inset;
 }
 
 @keyframes singer-sweep {
@@ -159,4 +141,66 @@
 
 @media (prefers-reduced-motion: reduce) {
   .singer-score-sweep { display: none; }
+}
+
+.singer-score-rig { z-index: 1; }
+.singer-score-rig--impact { animation: singer-border-quake 890ms linear; }
+.singer-impact-ring--echo { border-color: var(--score-accent); }
+.singer-score-bar--leading .singer-score-body { animation: singer-breathe 570ms ease-in-out infinite alternate; }
+.singer-score-bar--closing .singer-score-body { animation: singer-charge 420ms ease-in-out infinite alternate; }
+.singer-lead-atmosphere {
+  position: absolute;
+  inset: -72px -36px auto;
+  width: calc(100% + 72px);
+  height: min(250px, 42vh);
+  pointer-events: none;
+}
+
+[data-score-style="afterburn"] { --score-base: #743126; }
+[data-score-style="neon"] { --score-base: #381d79; }
+[data-score-style="whiteout"] { --score-base: #1c2158; }
+[data-score-style="pixel"] { --score-base: #261661; }
+[data-score-style="neon"] .singer-fire svg:nth-child(3n) { --flame-outer: #655cf4; --flame-inner: #a6a7ff; }
+[data-score-style="neon"] .singer-fire svg:nth-child(5n) { --flame-outer: #1aaf8f; --flame-inner: #34d399; }
+[data-score-style="whiteout"] .singer-fire svg:nth-child(3n) { --flame-outer: #66b69b; --flame-inner: #cbd5e1; }
+[data-score-style="whiteout"].singer-score-bar--leading .singer-score-core {
+  background: linear-gradient(90deg, #1c2158, #277352 57%, #5fb030 84%, #f4fff1);
+}
+[data-score-style="pixel"] :is(.singer-score-track, .singer-score-core) { border-radius: 2px; }
+[data-score-style="pixel"] .singer-score-track {
+  background: repeating-linear-gradient(90deg, #22d3ee50 0 1px, transparent 1px 15px), #171045aa;
+  border: 1px solid #e879f980;
+}
+[data-score-style="pixel"] .singer-fire svg { animation-timing-function: steps(3, end); shape-rendering: crispEdges; }
+[data-score-style="pixel"] .singer-embers i { width: 5px; height: 5px; border-radius: 0; animation-timing-function: steps(8, end); }
+[data-score-style="pixel"] .singer-impact-ring { border-radius: 0; rotate: 45deg; }
+
+@keyframes singer-flame {
+  from { transform: scaleY(.55) skewX(-5deg); }
+  to { transform: scaleY(1.02) skewX(5deg); }
+}
+@keyframes singer-breathe {
+  from { transform: scaleY(.94); }
+  to { transform: scaleY(1.46); filter: brightness(1.19); }
+}
+@keyframes singer-charge {
+  from { transform: scaleY(.94) skewX(-1deg); }
+  to { transform: scaleY(1.14) skewX(1deg); filter: brightness(1.23); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .singer-score-bar .singer-score-body, .singer-score-rig { animation: none; }
+}
+
+@keyframes singer-border-quake{
+  0%,100%{transform:none}
+  7%{transform:translate(-23px,6px) rotate(-1.5deg)}
+  15%{transform:translate(24px,-10px) rotate(1.25deg)}
+  23%{transform:translate(-22px,11px) rotate(-1.85deg)}
+  31%{transform:translate(19px,-9px) rotate(1.65deg)}
+  40%{transform:translate(-18px,7px) rotate(-1.25deg)}
+  49%{transform:translate(16px,-7px) rotate(1deg)}
+  60%{transform:translate(-11px,6px) rotate(-.75deg)}
+  70%{transform:translate(9px,-4px) rotate(.65deg)}
+  82%{transform:translate(-6px,3px) rotate(-.45deg)}
+  91%{transform:translate(3px,-2px) rotate(.25deg)}
 }

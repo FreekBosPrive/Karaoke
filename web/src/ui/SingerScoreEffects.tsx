@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react'
+import type { SingerScoreStyle } from '../theme/types'
+import { scoreProfiles } from './singer-score-profiles'
 
 const padding = 18
 const fullTurn = Math.PI * 2
 
 function randomSeed(seed: number) {
-  return (Math.sin(seed * 12.9898) * 43758.5453) % 1
+  const value = Math.sin(seed * 12.9898) * 43758.5453
+  return value - Math.floor(value)
 }
 
 function noise2D(horizontal: number, vertical: number) {
@@ -26,7 +29,7 @@ function octavedNoise(position: number, time: number) {
   let frequency = 1
   let amplitude = 1
   for (let octave = 0; octave < 5; octave++) {
-    noise += amplitude * noise2D(position * frequency, time * frequency * .3)
+    noise += amplitude * (2 * noise2D(position * frequency, time * frequency * .3) - 1)
     frequency *= 1.6
     amplitude *= .58
   }
@@ -47,7 +50,7 @@ function pillPoint(distance: number, straight: number, radius: number) {
   return { x: radius + radius * Math.cos(angle), y: radius + radius * Math.sin(angle), normalX: Math.cos(angle), normalY: Math.sin(angle) }
 }
 
-export function ElectricRim() {
+export function ElectricRim({ colors }: { colors: string[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -89,20 +92,20 @@ export function ElectricRim() {
         else context.lineTo(x, y)
       }
       context.closePath()
-      context.strokeStyle = '#ff8019'
+      context.strokeStyle = colors[2]
       context.lineWidth = 2.8
-      context.shadowColor = '#ff5d0c'
+      context.shadowColor = colors[3]
       context.shadowBlur = 9
       context.stroke()
       context.shadowBlur = 0
-      context.strokeStyle = '#fff2a1'
+      context.strokeStyle = colors[0]
       context.lineWidth = 1
       context.stroke()
     }
 
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [colors])
 
   return <canvas className="singer-electric-rim" ref={canvasRef} />
 }
@@ -137,7 +140,23 @@ function makeStreak(color: string) {
   return sprite
 }
 
-export function SparkBurst() {
+function drawSnowflake(context: CanvasRenderingContext2D, size: number) {
+  context.beginPath()
+  for (let arm = 0; arm < 6; arm++) {
+    const angle = arm * Math.PI / 3
+    const horizontal = Math.cos(angle)
+    const vertical = Math.sin(angle)
+    context.moveTo(0, 0)
+    context.lineTo(horizontal * size, vertical * size)
+    for (const direction of [-1, 1]) {
+      context.moveTo(horizontal * size * .72, vertical * size * .72)
+      context.lineTo((horizontal * .46 - vertical * direction * .22) * size, (vertical * .46 + horizontal * direction * .22) * size)
+    }
+  }
+  context.stroke()
+}
+
+export function SparkBurst({ scoreStyle }: { scoreStyle: SingerScoreStyle }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -146,7 +165,7 @@ export function SparkBurst() {
     const context = canvas?.getContext('2d')
     if (!canvas || !center || !context) return
 
-    const reach = Math.min(400, window.innerWidth * .4)
+    const reach = Math.min(540, window.innerWidth * .62)
     const left = Math.min(reach, center.left)
     const top = Math.min(reach, center.top)
     const width = Math.ceil(left + Math.min(reach, window.innerWidth - center.left))
@@ -155,19 +174,31 @@ export function SparkBurst() {
     canvas.width = width
     canvas.height = height
 
-    const streaks = ['#ff4b0d', '#ff841b', '#ffc243', '#ffe169'].map(makeStreak)
-    const sparks = Array.from({ length: 106 }, (_, index) => {
-      const angle = fullTurn * (index + Math.random()) / 106
+    const { colors } = scoreProfiles[scoreStyle]
+    const pixel = scoreStyle === 'pixel'
+    const streaks = pixel ? [] : colors.map(makeStreak)
+    const shells = pixel ? [{ count: 100, delay: 0, offset: 0, rise: 0 }] : [
+      { count: 96, delay: 0, offset: 0, rise: 0 },
+      { count: 48, delay: 145, offset: -.29, rise: 10 },
+      { count: 48, delay: 285, offset: .33, rise: 22 },
+    ]
+    const sparks = shells.flatMap(shell => Array.from({ length: shell.count }, (_, index) => {
+      const angle = fullTurn * (index + Math.random()) / shell.count
       return {
         horizontal: Math.cos(angle),
         vertical: Math.sin(angle),
-        radius: (.25 + Math.random() * .75) * reach,
+        radius: (.25 + Math.random() * .75) * reach * (shell.delay ? .66 : .9),
         length: 12 + Math.random() * 86,
         width: .65 + Math.random() * 2.35,
-        duration: 355 + Math.random() * 665,
-        sprite: streaks[index % streaks.length],
+        duration: 640 + Math.random() * 900,
+        color: colors[index % colors.length],
+        sprite: streaks[index % colors.length],
+        confetti: pixel || index % 3 === 0,
+        delay: shell.delay,
+        originX: left + shell.offset * reach,
+        originY: top - shell.rise,
       }
-    })
+    }))
 
     const started = performance.now()
     let frame = 0
@@ -175,26 +206,154 @@ export function SparkBurst() {
       const elapsed = timestamp - started
       context.resetTransform()
       context.clearRect(0, 0, width, height)
-      if (elapsed >= 1020) return
+      if (elapsed >= 1850) return
       for (const spark of sparks) {
-        const progress = Math.max(0, elapsed / spark.duration)
-        if (progress >= 1) continue
+        const age = elapsed - spark.delay
+        const progress = age / spark.duration
+        if (progress <= 0 || progress >= 1) continue
         const eased = progress * (2 - progress)
         const distance = eased * spark.radius
         const trail = Math.min(distance, spark.length * (1 - .7 * eased))
-        const originY = top + elapsed * elapsed / 16500
-        const tipX = left + distance * spark.horizontal
-        const tipY = originY + distance * spark.vertical * .8
+        const tipX = spark.originX + distance * spark.horizontal
+        const tipY = spark.originY + age * age / (spark.confetti ? 9500 : 14000) + distance * spark.vertical * .8
         context.globalAlpha = Math.pow(1 - progress, .7)
-        context.setTransform(spark.horizontal, spark.vertical * .8, -spark.vertical, spark.horizontal, tipX, tipY)
-        context.drawImage(spark.sprite, -trail, -2.5 * spark.width, trail + 2, 5 * spark.width)
+        if (spark.confetti) {
+          const angle = pixel ? 0 : age * .009
+          const size = 2 + spark.width * 1.7
+          context.setTransform(Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), tipX, tipY)
+          context.fillStyle = spark.color
+          if (scoreStyle === 'whiteout') {
+            context.strokeStyle = spark.color
+            context.lineWidth = 1.3
+            drawSnowflake(context, size)
+          } else {
+            context.fillRect(-size / 2, -size / 2, size, pixel ? size : size * .62)
+          }
+        } else {
+          context.setTransform(spark.horizontal, spark.vertical * .8, -spark.vertical, spark.horizontal, tipX, tipY)
+          context.drawImage(spark.sprite, -trail, -2.5 * spark.width, trail + 2, 5 * spark.width)
+        }
       }
       frame = requestAnimationFrame(draw)
     }
 
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [scoreStyle])
 
   return <canvas className="singer-impact-sparks" ref={canvasRef} />
+}
+
+const cloudTints = {
+  afterburn: [18, -10, -27],
+  neon: [25, -30, 48],
+  whiteout: [-18, 12, 27],
+}
+
+function makeCloud(seed: number, tint: number[]) {
+  const texture = document.createElement('canvas')
+  const size = 96
+  texture.width = texture.height = size
+  const context = texture.getContext('2d')
+  if (!context) return texture
+
+  const image = context.createImageData(size, size)
+  for (let row = 0; row < size; row++) {
+    for (let column = 0; column < size; column++) {
+      const horizontal = column / size
+      const vertical = row / size
+      const contour = noise2D(horizontal * 7 + seed, vertical * 7) * .55
+        + noise2D(horizontal * 15, vertical * 15 + seed) * .29
+        + noise2D(horizontal * 29 + seed, vertical * 29) * .16
+      const edge = Math.max(0, 1 - ((horizontal - .5) * 2) ** 2 - ((vertical - .5) * 2) ** 2)
+      const shade = 110 + 100 * contour
+      const offset = (row * size + column) * 4
+      for (let channel = 0; channel < 3; channel++) image.data[offset + channel] = shade + tint[channel]
+      image.data[offset + 3] = 224 * Math.max(0, contour - .12) * edge ** 2
+    }
+  }
+  context.putImageData(image, 0, 0)
+  return texture
+}
+
+export function LeadAtmosphere({ scoreStyle }: { scoreStyle: Exclude<SingerScoreStyle, 'pixel'> }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext('2d')
+    const fill = canvas?.parentElement?.querySelector<HTMLElement>('.singer-score-fill')
+    if (!canvas || !context || !fill) return
+
+    const clouds = Array.from({ length: 5 }, (_, index) => makeCloud(9 + index * 5, cloudTints[scoreStyle]))
+    const snow = scoreStyle === 'whiteout' ? Array.from({ length: 32 }, () => ({
+      origin: Math.random(), drift: 8 + Math.random() * 18, fall: 26 + Math.random() * 45,
+      offset: Math.random(), size: .7 + Math.random() * 2.2,
+    })) : []
+    const puffs: { origin: number; start: number; life: number; drift: number; size: number; texture: HTMLCanvasElement }[] = []
+    let frame = 0
+    let width = 0
+    let height = 0
+    let lastDraw = 0
+    let lastPuff = -Infinity
+    const resize = () => {
+      width = canvas.clientWidth
+      height = canvas.clientHeight
+      const ratio = Math.min(1.5, window.devicePixelRatio || 1)
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+      context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    }
+    const observer = new ResizeObserver(resize)
+    observer.observe(canvas)
+    resize()
+
+    const draw = (timestamp: number) => {
+      frame = requestAnimationFrame(draw)
+      if (timestamp - lastDraw < 30) return
+      lastDraw = timestamp
+      context.clearRect(0, 0, width, height)
+      const seconds = timestamp / 1000
+      if (seconds - lastPuff > .085) {
+        lastPuff = seconds
+        const fillWidth = fill.clientWidth
+        puffs.push({ origin: 36 + Math.random() * fillWidth, start: seconds, life: 1.8 + Math.random() * 1.6,
+          drift: -24 + Math.random() * 48, size: 60 + Math.random() * 58,
+          texture: clouds[Math.floor(Math.random() * clouds.length)] })
+      }
+      for (let index = puffs.length - 1; index >= 0; index--) {
+        const puff = puffs[index]
+        const age = seconds - puff.start
+        const progress = age / puff.life
+        if (progress >= 1) {
+          puffs.splice(index, 1)
+          continue
+        }
+        const size = puff.size * (.75 + progress * .65)
+        const vertical = scoreStyle === 'afterburn' ? 77 - age * 24 : 70 + age * 14
+        context.globalAlpha = Math.min(1, progress * 8) * (1 - progress) * .95
+        context.drawImage(puff.texture, puff.origin + age * puff.drift - size / 2, vertical - size / 2, size, size)
+      }
+      context.globalAlpha = .68
+      context.fillStyle = '#e9fcff'
+      context.strokeStyle = '#e9fcff'
+      context.lineWidth = .7
+      for (const flake of snow) {
+        const vertical = (seconds * flake.fall + flake.offset * height) % Math.max(1, height)
+        const horizontal = flake.origin * width + Math.sin(seconds + flake.offset * 10) * flake.drift
+        context.save()
+        context.translate(horizontal, vertical)
+        if (flake.size > 2) drawSnowflake(context, flake.size)
+        else context.fillRect(0, 0, flake.size, flake.size)
+        context.restore()
+      }
+    }
+    frame = requestAnimationFrame(draw)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [scoreStyle])
+
+  return <canvas className="singer-lead-atmosphere" aria-hidden="true" ref={canvasRef} />
 }

@@ -17,6 +17,17 @@ The Host selects the active theme from a dropdown in the Host UI. Open Artist an
 
 Select **70s Retro** in the Host theme dropdown to apply it across Artist, Host, and Video pages. Its welcome asset is `web/public/images/karaoke-retro70s-welcome.png`.
 
+## Video Score Effects
+
+| Theme | `singerScoreStyle` | Effect |
+| --- | --- | --- |
+| Partytime | `neon` | **Neon Afterparty:** fuchsia, periwinkle, and mint jets with a neon fireworks burst and lingering purple fog. |
+| Arcade Games | `pixel` | **Pixel Overdrive:** stepped 8-bit flames, a cyan arcade grid, and square burst particles without fog. |
+| Gauss Fusion Christmas | `whiteout` | **Fusion Whiteout:** green plasma, silver-green fireworks, snowflake confetti, and lingering frost and snow. |
+| 70s Retro | `afterburn` | **Inferno Afterburn:** upward cartoon flames, warm fireworks, confetti, and lingering smoke. |
+
+The singer bar charges near the high score. Crossing strictly above it shakes the entire singer bar and triggers a burst with two shockwave rings. A tie does not trigger a burst. Falling back to or below the high score removes the leading effects. The leader bar does not shake. Switching themes during a lead swaps the effect without replaying the crossing. Reduced-motion mode keeps the score readable without the decorative animations.
+
 ## Where Themes Live
 
 Themes are defined in:
@@ -52,7 +63,7 @@ In production, Azure Table Storage persists the shared theme. The WebSocket rela
 This means:
 
 - If the browser refreshes, the selected theme remains.
-- If multiple pages are open (Artist/Host/Video), a theme change on Host is picked up on their next state refresh.
+- If multiple pages are open (Artist/Host/Video), they apply a Host theme change as soon as they receive the shared state update.
 
 ## Adding A New Theme (Step-by-step)
 
@@ -88,6 +99,7 @@ Add a new entry to `THEMES`:
 - Set `appBackgroundCss` (a CSS background string)
 - Optionally set `welcomeImageUrl` (used by the Video page idle/welcome screen)
 - Optionally set `accentA`/`accentB`/`accentC`
+- Optionally set `singerScoreStyle` to one of the values above. If omitted, the Video page uses Neon Afterparty.
 
 Minimal example:
 

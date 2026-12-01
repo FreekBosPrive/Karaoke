@@ -469,6 +469,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
             )}
 
             <SingerScoreBar
+              scoreStyle={theme.singerScoreStyle ?? 'neon'}
               name={currentSingerName}
               fillPct={state.isPlaying ? currentBar : idlePulsePct}
               leaderFillPct={showLeader ? leaderBar : null}
