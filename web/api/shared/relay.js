@@ -5,7 +5,7 @@ const { changePartyBatch, readParty } = require('./partyTable')
 const { matches, snapshot, verifyTicket } = require('./realtime')
 
 const maxBacklog = 512
-const presenceTtl = 12_000
+const presenceTtl = 6_000
 
 function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }) {
   if (!secret || !origin) throw new Error('Realtime secret and origin are required')
@@ -17,6 +17,7 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
   let draining = false
   let scheduled = false
   let initialRead
+  let presenceExpiry
 
   function send(socket, value) {
     if (socket.readyState !== WebSocket.OPEN) return
@@ -31,6 +32,25 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
 
   function broadcastPresence() {
     for (const socket of sockets.clients) sendPresence(socket)
+  }
+
+  function schedulePresenceExpiry() {
+    clearTimeout(presenceExpiry)
+    let nextExpiry = Infinity
+    for (const person of people.values()) nextExpiry = Math.min(nextExpiry, person.lastSeen + presenceTtl)
+    if (!Number.isFinite(nextExpiry)) return
+
+    presenceExpiry = setTimeout(() => {
+      const cutoff = Date.now() - presenceTtl
+      let changed = false
+      for (const [deviceId, person] of people) {
+        if (person.lastSeen > cutoff) continue
+        people.delete(deviceId)
+        changed = true
+      }
+      if (changed) broadcastPresence()
+      schedulePresenceExpiry()
+    }, Math.max(1, nextExpiry - Date.now())).unref()
   }
 
   function broadcastState(result) {
@@ -163,18 +183,9 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
       const changed = people.get(deviceId)?.displayName !== displayName
       people.set(deviceId, { deviceId, displayName, lastSeen: Date.now() })
       if (changed) broadcastPresence()
+      schedulePresenceExpiry()
     })
   })
-
-  const expiry = setInterval(() => {
-    let changed = false
-    for (const [deviceId, person] of people) {
-      if (Date.now() - person.lastSeen < presenceTtl) continue
-      people.delete(deviceId)
-      changed = true
-    }
-    if (changed) broadcastPresence()
-  }, 1000).unref()
 
   const keepAlive = setInterval(() => {
     for (const socket of sockets.clients) {
@@ -184,7 +195,7 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
     }
   }, 20_000).unref()
 
-  server.on('close', () => { clearInterval(expiry); clearInterval(keepAlive) })
+  server.on('close', () => { clearTimeout(presenceExpiry); clearInterval(keepAlive) })
   return { server, sockets }
 }
 

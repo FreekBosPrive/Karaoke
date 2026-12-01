@@ -155,17 +155,6 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
   const leaderLabel = leaderSongTitle.trim() ? `${leaderSingerName} • ${leaderSongTitle}` : leaderSingerName
 
-  // Autoplay audio can be blocked unless there's a user gesture.
-  // Start muted; unmute after first pointer interaction (no UI).
-  const [unmuted, setUnmuted] = useState(false)
-  useEffect(() => {
-    if (unmuted) return
-
-    const onFirstPointer = () => setUnmuted(true)
-    window.addEventListener('pointerdown', onFirstPointer, { once: true })
-    return () => window.removeEventListener('pointerdown', onFirstPointer)
-  }, [unmuted])
-
   const [floaties, setFloaties] = useState<Floaty[]>([])
   const [idlePulsePct, setIdlePulsePct] = useState(2)
   const shownReactions = useRef(new Set<string>())
@@ -269,8 +258,23 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
   const playerHostRef = useRef<HTMLDivElement | null>(null)
   const playerRef = useRef<any>(null)
-  const loadedEntryRef = useRef<string | null>(null)
+  const loadedEntryRef = useRef<{ id: string; muted: boolean } | null>(null)
+  const soundEnabledRef = useRef(false)
   const [playerReady, setPlayerReady] = useState(false)
+  const [playbackPrompt, setPlaybackPrompt] = useState<'sound' | 'play' | null>('sound')
+
+  const enablePlayback = () => {
+    const player = playerRef.current
+    if (!player || !playerReady) return
+    soundEnabledRef.current = true
+    setPlaybackPrompt(null)
+    player.unMute()
+    const entry = loadedEntryRef.current
+    if (entry) {
+      entry.muted = false
+      player.playVideo()
+    }
+  }
 
   // Initialize player once.
   useEffect(() => {
@@ -285,36 +289,48 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
       const host = playerHostRef.current
       if (!host) return
-      const playerMount = document.createElement('div')
-      host.replaceChildren(playerMount)
-      playerRef.current = new YT.Player(playerMount, {
-        height: '100%',
-        width: '100%',
-        host: 'https://www.youtube-nocookie.com',
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          rel: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          enablejsapi: 1,
-          origin: window.location.origin,
-        },
+      const iframe = document.createElement('iframe')
+      const params = new URLSearchParams({
+        controls: '0',
+        rel: '0',
+        playsinline: '1',
+        enablejsapi: '1',
+        origin: window.location.origin,
+      })
+      iframe.title = 'Karaoke video'
+      iframe.className = 'h-full w-full border-0'
+      iframe.allow = 'autoplay; encrypted-media'
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin'
+      iframe.src = `https://www.youtube-nocookie.com/embed/?${params}`
+      host.replaceChildren(iframe)
+      playerRef.current = new YT.Player(iframe, {
         events: {
           onReady: () => {
             if (cancelled) return
-            try {
-              playerRef.current?.mute()
-            } catch {
-              // ignore
-            }
             setPlayerReady(true)
           },
+          onAutoplayBlocked: ({ target }: any) => {
+            const entry = loadedEntryRef.current
+            if (cancelled || !entry) return
+            soundEnabledRef.current = false
+            if (entry.muted) {
+              setPlaybackPrompt('play')
+              return
+            }
+            entry.muted = true
+            setPlaybackPrompt('sound')
+            target.mute()
+            target.playVideo()
+          },
+          onError: () => {
+            if (!cancelled && loadedEntryRef.current) setPlaybackPrompt(null)
+          },
           onStateChange: (ev: any) => {
-            // 0 = ended
-            const entryId = loadedEntryRef.current
-            if (!cancelled && ev?.data === 0 && entryId) {
-              void dispatch({ type: 'playback.ended', entryId, viewerId })
+            const entry = loadedEntryRef.current
+            if (cancelled || !entry) return
+            if (ev.data === 1) setPlaybackPrompt(entry.muted ? 'sound' : null)
+            if (ev.data === 0) {
+              void dispatch({ type: 'playback.ended', entryId: entry.id, viewerId })
             }
           },
         },
@@ -325,6 +341,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
     return () => {
       cancelled = true
+      loadedEntryRef.current = null
       playerRef.current?.destroy?.()
       playerRef.current = null
     }
@@ -337,22 +354,24 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
     try {
       if (!youtubeId || !playingEntryId || !state.isPlaying) {
+        if (!loadedEntryRef.current) return
         loadedEntryRef.current = null
         player.stopVideo?.()
+        setPlaybackPrompt(soundEnabledRef.current ? null : 'sound')
         return
       }
 
-      // Ensure correct video is loaded when a new song starts.
-      if (loadedEntryRef.current !== playingEntryId) {
-        loadedEntryRef.current = playingEntryId
-        player.loadVideoById?.(youtubeId)
-      }
-      if (unmuted) player.unMute?.()
-      else player.mute?.()
+      if (loadedEntryRef.current?.id === playingEntryId) return
+      const muted = !soundEnabledRef.current
+      loadedEntryRef.current = { id: playingEntryId, muted }
+      setPlaybackPrompt(muted ? 'sound' : null)
+      if (muted) player.mute()
+      else player.unMute()
+      player.loadVideoById(youtubeId)
     } catch {
       // ignore
     }
-  }, [state.isPlaying, unmuted, youtubeId, playingEntryId, playerReady])
+  }, [state.isPlaying, youtubeId, playingEntryId, playerReady])
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-black">
@@ -360,6 +379,16 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       <div className="absolute inset-0 z-0">
         <div ref={playerHostRef} className="h-full w-full" />
       </div>
+
+      {playerReady && playbackPrompt && (
+        <button
+          type="button"
+          className="absolute bottom-4 right-4 z-50 rounded-full border border-white/40 bg-black px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          onClick={enablePlayback}
+        >
+          {playbackPrompt === 'play' ? 'Start video with sound' : 'Enable sound'}
+        </button>
+      )}
 
       {/* Welcome image overlay (idle). Fades out before video shows. */}
       <motion.div

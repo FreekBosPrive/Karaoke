@@ -11,7 +11,7 @@ const origin = 'https://karaoke.freekbos.de'
 const secret = 'local-test-key'
 const song = { id: 'song_test01', youtubeId: 'song_test01', title: 'Test Song', artist: 'Test Artist' }
 
-function receive(socket, predicate) {
+function receive(socket, predicate, timeoutMs = 3500) {
   return new Promise((resolve, reject) => {
     function onMessage(bytes) {
       const message = JSON.parse(bytes.toString())
@@ -23,7 +23,7 @@ function receive(socket, predicate) {
     const timeout = setTimeout(() => {
       socket.off('message', onMessage)
       reject(new Error('WebSocket message timed out'))
-    }, 3500)
+    }, timeoutMs)
     socket.on('message', onMessage)
   })
 }
@@ -88,6 +88,8 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   artists.forEach(({ client }, index) => client.send(JSON.stringify({ type: 'heartbeat', displayName: `Singer ${index}` })))
   assert.equal((await hostPresence).people.length, 60)
   assert.equal(unauthorisedPresence, false)
+  const presenceStarted = performance.now()
+  const expiry = receive(host.client, message => message.type === 'presence' && message.people.length === 0, 7500)
 
   assert.equal((await act({ type: 'party.reset' }, 'host', 'invalid')).status, 403)
   const enqueue = { type: 'queue.enqueue', songId: song.id, singerName: 'Singer 0', deviceId: 'phone-0' }
@@ -135,4 +137,6 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal(recovered.initial.state.leaderboard[0].score, expectedScore)
   assert.equal(recovered.initial.state.leaderboard[0].songTitle, 'Test Artist — Test Song')
   assert.equal(catalogLookups, 2)
+  await expiry
+  assert.ok(performance.now() - presenceStarted >= 5900, 'artists stay listed until two heartbeats are missed')
 })

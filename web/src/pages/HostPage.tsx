@@ -164,7 +164,7 @@ export function HostPage() {
 
 function ActivePeopleCard() {
   const realtime = useRealtimePresence()
-  const [legacyPeople, setPeople] = useState<{ deviceId: string; displayName: string }[]>([])
+  const [legacyPeople, setPeople] = useState<{ deviceId: string; displayName: string; expiresAt: number }[]>([])
   const [legacyStatus, setStatus] = useState<'loading' | 'ok' | 'error'>('loading')
   const people = realtime.status === 'legacy' ? legacyPeople : realtime.people
   const status = realtime.status === 'legacy' ? legacyStatus : realtime.status === 'live' ? 'ok' : realtime.status === 'connecting' ? 'loading' : 'error'
@@ -175,11 +175,15 @@ function ActivePeopleCard() {
 
     const tick = async () => {
       try {
-        const res = await fetch('/api/presence/active?sinceSeconds=12', { credentials: 'include' })
+        const requestedAt = performance.now()
+        const res = await fetch('/api/presence/active', { credentials: 'include' })
         if (!res.ok) throw new Error(String(res.status))
-        const data = (await res.json()) as { people?: { deviceId: string; displayName: string }[] }
+        const data = (await res.json()) as { now: number; sinceSeconds: number; people?: { deviceId: string; displayName: string; lastSeenEpoch: number }[] }
         if (cancelled) return
-        setPeople((data.people ?? []).filter((p) => p.deviceId))
+        const receivedAt = performance.now()
+        setPeople((data.people ?? [])
+          .map(person => ({ ...person, expiresAt: requestedAt + person.lastSeenEpoch - data.now + data.sinceSeconds * 1000 }))
+          .filter(person => person.deviceId && person.expiresAt > receivedAt))
         setStatus('ok')
       } catch {
         if (cancelled) return
@@ -195,6 +199,16 @@ function ActivePeopleCard() {
       window.clearInterval(t)
     }
   }, [realtime.status])
+
+  useEffect(() => {
+    if (realtime.status !== 'legacy' || !legacyPeople.length) return
+    const nextExpiry = Math.min(...legacyPeople.map(person => person.expiresAt))
+    const timer = window.setTimeout(() => {
+      const cutoff = performance.now()
+      setPeople(current => current.filter(person => person.expiresAt > cutoff))
+    }, Math.max(1, Math.ceil(nextExpiry - performance.now())))
+    return () => window.clearTimeout(timer)
+  }, [legacyPeople, realtime.status])
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -217,7 +231,7 @@ function ActivePeopleCard() {
         )}
       </div>
 
-      <div className="mt-3 text-xs text-white/40">Artists send a heartbeat every 3s.</div>
+      <div className="mt-3 text-xs text-white/40">Artists send a heartbeat every 3s and go offline after two missed heartbeats.</div>
     </div>
   )
 }

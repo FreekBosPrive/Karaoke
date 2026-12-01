@@ -47,7 +47,7 @@ Clients submit **actions** (enqueue, reorder, start, react) and receive state up
 
 - All 40 artist phones, the host and the video page connect directly to the relay over `wss://`. Azure Functions issues short-lived tickets and remains the HTTP entry point for actions and authorization.
 - The relay processes validated actions in order. It batches adjacent reactions, never moves a reaction across a playback action, and pushes the accepted score and emoji events after the state is persisted.
-- A connection receives a current revisioned snapshot. Reconnects fetch fresh state from the relay; ordinary updates don't poll. Each artist heartbeats every three seconds while the browser is running. Only the authenticated host receives the presence roster. The video page renews a separate durable viewer lease.
+- A connection receives a current revisioned snapshot. Reconnects fetch fresh state from the relay; ordinary updates don't poll. Each artist sends a heartbeat every three seconds while the browser is running. Party People lists active artist sessions and removes a session after two missed heartbeats (six seconds since the last heartbeat). A fresh heartbeat puts the session back on the list. Only the authenticated host receives the roster. The video page renews a separate durable viewer lease.
 - Get Ready state goes only to the host and the intended artist. Browsers cannot publish scores or host actions via the socket.
 - Capacity target: 60 artist connections plus host and video in verification. Reaction latency target: 95% of accepted reactions visible within 250 ms on a good network, including a 40-phone burst.
 

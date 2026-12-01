@@ -10,6 +10,8 @@ The production table is `KaraokeCatalog` on `stkaraokeweufreek`, in `rg-karaoke-
 
 Use the official YouTube Data API for the KaraFun channel. The importer walks the uploads playlist, checks that videos are public and embeddable, and imports videos with the standard KaraFun song-title format. It upserts by video ID and does not delete existing rows. It is an operator command, not a scheduled job.
 
+Verify playback on the production video page before using tracks at a party. The Data API's embeddable flag does not guarantee playback on a specific site. If YouTube shows “Playback on other websites has been disabled by the video owner,” use a track that allows embedding on the site. That message is separate from browser autoplay restrictions: select **Enable sound** once on the video display, then start songs from the host page.
+
 1. Enable YouTube Data API v3 and set `YOUTUBE_API_KEY` in the operator shell. Never commit the key.
 2. Sign in with `az login` using an account that can write to `KaraokeCatalog`, or set `KARAOKE_STORAGE_CONNECTION_STRING` in the shell.
 3. From the repository root, run `npm ci --prefix web/api`, then `node ops/catalog/import-karafun.cjs`.
