@@ -89,6 +89,7 @@ Audience: screen-only (viewer display).
 - Fullscreen direct YouTube playback (KaraFun karaoke videos), without an iframe.
 - The stage app outputs audio and reuses a signed-in YouTube profile across launches.
 - The host page controls playback; the stage app does not offer playback controls.
+- A themed, beveled QR card stays in the bottom-right corner during idle and playback. It opens the public artist page at `https://karaoke.freekbos.de`. The frame follows the selected theme; the code stays black on white for scanning.
 - On natural completion, the stage reports the active queue entry to the backend for score finalization. On either natural completion or a host stop, it restores the welcome display.
 
 ### 5.2 Score overlay requirements

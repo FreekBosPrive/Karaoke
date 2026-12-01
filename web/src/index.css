@@ -37,6 +37,44 @@ body {
   background: transparent;
 }
 
+.stage-screen {
+  --stage-qr-size: clamp(7.5rem, 10.5vw, 13rem);
+  --stage-corner-gap: clamp(.65rem, 1.6vw, 1.75rem);
+}
+
+.stage-playback-error {
+  right: calc(var(--stage-qr-size) + var(--stage-corner-gap) + 1rem);
+}
+
+.stage-join-qr {
+  right: var(--stage-corner-gap);
+  bottom: var(--stage-corner-gap);
+  width: var(--stage-qr-size);
+  padding: clamp(.35rem, .55vw, .65rem);
+  border: 3px solid transparent;
+  border-radius: .85rem;
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--accent-b) 30%, #101018), #090910 75%) padding-box,
+    linear-gradient(145deg, var(--accent-a), var(--accent-b) 50%, #181820) border-box;
+  box-shadow: inset 1px 1px 1px #ffffff65, inset -2px -2px 2px #0008, 0 6px 24px #0009,
+    0 0 18px color-mix(in srgb, var(--accent-a) 40%, transparent);
+  text-align: center;
+}
+
+.stage-join-qr img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.stage-join-qr figcaption {
+  margin-top: .35rem;
+  color: #fff;
+  font-size: clamp(.63rem, .85vw, .92rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .ready-notice {
   border-color: var(--accent-a);
   background: radial-gradient(ellipse at top, color-mix(in srgb, var(--accent-b) 42%, #121020), #121020 72%);

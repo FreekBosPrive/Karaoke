@@ -289,9 +289,9 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [dispatch, ended, entryId, viewerId])
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="stage-screen relative min-h-screen overflow-hidden">
       {playback?.type === 'error' && (
-        <div role="status" className="absolute inset-x-4 bottom-8 z-50 text-center text-lg text-white">
+        <div role="status" className="stage-playback-error absolute bottom-8 left-4 z-50 text-center text-lg text-white">
           {playback.message} Ask the host to stop the song and start another one.
         </div>
       )}
@@ -413,6 +413,10 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           </div>
         </div>
       </div>
+      <figure className="stage-join-qr pointer-events-none absolute z-50">
+        <img src="/images/karaoke-join-qr.svg" alt="Scan to open the karaoke artist page" width={192} height={192} />
+        <figcaption>karaoke.freekbos.de</figcaption>
+      </figure>
     </div>
   )
 }
