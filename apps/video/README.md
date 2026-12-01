@@ -30,4 +30,4 @@ The production app loads the React graphics at `/stage-display` on the same Azur
 
 The same bridge cues the Windows app’s bundled sound effects. The build copies the source MP3s from `docs` into `Sounds` beside the executable. Keep that folder with the rest of the app when installing it; the cues do not play on the host or artist page.
 
-On the host page, open **Audio** and select **Apply levels** to set the Windows stage’s YouTube, Boom, and Applause volumes independently. The current song continues playing, and a channel set to 0% stays silent. The stage must be built with support for the audio mixer.
+On the host page, open **Audio** to set the Windows stage’s YouTube, Boom, and Applause volumes independently. Slider changes apply automatically while the current song continues playing. A channel set to 0% stays silent. The stage must be built with support for the audio mixer.

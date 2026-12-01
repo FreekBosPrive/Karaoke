@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useKaraokeActions, useKaraokeState } from '../state/store'
 import type { AudioLevels } from '../state/types'
@@ -31,24 +31,32 @@ function AudioMixer() {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const levels = { ...audioLevels, ...draft }
-  const changed = channels.some(({ key }) => levels[key] !== audioLevels[key])
+  const pending = Object.keys(draft).length > 0
 
-  async function apply() {
+  const saveLevels = useEffectEvent(async () => {
     setSaving(true)
-    setMessage('')
     const saved = await dispatch({ type: 'audio.setLevels', levels })
-    if (saved) setDraft({})
-    setMessage(saved ? 'Audio levels saved.' : 'Couldn’t save the audio levels. Please try again.')
+    setDraft(current => {
+      const remaining = { ...current }
+      for (const { key } of channels) {
+        if (remaining[key] === levels[key]) delete remaining[key]
+      }
+      return remaining
+    })
+    setMessage(saved ? '' : 'Couldn’t save the audio levels. Move a slider to try again.')
     setSaving(false)
-  }
+  })
+
+  useEffect(() => {
+    if (!pending || saving) return
+    const timer = window.setTimeout(() => { void saveLevels() }, 100)
+    return () => window.clearTimeout(timer)
+  }, [pending, saving])
 
   return (
-    <form className="mt-4 max-w-xl rounded-2xl border border-white/10 bg-white/5 p-5" onSubmit={event => {
-      event.preventDefault()
-      if (changed && !saving) void apply()
-    }}>
-      <h1 className="text-xl font-semibold">Stage audio</h1>
-      <p className="mt-1 text-sm text-white/70">Adjust each channel on the Windows video wall. Set a channel to 0% to mute it.</p>
+    <section className="mt-4 max-w-xl rounded-2xl border border-white/10 bg-white/5 p-5" aria-labelledby="stage-audio-heading">
+      <h1 id="stage-audio-heading" className="text-xl font-semibold">Stage audio</h1>
+      <p className="mt-1 text-sm text-white/70">Volume changes apply automatically on the Windows video wall. Set a channel to 0% to mute it.</p>
       <div className="mt-5 space-y-4">
         {channels.map(({ key, label }) => (
           <div key={key} className="rounded-xl bg-black/30 p-3">
@@ -56,7 +64,7 @@ function AudioMixer() {
               <label htmlFor={`audio-${key}`} className="font-semibold">{label}</label>
               <span className="tabular-nums text-white/80">{levels[key]}%</span>
             </div>
-            <input id={`audio-${key}`} type="range" min={0} max={100} value={levels[key]} disabled={saving}
+            <input id={`audio-${key}`} type="range" min={0} max={100} value={levels[key]}
               aria-valuetext={`${levels[key]} percent`} className="mt-2 w-full accent-[var(--accent-a)]"
               onChange={event => {
                 const value = event.currentTarget.valueAsNumber
@@ -66,10 +74,7 @@ function AudioMixer() {
           </div>
         ))}
       </div>
-      <button type="submit" disabled={!changed || saving} className="mt-5 rounded-xl bg-[var(--accent-a)] px-4 py-2 font-semibold text-black disabled:opacity-40">
-        {saving ? 'Applying…' : 'Apply levels'}
-      </button>
-      <p className="mt-2 text-sm text-white/80" role="status">{message}</p>
-    </form>
+      <p className="mt-2 text-sm text-white/80" role="status">{pending || saving ? 'Saving audio levels…' : message}</p>
+    </section>
   )
 }

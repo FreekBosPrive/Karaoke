@@ -249,7 +249,7 @@ export async function dispatch(action: KaraokeAction): Promise<boolean> {
       headers: { 'content-type': 'application/json', 'x-karaoke-device': getDeviceId() },
       body: JSON.stringify(action),
       redirect: 'error',
-      signal: action.type === 'reaction.send' ? AbortSignal.timeout(10_000) : undefined,
+      signal: action.type === 'reaction.send' || action.type === 'audio.setLevels' ? AbortSignal.timeout(10_000) : undefined,
     })
     if (res.ok || (action.type === 'reaction.send' && [409, 429].includes(res.status))) {
       const snapshot = await res.json()
