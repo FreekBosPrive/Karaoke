@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { getStageBridge, type StagePlaybackEvent } from '../app/stageBridge'
+import { getStageBridge, setStageSound, type StagePlaybackEvent } from '../app/stageBridge'
 import { getNowPlaying } from '../state/reducer'
 import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
@@ -45,6 +45,8 @@ function floatyId() {
 function clampPct(value: number) {
   return Math.max(0, Math.min(100, value))
 }
+
+const setLeadSound = (playing: boolean) => setStageSound('boom', playing)
 
 function makeSpotlights(): Spotlight[] {
   const base = [14, 36, 60, 84]
@@ -440,6 +442,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
               leaderFillPct={showLeader ? leaderBar : null}
               playingEntryId={state.isPlaying ? playingEntryId ?? null : null}
               isAhead={isBeatingLeader}
+              onLeadSound={setLeadSound}
             />
           </div>
         </div>

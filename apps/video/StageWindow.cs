@@ -24,6 +24,8 @@ internal sealed class StageWindow : Window
     private readonly TextBlock status = new() { FontSize = 23, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30), VerticalAlignment = VerticalAlignment.Center };
     private readonly Uri stageUrl;
     private YouTubePlayer? player;
+    private MediaPlayer? boom;
+    private MediaPlayer? applause;
     private bool reportTiming;
     private bool closed;
 
@@ -76,6 +78,8 @@ internal sealed class StageWindow : Window
                 }
 
                 player = new YouTubePlayer(video.CoreWebView2, ReportPlayback, ReportPlaybackProgress);
+                boom = OpenCue("Boom.mp3");
+                applause = OpenCue("Applause.mp3");
                 await graphics.EnsureCoreWebView2Async(environment);
                 if (closed) return;
                 var core = graphics.CoreWebView2;
@@ -85,7 +89,12 @@ internal sealed class StageWindow : Window
                 core.NavigationStarting += (_, args) =>
                 {
                     args.Cancel = !IsStageUrl(args.Uri);
-                    if (!args.Cancel) player.Stop();
+                    if (!args.Cancel)
+                    {
+                        player.Stop();
+                        boom?.Stop();
+                        applause?.Stop();
+                    }
                 };
                 core.NavigationCompleted += (_, args) =>
                 {
@@ -110,6 +119,8 @@ internal sealed class StageWindow : Window
         {
             closed = true;
             player?.Stop();
+            boom?.Close();
+            applause?.Close();
             graphics.Dispose();
             video.Dispose();
         };
@@ -168,14 +179,39 @@ internal sealed class StageWindow : Window
         using var document = JsonDocument.Parse(args.WebMessageAsJson);
         var data = document.RootElement;
         if (data.ValueKind != JsonValueKind.Object || !TryRead(data, "type", out var type)) return;
-        if (type == "stop") player.Stop();
+        if (type == "sound" && TryRead(data, "cue", out var cue) && data.TryGetProperty("playing", out var playing))
+        {
+            var sound = cue switch { "boom" => boom, "applause" => applause, _ => null };
+            if (sound is null) return;
+            if (playing.ValueKind == JsonValueKind.False) sound.Stop();
+            if (playing.ValueKind == JsonValueKind.True)
+            {
+                sound.Position = TimeSpan.Zero;
+                sound.Play();
+            }
+        }
+        if (type == "stop")
+        {
+            player.Stop();
+            boom?.Stop();
+        }
         if (type == "play" && TryRead(data, "entryId", out var entryId) &&
             TryRead(data, "youtubeId", out var youtubeId) && Regex.IsMatch(entryId, "\\A[a-zA-Z0-9_-]{1,128}\\z") &&
             Regex.IsMatch(youtubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
         {
+            applause?.Stop();
             reportTiming = data.TryGetProperty("reportTiming", out var timing) && timing.ValueKind == JsonValueKind.True;
             player.Play(entryId, youtubeId);
         }
+    }
+
+    private static MediaPlayer? OpenCue(string filename)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Sounds", filename);
+        if (!File.Exists(path)) return null;
+        var sound = new MediaPlayer();
+        sound.Open(new Uri(path));
+        return sound;
     }
 
     private static bool TryRead(JsonElement data, string key, out string value)

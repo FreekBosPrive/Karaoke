@@ -105,10 +105,13 @@ Visualization requirements:
 - Two bars at the top of the video: the leader’s name and song, and the current singer’s name. If there is no leader yet, show only the current singer’s bar. No backing panel, score numbers, or announcement text.
 - As the singer approaches the leader, their bar burns hotter and crackles with sparks.
 - Crossing strictly above the high score feels like breaking the sound barrier: the bar jolts violently, fire races along it, and shockwaves and sparks blast out across the stage.
+- The Windows stage plays the boom cue as soon as the singer takes the lead, 0.8 seconds ahead of the visual burst. The score continues updating immediately. Dropping back before the impact cancels the queued burst.
 - While ahead, the bar stays on fire and pumps thicker and thinner like it’s breathing heavily. At or below the leader, or when playback stops, the lead effects end. Reclaiming the lead triggers a fresh burst.
 - With reduced motion enabled, communicate the lead through color instead of shaking, pulsing, or flying particles.
 
 After a performance is finalized, the video wall fades in the leaderboard as it stood before the song. The singer’s bar holds the final score, charges, and flies into its official rank with theme-colored sparks as the other bars slide aside. The landing shakes and sends out a shockwave; a first-place finish adds fireworks. Existing entries keep precedence on a tie. A score outside the top 20 is shown without displacing anyone. The board sits centered horizontally near the top, inside an opaque, theme-colored bevel that leaves the join QR visible. It fades out about ten seconds after first appearing, returning to the welcome display. Starting a new song or resetting the party dismisses it immediately. Reduced motion shows the final standings without the flight, impact, or fade-out effects.
+
+The Windows stage plays applause when the bar lands in its official leaderboard position, or when that position appears with reduced motion enabled. A result outside the top 20 does not cue applause.
 
 ### 5.3 Emoji bubble animation
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { setStageSound } from '../app/stageBridge'
 import type { LeaderboardEntry } from '../state/types'
 import type { SingerScoreStyle } from '../theme/types'
 import { SparkBurst } from './SingerScoreEffects'
@@ -20,16 +21,23 @@ export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; 
   const podium = rank === 1
 
   useEffect(() => {
-    if (reducedMotion) return
-    const flight = window.setTimeout(() => setPhase('flight'), 1050)
-    const impact = window.setTimeout(() => setPhase('impact'), 1770)
-    const settle = window.setTimeout(() => setPhase('settled'), podium ? 3700 : 2670)
+    let cheering = false
+    const flight = reducedMotion ? undefined : window.setTimeout(() => setPhase('flight'), 1050)
+    const impact = window.setTimeout(() => {
+      if (!reducedMotion) setPhase('impact')
+      if (rank > 0) {
+        cheering = true
+        setStageSound('applause', true)
+      }
+    }, reducedMotion ? 0 : 1770)
+    const settle = reducedMotion ? undefined : window.setTimeout(() => setPhase('settled'), podium ? 3700 : 2670)
     return () => {
       window.clearTimeout(flight)
       window.clearTimeout(impact)
       window.clearTimeout(settle)
+      if (cheering) setStageSound('applause', false)
     }
-  }, [podium, reducedMotion])
+  }, [podium, rank, reducedMotion])
 
   const revealPhase = reducedMotion ? 'settled' : phase
   const charged = revealPhase === 'charge'

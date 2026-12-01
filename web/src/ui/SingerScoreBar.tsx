@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { SingerScoreStyle } from '../theme/types'
@@ -14,9 +14,11 @@ type SingerScoreBarProps = {
   playingEntryId: string | null
   isAhead: boolean
   compact?: boolean
+  onLeadSound?: (playing: boolean) => void
 }
 
 const impactDurationMs = 1900
+const boomLeadInMs = 800
 const embers = Array.from({ length: 14 }, (_, index) => ({
   '--origin': `${3 + (index * 37) % 94}%`,
   '--travel-x': `${-38 + (index * 37) % 91}px`,
@@ -42,22 +44,34 @@ function ScoreFlames({ scoreStyle }: { scoreStyle: SingerScoreStyle }) {
   )
 }
 
-export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playingEntryId, isAhead, compact = false }: SingerScoreBarProps) {
+export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playingEntryId, isAhead, compact = false, onLeadSound }: SingerScoreBarProps) {
   const reducedMotion = useReducedMotion()
-  const previous = useRef({ playingEntryId, leaderFillPct, isAhead, scoreStyle })
+  const previous = useRef({ playingEntryId, isAhead, scoreStyle })
+  const readCrossing = useEffectEvent(() => ({ leaderFillPct, onLeadSound }))
   const [impact, setImpact] = useState<{ entryId: string; origin: number; style: SingerScoreStyle } | null>(null)
 
   useEffect(() => {
     const last = previous.current
     const samePerformance = last.playingEntryId === playingEntryId && last.scoreStyle === scoreStyle
-    previous.current = { playingEntryId, leaderFillPct, isAhead, scoreStyle }
+    previous.current = { playingEntryId, isAhead, scoreStyle }
 
-    if (!playingEntryId || !samePerformance || !isAhead || reducedMotion) {
+    if (!playingEntryId || !samePerformance || !isAhead) {
       setImpact(null)
-    } else if (!last.isAhead && last.leaderFillPct !== null && leaderFillPct !== null) {
-      setImpact({ entryId: playingEntryId, origin: compact ? 78 : leaderFillPct, style: scoreStyle })
+      return
     }
-  }, [playingEntryId, isAhead, leaderFillPct, reducedMotion, scoreStyle, compact])
+    const crossing = readCrossing()
+    if (last.isAhead || crossing.leaderFillPct === null) return
+
+    const origin = compact ? 78 : crossing.leaderFillPct
+    crossing.onLeadSound?.(true)
+    const timer = reducedMotion ? undefined : window.setTimeout(
+      () => setImpact({ entryId: playingEntryId, origin, style: scoreStyle }), crossing.onLeadSound ? boomLeadInMs : 0,
+    )
+    return () => {
+      window.clearTimeout(timer)
+      crossing.onLeadSound?.(false)
+    }
+  }, [playingEntryId, isAhead, reducedMotion, scoreStyle, compact])
 
   useEffect(() => {
     if (!impact) return

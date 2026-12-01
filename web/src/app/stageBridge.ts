@@ -6,8 +6,10 @@ export type StagePlaybackEvent = {
   message?: string
 } | ({ type: 'progress' } & PlaybackProgress)
 
+type StageSound = 'boom' | 'applause'
+
 type StageBridge = {
-  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'stop' }): void
+  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'stop' } | { type: 'sound'; cue: StageSound; playing: boolean }): void
   addEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent>) => void): void
   removeEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent>) => void): void
 }
@@ -22,4 +24,8 @@ export function getStageBridge() {
   return window.karaokeStage === true
     ? (window as Window & { chrome?: { webview?: StageBridge } }).chrome?.webview
     : undefined
+}
+
+export function setStageSound(cue: StageSound, playing: boolean) {
+  getStageBridge()?.postMessage({ type: 'sound', cue, playing })
 }
