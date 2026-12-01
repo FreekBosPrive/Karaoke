@@ -675,7 +675,9 @@
     "partitionKey": "karafun",
     "rowKey": "IK8er6b363U",
     "title": "Take on Me",
-    "artist": "a-ha"
+    "artist": "a-ha",
+    "originalYoutubeId": "djV11Xbc914",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -759,19 +761,25 @@
     "partitionKey": "karafun",
     "rowKey": "BzgGqKeMuMs",
     "title": "Chiquitita",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "p4QqMKe3rwY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "7fCMws3U2zE",
     "title": "Dancing Queen",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "xFrGuyw1V8s",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "tRLGpY8ErGk",
     "title": "Does Your Mother Know",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "WkL7Fkigfn8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -783,25 +791,33 @@
     "partitionKey": "karafun",
     "rowKey": "M7D8VPLmbbw",
     "title": "Eagle",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "dDI7x1nwTUw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "-k5lU5QP-yE",
     "title": "Fernando",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "dQsjAbZDx-4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ETjlUOVBEJ4",
     "title": "Gimme! Gimme! Gimme! (A Man After Midnight)",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "XEjLoHdbVeE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "J3fBefc1_js",
     "title": "Happy New Year",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "3Uo0JAUWijM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -813,7 +829,9 @@
     "partitionKey": "karafun",
     "rowKey": "E-tPyIEUQBA",
     "title": "I Do, I Do, I Do, I Do, I Do",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "tW3HN_pvbE4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -825,13 +843,17 @@
     "partitionKey": "karafun",
     "rowKey": "WgJXLYg4EmU",
     "title": "I Still Have Faith in You",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "pAzEY1MfXrQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "bgVDvNUdrNA",
     "title": "Knowing Me, Knowing You",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "iUrzicaiRLU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -843,13 +865,17 @@
     "partitionKey": "karafun",
     "rowKey": "NcBBH6juEUI",
     "title": "Mamma Mia",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "unfzfe8f9NI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "dYW25j8-XDk",
     "title": "Money, Money, Money",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "ETxmCCsMoD0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -861,13 +887,17 @@
     "partitionKey": "karafun",
     "rowKey": "S4nzaTL1MQg",
     "title": "One of Us",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "IIKAe8Wi0S0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "BqKwaGd6k0c",
     "title": "Ring Ring",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "TL0EoXdpOqg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -879,7 +909,9 @@
     "partitionKey": "karafun",
     "rowKey": "NYSG64wzbrs",
     "title": "S.O.S.",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "cvChjHcABPA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -891,37 +923,49 @@
     "partitionKey": "karafun",
     "rowKey": "7m1Tor6D39E",
     "title": "Super Trouper",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "BshxCIjNEjY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "2um2VAxs6Hk",
     "title": "Take a Chance on Me",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "-crgQGdpZR0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "GRXO2tyqknE",
     "title": "Thank You for the Music",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "0dcbw4IEY5w",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "5t0FiVZzAN4",
     "title": "The Day Before You Came",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "1HnOFwqpLRQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "vSUG3VkDKHY",
     "title": "The Winner Takes It All",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "92cwKCU8Z5c",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "YM1t61FU_d0",
     "title": "Voulez-Vous",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "za05HBtGsgU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -933,7 +977,9 @@
     "partitionKey": "karafun",
     "rowKey": "ldaCO70K38g",
     "title": "When All Is Said And Done",
-    "artist": "ABBA"
+    "artist": "ABBA",
+    "originalYoutubeId": "tUh4u-lYEhM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1149,7 +1195,9 @@
     "partitionKey": "karafun",
     "rowKey": "tK7E0UbSqvo",
     "title": "Chasing Pavements",
-    "artist": "Adele"
+    "artist": "Adele",
+    "originalYoutubeId": "08DjMT-qR9g",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1191,7 +1239,9 @@
     "partitionKey": "karafun",
     "rowKey": "CZCfSItYPLE",
     "title": "Easy on Me",
-    "artist": "Adele"
+    "artist": "Adele",
+    "originalYoutubeId": "U3ASj1L6_sY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1215,7 +1265,9 @@
     "partitionKey": "karafun",
     "rowKey": "uYHITNpdgkc",
     "title": "Hello",
-    "artist": "Adele"
+    "artist": "Adele",
+    "originalYoutubeId": "YQHsXMglC9A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1245,7 +1297,9 @@
     "partitionKey": "karafun",
     "rowKey": "7qDIai7xX8E",
     "title": "Make You Feel My Love",
-    "artist": "Adele"
+    "artist": "Adele",
+    "originalYoutubeId": "0put0_a--Ng",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1269,7 +1323,9 @@
     "partitionKey": "karafun",
     "rowKey": "ey_Z3TzwstA",
     "title": "Oh My God",
-    "artist": "Adele"
+    "artist": "Adele",
+    "originalYoutubeId": "niG3YMU6jFk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1287,7 +1343,9 @@
     "partitionKey": "karafun",
     "rowKey": "lgm4izk7qag",
     "title": "Rolling in the Deep",
-    "artist": "Adele"
+    "artist": "Adele",
+    "originalYoutubeId": "rYEDA3JcQqw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1341,7 +1399,9 @@
     "partitionKey": "karafun",
     "rowKey": "KhX4QjANY0I",
     "title": "Someone Like You",
-    "artist": "Adele"
+    "artist": "Adele",
+    "originalYoutubeId": "hLQl3WQQoQ0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1377,7 +1437,9 @@
     "partitionKey": "karafun",
     "rowKey": "CYAr_bpurLI",
     "title": "Angel",
-    "artist": "Aerosmith"
+    "artist": "Aerosmith",
+    "originalYoutubeId": "CBTOGVb_cQg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1389,13 +1451,17 @@
     "partitionKey": "karafun",
     "rowKey": "i7u6-ieBhwk",
     "title": "Crazy",
-    "artist": "Aerosmith"
+    "artist": "Aerosmith",
+    "originalYoutubeId": "NMNgbISmF4I",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "694rvtobq0g",
     "title": "Cryin'",
-    "artist": "Aerosmith"
+    "artist": "Aerosmith",
+    "originalYoutubeId": "qfNmyxV2Ncw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1407,7 +1473,9 @@
     "partitionKey": "karafun",
     "rowKey": "GKFHiK4JGJk",
     "title": "Dude (Looks Like A Lady)",
-    "artist": "Aerosmith"
+    "artist": "Aerosmith",
+    "originalYoutubeId": "nf0oXY4nDxE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1419,13 +1487,17 @@
     "partitionKey": "karafun",
     "rowKey": "ze5D-jkh4NM",
     "title": "Janie's Got A Gun",
-    "artist": "Aerosmith"
+    "artist": "Aerosmith",
+    "originalYoutubeId": "RqQn2ADZE1A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "pzWDiUcUg8E",
     "title": "Livin' on the Edge",
-    "artist": "Aerosmith"
+    "artist": "Aerosmith",
+    "originalYoutubeId": "7nqcL0mjMjw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -1443,7 +1515,9 @@
     "partitionKey": "karafun",
     "rowKey": "IP-s-KK1Z2E",
     "title": "What It Takes",
-    "artist": "Aerosmith"
+    "artist": "Aerosmith",
+    "originalYoutubeId": "CSnuQcFgvDo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -2871,7 +2945,9 @@
     "partitionKey": "karafun",
     "rowKey": "bHWGue6zVFg",
     "title": "Back to Black",
-    "artist": "Amy Winehouse"
+    "artist": "Amy Winehouse",
+    "originalYoutubeId": "TJAfLE39ZZ8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -2901,13 +2977,17 @@
     "partitionKey": "karafun",
     "rowKey": "OahDTy20VVc",
     "title": "Just Friends",
-    "artist": "Amy Winehouse"
+    "artist": "Amy Winehouse",
+    "originalYoutubeId": "IvRnrIv3mpM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "RZuGZ5VGwmw",
     "title": "Love Is a Losing Game",
-    "artist": "Amy Winehouse"
+    "artist": "Amy Winehouse",
+    "originalYoutubeId": "nMO5Ko_77Hk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -2931,7 +3011,9 @@
     "partitionKey": "karafun",
     "rowKey": "bmcb1DpX1s8",
     "title": "Rehab",
-    "artist": "Amy Winehouse"
+    "artist": "Amy Winehouse",
+    "originalYoutubeId": "KUmZp8pR1uc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -2943,13 +3025,17 @@
     "partitionKey": "karafun",
     "rowKey": "fAFKW3vcZeQ",
     "title": "Stronger Than Me",
-    "artist": "Amy Winehouse"
+    "artist": "Amy Winehouse",
+    "originalYoutubeId": "7CYE0DYIbaw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "FKg2-DW32N8",
     "title": "Tears Dry On Their Own",
-    "artist": "Amy Winehouse"
+    "artist": "Amy Winehouse",
+    "originalYoutubeId": "ojdbDYahiCQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -3003,7 +3089,9 @@
     "partitionKey": "karafun",
     "rowKey": "YcrAgGTVnk0",
     "title": "You Know I'm No Good",
-    "artist": "Amy Winehouse"
+    "artist": "Amy Winehouse",
+    "originalYoutubeId": "b-I2s5zRbHg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5457,13 +5545,17 @@
     "partitionKey": "karafun",
     "rowKey": "bIqR1W43Mfg",
     "title": "Ego",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "hbnPkK76Ask",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "xB6qOBhQzrg",
     "title": "Halo",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "bnVUHWCynig",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5487,37 +5579,49 @@
     "partitionKey": "karafun",
     "rowKey": "k3svr3hwLGc",
     "title": "If I Were a Boy",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "AWpsOqh8q0M",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "k43RHnpE5Y0",
     "title": "Irreplaceable",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "2EwViQxSJJQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "XwpXpPA4ME4",
     "title": "Love On Top",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "Ob7vObnFUJc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "-l8q0l0q3A8",
     "title": "Partition",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "pZ12_E5R3qc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "-zWY_oEPsX8",
     "title": "Single Ladies (Put a Ring on It)",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "4m1EFMoRFvY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "9iJnuDCm7Uo",
     "title": "Sweet Dreams (Beautiful Nightmare)",
-    "artist": "Beyoncé"
+    "artist": "Beyoncé",
+    "originalYoutubeId": "JlxByc0-V40",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5673,7 +5777,9 @@
     "partitionKey": "karafun",
     "rowKey": "fiigx8wPa-A",
     "title": "Bad Guy",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "DyDfgMOUjCI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5685,7 +5791,9 @@
     "partitionKey": "karafun",
     "rowKey": "qrrWodGcbJ0",
     "title": "Bellyache",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "gBRi6aZJGj4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5697,19 +5805,25 @@
     "partitionKey": "karafun",
     "rowKey": "gDz89BTPIyc",
     "title": "BIRDS OF A FEATHER",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "V9PVRfjEBTI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "jKsTJC7eCIY",
     "title": "Bury a Friend",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "HUHC9tYz8ik",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "vGGmMmnoPf8",
     "title": "Everything I Wanted",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "EgBJmlPo8Xw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5721,7 +5835,9 @@
     "partitionKey": "karafun",
     "rowKey": "R3iPanWc6Z0",
     "title": "Happier Than Ever",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "5GJWxDKyk3A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5739,13 +5855,17 @@
     "partitionKey": "karafun",
     "rowKey": "yocV8Sh8N3s",
     "title": "Idontwannabeyouanymore",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "-tn2S3kJlyU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "VikxT6ld8eE",
     "title": "Lunch",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "MB3VkzPdgLA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5757,13 +5877,17 @@
     "partitionKey": "karafun",
     "rowKey": "EDG_IXB8NjI",
     "title": "My Future",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "Dm9Zf1WYQ_A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ZMxvV1t5Yg0",
     "title": "Ocean Eyes",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "viimfQi_pUw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5781,7 +5905,9 @@
     "partitionKey": "karafun",
     "rowKey": "vD--j1-OcgU",
     "title": "When the Party's Over",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "pbMwTqkKSps",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -5793,7 +5919,9 @@
     "partitionKey": "karafun",
     "rowKey": "v1PrywKPNrc",
     "title": "Your Power",
-    "artist": "Billie Eilish"
+    "artist": "Billie Eilish",
+    "originalYoutubeId": "fzeWc3zh01g",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -7059,19 +7187,25 @@
     "partitionKey": "karafun",
     "rowKey": "xiiEwokvEYs",
     "title": "Always",
-    "artist": "Bon Jovi"
+    "artist": "Bon Jovi",
+    "originalYoutubeId": "9BMwcO6_hyA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "_t1GpHqxIg8",
     "title": "Bad Medicine",
-    "artist": "Bon Jovi"
+    "artist": "Bon Jovi",
+    "originalYoutubeId": "eOUtsybozjg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "KcfHy_WBNvY",
     "title": "Bed of Roses",
-    "artist": "Bon Jovi"
+    "artist": "Bon Jovi",
+    "originalYoutubeId": "NvR60Wg9R7Q",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -7095,13 +7229,17 @@
     "partitionKey": "karafun",
     "rowKey": "bMxj9-62aiQ",
     "title": "It's My Life",
-    "artist": "Bon Jovi"
+    "artist": "Bon Jovi",
+    "originalYoutubeId": "vx2u5uUu3DE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "FDN5GYvEzvc",
     "title": "Livin' on a Prayer",
-    "artist": "Bon Jovi"
+    "artist": "Bon Jovi",
+    "originalYoutubeId": "lDK9QqIzhwk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -7119,7 +7257,9 @@
     "partitionKey": "karafun",
     "rowKey": "SVhO4r_g0Rw",
     "title": "Wanted Dead or Alive",
-    "artist": "Bon Jovi"
+    "artist": "Bon Jovi",
+    "originalYoutubeId": "SRvCvsRp5ho",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -7131,7 +7271,9 @@
     "partitionKey": "karafun",
     "rowKey": "R5NrVs33-xY",
     "title": "You Give Love a Bad Name",
-    "artist": "Bon Jovi"
+    "artist": "Bon Jovi",
+    "originalYoutubeId": "KrZHPOeOxQQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -8163,7 +8305,9 @@
     "partitionKey": "karafun",
     "rowKey": "EoxSwZ1Qz7g",
     "title": "Born in the USA",
-    "artist": "Bruce Springsteen"
+    "artist": "Bruce Springsteen",
+    "originalYoutubeId": "EPhWR4d3FJQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -8175,7 +8319,9 @@
     "partitionKey": "karafun",
     "rowKey": "8mAPPgO0UHU",
     "title": "Dancing in the Dark",
-    "artist": "Bruce Springsteen"
+    "artist": "Bruce Springsteen",
+    "originalYoutubeId": "129kuDCQtHs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -8187,13 +8333,17 @@
     "partitionKey": "karafun",
     "rowKey": "7kwifhV6pmM",
     "title": "Girls in Their Summer Clothes",
-    "artist": "Bruce Springsteen"
+    "artist": "Bruce Springsteen",
+    "originalYoutubeId": "oU1ylbJ-V7U",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "S-3avUXEN-8",
     "title": "Glory Days",
-    "artist": "Bruce Springsteen"
+    "artist": "Bruce Springsteen",
+    "originalYoutubeId": "6vQpW9XRiyM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -8211,7 +8361,9 @@
     "partitionKey": "karafun",
     "rowKey": "vs34tDnIhfs",
     "title": "I'm on Fire",
-    "artist": "Bruce Springsteen"
+    "artist": "Bruce Springsteen",
+    "originalYoutubeId": "lrpXArn3hII",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -8235,7 +8387,9 @@
     "partitionKey": "karafun",
     "rowKey": "iBzjbPs3CFk",
     "title": "One Step Up",
-    "artist": "Bruce Springsteen"
+    "artist": "Bruce Springsteen",
+    "originalYoutubeId": "MkFQHScyti0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -9819,7 +9973,9 @@
     "partitionKey": "karafun",
     "rowKey": "fIxg46Q5BJM",
     "title": "Believe",
-    "artist": "Cher"
+    "artist": "Cher",
+    "originalYoutubeId": "nZXRV4MezEw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -9861,13 +10017,17 @@
     "partitionKey": "karafun",
     "rowKey": "MfQxprP2q-0",
     "title": "I Found Someone",
-    "artist": "Cher"
+    "artist": "Cher",
+    "originalYoutubeId": "ykIRhszzm9U",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "3hAy-YOCesA",
     "title": "If I Could Turn Back Time",
-    "artist": "Cher"
+    "artist": "Cher",
+    "originalYoutubeId": "9n3A_-HRFfc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -9879,7 +10039,9 @@
     "partitionKey": "karafun",
     "rowKey": "pZa6IC1C7yg",
     "title": "Love and Understanding",
-    "artist": "Cher"
+    "artist": "Cher",
+    "originalYoutubeId": "nWG7LsIo6nU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -9927,7 +10089,9 @@
     "partitionKey": "karafun",
     "rowKey": "cZ425ASRjII",
     "title": "Walking in Memphis",
-    "artist": "Cher"
+    "artist": "Cher",
+    "originalYoutubeId": "gOJTKpzqk6M",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11619,13 +11783,17 @@
     "partitionKey": "karafun",
     "rowKey": "2r4JD4Vz0Lo",
     "title": "A Sky Full of Stars",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "VPRjCeoBqrI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "3DEtuKzLCK8",
     "title": "Adventure of a Lifetime",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "QtXby3twMmI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11637,7 +11805,9 @@
     "partitionKey": "karafun",
     "rowKey": "sGTmJ2f90Sc",
     "title": "Clocks",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "d020hcWA_Wg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11649,7 +11819,9 @@
     "partitionKey": "karafun",
     "rowKey": "fRCgSvuWkQw",
     "title": "Fix You",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "k4V3Mo61fJM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11661,7 +11833,9 @@
     "partitionKey": "karafun",
     "rowKey": "kN-Q76k6Zf4",
     "title": "Higher Power",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "3lfnR7OhZY8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11679,7 +11853,9 @@
     "partitionKey": "karafun",
     "rowKey": "9isd_KIvCWQ",
     "title": "Paradise",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "1G4isv_Fylg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11691,7 +11867,9 @@
     "partitionKey": "karafun",
     "rowKey": "oTm-D8c-TpM",
     "title": "The Scientist",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "RB-RcX5DS5A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11709,7 +11887,9 @@
     "partitionKey": "karafun",
     "rowKey": "4DoNSYU4GmI",
     "title": "Viva La Vida",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "dvgZkm1xWPE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -11721,7 +11901,9 @@
     "partitionKey": "karafun",
     "rowKey": "xeEegnhKsbw",
     "title": "Yellow",
-    "artist": "Coldplay"
+    "artist": "Coldplay",
+    "originalYoutubeId": "yKNxeF4KMsY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -12453,25 +12635,33 @@
     "partitionKey": "karafun",
     "rowKey": "fKNguSQaBxc",
     "title": "Girls Just Want to Have Fun",
-    "artist": "Cyndi Lauper"
+    "artist": "Cyndi Lauper",
+    "originalYoutubeId": "PIb6AZdTr-A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "8tqQ7EXKWNo",
     "title": "I Drove All Night",
-    "artist": "Cyndi Lauper"
+    "artist": "Cyndi Lauper",
+    "originalYoutubeId": "2y1TZXc5DiY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "PfJxdX_U7LE",
     "title": "Time After Time",
-    "artist": "Cyndi Lauper"
+    "artist": "Cyndi Lauper",
+    "originalYoutubeId": "VdQY7BusJNU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "5mULrP-y8Ec",
     "title": "True Colors",
-    "artist": "Cyndi Lauper"
+    "artist": "Cyndi Lauper",
+    "originalYoutubeId": "LPn0KFlbqX8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -13281,7 +13471,9 @@
     "partitionKey": "karafun",
     "rowKey": "PTQUeTrdh3Y",
     "title": "Ashes to Ashes",
-    "artist": "David Bowie"
+    "artist": "David Bowie",
+    "originalYoutubeId": "HyMm4rJemtI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -13293,7 +13485,9 @@
     "partitionKey": "karafun",
     "rowKey": "hbqdZvWJw1M",
     "title": "China Girl",
-    "artist": "David Bowie"
+    "artist": "David Bowie",
+    "originalYoutubeId": "_YC3sTbAPcU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -13305,7 +13499,9 @@
     "partitionKey": "karafun",
     "rowKey": "zk_jFyM7MtM",
     "title": "Heroes",
-    "artist": "David Bowie"
+    "artist": "David Bowie",
+    "originalYoutubeId": "lXgkuM2NhYI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -13317,13 +13513,17 @@
     "partitionKey": "karafun",
     "rowKey": "7JVTNEAPz_0",
     "title": "Life On Mars?",
-    "artist": "David Bowie"
+    "artist": "David Bowie",
+    "originalYoutubeId": "AZKcl4-tcuo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "8bRlZEgcpSE",
     "title": "Modern Love",
-    "artist": "David Bowie"
+    "artist": "David Bowie",
+    "originalYoutubeId": "HivQqTtiHVw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -13341,7 +13541,9 @@
     "partitionKey": "karafun",
     "rowKey": "UJa8azw5Cg8",
     "title": "Space Oddity",
-    "artist": "David Bowie"
+    "artist": "David Bowie",
+    "originalYoutubeId": "iYYRH4apXDo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14169,7 +14371,9 @@
     "partitionKey": "karafun",
     "rowKey": "L_c_RahrvWU",
     "title": "Enjoy the Silence",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "aGSKrC7dGcY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14187,7 +14391,9 @@
     "partitionKey": "karafun",
     "rowKey": "YfhAYsDVTMI",
     "title": "I Feel You",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "iTKJ_itifQg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14199,7 +14405,9 @@
     "partitionKey": "karafun",
     "rowKey": "9tUqluW9K3I",
     "title": "It's No Good",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "_-QPvffO1gs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14211,25 +14419,33 @@
     "partitionKey": "karafun",
     "rowKey": "d4vjsCDH3CY",
     "title": "Never Let Me Down Again",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "snILjFUkk_A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "oG6AOTdc14Q",
     "title": "People Are People",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "MzGnX-MbYE4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "nH5zFLfS-6I",
     "title": "Personal Jesus",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "u1xrNaTO1bI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "YhBRa3sNwgc",
     "title": "Policy of Truth",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "M2VBmHOYpV8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14253,7 +14469,9 @@
     "partitionKey": "karafun",
     "rowKey": "4uTDBmcXoLk",
     "title": "Strangelove",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "MHRabky4Ajc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14265,7 +14483,9 @@
     "partitionKey": "karafun",
     "rowKey": "Zr2yZDdp18Q",
     "title": "Walking in My Shoes",
-    "artist": "Depeche Mode"
+    "artist": "Depeche Mode",
+    "originalYoutubeId": "GrC_yuzO-Ss",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14901,7 +15121,9 @@
     "partitionKey": "karafun",
     "rowKey": "wihgnWyNaDw",
     "title": "Brothers in Arms",
-    "artist": "Dire Straits"
+    "artist": "Dire Straits",
+    "originalYoutubeId": "jhdFe3evXpk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -14919,19 +15141,25 @@
     "partitionKey": "karafun",
     "rowKey": "bSjWmE2mpbU",
     "title": "Romeo and Juliet",
-    "artist": "Dire Straits"
+    "artist": "Dire Straits",
+    "originalYoutubeId": "rC95MEenIxA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "iUDICCS3wJI",
     "title": "So Far Away",
-    "artist": "Dire Straits"
+    "artist": "Dire Straits",
+    "originalYoutubeId": "YIHMPc6ZCuI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "mhfKWBKbB4M",
     "title": "Walk of Life",
-    "artist": "Dire Straits"
+    "artist": "Dire Straits",
+    "originalYoutubeId": "kd9TlGDZGkI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -15969,7 +16197,9 @@
     "partitionKey": "karafun",
     "rowKey": "6DeAO5PSQhE",
     "title": "Don't Start Now",
-    "artist": "Dua Lipa"
+    "artist": "Dua Lipa",
+    "originalYoutubeId": "oygrmJFKYZY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -15981,13 +16211,17 @@
     "partitionKey": "karafun",
     "rowKey": "qiNP70QK7XY",
     "title": "Houdini",
-    "artist": "Dua Lipa"
+    "artist": "Dua Lipa",
+    "originalYoutubeId": "suAR1PYFNYA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "NlY1p8XNkvk",
     "title": "IDGAF",
-    "artist": "Dua Lipa"
+    "artist": "Dua Lipa",
+    "originalYoutubeId": "Mgfe5tIwOj0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -15999,25 +16233,33 @@
     "partitionKey": "karafun",
     "rowKey": "_PHeCPMWpa8",
     "title": "Love Again",
-    "artist": "Dua Lipa"
+    "artist": "Dua Lipa",
+    "originalYoutubeId": "BC19kwABFwc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "LclDPvk0yVE",
     "title": "New Rules",
-    "artist": "Dua Lipa"
+    "artist": "Dua Lipa",
+    "originalYoutubeId": "k2qgadSvNyU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "4onQ_iCvv-k",
     "title": "Physical",
-    "artist": "Dua Lipa"
+    "artist": "Dua Lipa",
+    "originalYoutubeId": "9HDEHj2yzew",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "djh1saUFMxE",
     "title": "Training Season",
-    "artist": "Dua Lipa"
+    "artist": "Dua Lipa",
+    "originalYoutubeId": "ZjBZ8MUnB0E",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16077,13 +16319,17 @@
     "partitionKey": "karafun",
     "rowKey": "kCO7xz2e6DM",
     "title": "Hungry Like The Wolf",
-    "artist": "Duran Duran"
+    "artist": "Duran Duran",
+    "originalYoutubeId": "oJL-lCzEXgI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "TLiTVi2OxmE",
     "title": "Rio",
-    "artist": "Duran Duran"
+    "artist": "Duran Duran",
+    "originalYoutubeId": "nTizYn3-QN0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16419,7 +16665,9 @@
     "partitionKey": "karafun",
     "rowKey": "1XQv4Br7p2k",
     "title": "Bad Habits",
-    "artist": "Ed Sheeran"
+    "artist": "Ed Sheeran",
+    "originalYoutubeId": "orJSJGHjBLI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16437,7 +16685,9 @@
     "partitionKey": "karafun",
     "rowKey": "xTqK4TkHLBk",
     "title": "Castle on the Hill",
-    "artist": "Ed Sheeran"
+    "artist": "Ed Sheeran",
+    "originalYoutubeId": "K0ibBPhiaG0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16455,7 +16705,9 @@
     "partitionKey": "karafun",
     "rowKey": "v2UCxEP0HV8",
     "title": "Perfect",
-    "artist": "Ed Sheeran"
+    "artist": "Ed Sheeran",
+    "originalYoutubeId": "2Vv-BfVoq4g",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16467,19 +16719,25 @@
     "partitionKey": "karafun",
     "rowKey": "touAV0oYzoI",
     "title": "Photograph",
-    "artist": "Ed Sheeran"
+    "artist": "Ed Sheeran",
+    "originalYoutubeId": "nSDgHBxUbVQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "2__oXZxu7rA",
     "title": "Shape of You",
-    "artist": "Ed Sheeran"
+    "artist": "Ed Sheeran",
+    "originalYoutubeId": "JGwWNGJdvx8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "YrtzOW3YsWg",
     "title": "Shivers",
-    "artist": "Ed Sheeran"
+    "artist": "Ed Sheeran",
+    "originalYoutubeId": "Il0S8BoucSA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16503,7 +16761,9 @@
     "partitionKey": "karafun",
     "rowKey": "5Ub9h3JK3Ps",
     "title": "Thinking Out Loud",
-    "artist": "Ed Sheeran"
+    "artist": "Ed Sheeran",
+    "originalYoutubeId": "lp-EO5I60KA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16785,7 +17045,9 @@
     "partitionKey": "karafun",
     "rowKey": "xWkpPV0U4EM",
     "title": "Don't Bring Me Down",
-    "artist": "Electric Light Orchestra"
+    "artist": "Electric Light Orchestra",
+    "originalYoutubeId": "z9nkzaOPP6g",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16797,13 +17059,17 @@
     "partitionKey": "karafun",
     "rowKey": "7LnioL9iJqU",
     "title": "Last Train To London",
-    "artist": "Electric Light Orchestra"
+    "artist": "Electric Light Orchestra",
+    "originalYoutubeId": "Up4WjdabA2c",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "nP6S-2G835w",
     "title": "Livin' Thing",
-    "artist": "Electric Light Orchestra"
+    "artist": "Electric Light Orchestra",
+    "originalYoutubeId": "lvBOZCrJsAI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -16815,19 +17081,25 @@
     "partitionKey": "karafun",
     "rowKey": "1A3kf7dq_14",
     "title": "Mr. Blue Sky",
-    "artist": "Electric Light Orchestra"
+    "artist": "Electric Light Orchestra",
+    "originalYoutubeId": "aQUlA8Hcv4s",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "Z_9a6pT7jOY",
     "title": "Rock 'n' Roll Is King",
-    "artist": "Electric Light Orchestra"
+    "artist": "Electric Light Orchestra",
+    "originalYoutubeId": "21VeAmPOBzI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "kENvRSOy448",
     "title": "Shine a Little Love",
-    "artist": "Electric Light Orchestra"
+    "artist": "Electric Light Orchestra",
+    "originalYoutubeId": "GJuTIxwQw0k",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -17301,13 +17573,17 @@
     "partitionKey": "karafun",
     "rowKey": "NhksbpxcTHI",
     "title": "I Guess That's Why They Call It the Blues",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "h6KYAVn8ons",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "VSGhBkBtjdk",
     "title": "I'm Still Standing",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "ZHwVBirqD2s",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -17349,19 +17625,25 @@
     "partitionKey": "karafun",
     "rowKey": "CzAWNQesx1w",
     "title": "Rocket Man (I Think It's Going to Be a Long, Long Time)",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "DtVBCG6ThDk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "vi5cMJlaF5Y",
     "title": "Sacrifice",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "NrLkTZrPZA4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "cuzVgMOJ1LI",
     "title": "Sad Songs (Say So Much)",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "X23v5_K7cXk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -17385,7 +17667,9 @@
     "partitionKey": "karafun",
     "rowKey": "d0JGwAxkDC0",
     "title": "Sorry Seems to Be the Hardest Word",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "c3nScN89Klo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -17409,13 +17693,17 @@
     "partitionKey": "karafun",
     "rowKey": "-7f1A1cxYvk",
     "title": "The One",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "85B_REWeNcM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ZUAtnXVCG2Y",
     "title": "Tiny Dancer",
-    "artist": "Elton John"
+    "artist": "Elton John",
+    "originalYoutubeId": "yYcyacLRPNs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -19449,7 +19737,9 @@
     "partitionKey": "karafun",
     "rowKey": "-wI4GeZYHBo",
     "title": "The Final Countdown",
-    "artist": "Europe"
+    "artist": "Europe",
+    "originalYoutubeId": "9jK-NcRmVcw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -19461,7 +19751,9 @@
     "partitionKey": "karafun",
     "rowKey": "z1GUP6eA2-s",
     "title": "Sweet Dreams (Are Made of This)",
-    "artist": "Eurythmics"
+    "artist": "Eurythmics",
+    "originalYoutubeId": "qeMFqkcPYcg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -20205,7 +20497,9 @@
     "partitionKey": "karafun",
     "rowKey": "0YqHZFSrmPc",
     "title": "Big Love",
-    "artist": "Fleetwood Mac"
+    "artist": "Fleetwood Mac",
+    "originalYoutubeId": "4hPv6EuV7dM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -20223,7 +20517,9 @@
     "partitionKey": "karafun",
     "rowKey": "SvGNWIdxets",
     "title": "Everywhere",
-    "artist": "Fleetwood Mac"
+    "artist": "Fleetwood Mac",
+    "originalYoutubeId": "YF1R0hc5Q2I",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -20241,7 +20537,9 @@
     "partitionKey": "karafun",
     "rowKey": "v1fMLE8l2uA",
     "title": "Gypsy",
-    "artist": "Fleetwood Mac"
+    "artist": "Fleetwood Mac",
+    "originalYoutubeId": "mwgg1Pu6cNg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -20259,7 +20557,9 @@
     "partitionKey": "karafun",
     "rowKey": "oIfIx0jD5Tc",
     "title": "Little Lies",
-    "artist": "Fleetwood Mac"
+    "artist": "Fleetwood Mac",
+    "originalYoutubeId": "uCGD9dT12C0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -20271,7 +20571,9 @@
     "partitionKey": "karafun",
     "rowKey": "ixmXn3g9W1w",
     "title": "Sara",
-    "artist": "Fleetwood Mac"
+    "artist": "Fleetwood Mac",
+    "originalYoutubeId": "9bWGy0K5VF0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -20289,7 +20591,9 @@
     "partitionKey": "karafun",
     "rowKey": "Orr99U5VE94",
     "title": "Tusk",
-    "artist": "Fleetwood Mac"
+    "artist": "Fleetwood Mac",
+    "originalYoutubeId": "ATMR5ettHz8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -22317,7 +22621,9 @@
     "partitionKey": "karafun",
     "rowKey": "qOM3t6T6owI",
     "title": "Faith",
-    "artist": "George Michael"
+    "artist": "George Michael",
+    "originalYoutubeId": "6Cs3Pvmmv0E",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -22335,7 +22641,9 @@
     "partitionKey": "karafun",
     "rowKey": "VPmxYYKHGRc",
     "title": "Father Figure",
-    "artist": "George Michael"
+    "artist": "George Michael",
+    "originalYoutubeId": "m_9hfHvQSNo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -22389,7 +22697,9 @@
     "partitionKey": "karafun",
     "rowKey": "Lnm5OawThaM",
     "title": "One More Try",
-    "artist": "George Michael"
+    "artist": "George Michael",
+    "originalYoutubeId": "bG5N3GC-m20",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -22401,7 +22711,9 @@
     "partitionKey": "karafun",
     "rowKey": "eXmdo0R9vHs",
     "title": "Outside",
-    "artist": "George Michael"
+    "artist": "George Michael",
+    "originalYoutubeId": "gwZAYdHcDtU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -24081,13 +24393,17 @@
     "partitionKey": "karafun",
     "rowKey": "2CanBVR3a2c",
     "title": "American Idiot",
-    "artist": "Green Day"
+    "artist": "Green Day",
+    "originalYoutubeId": "Ee_uujKuJMI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "7dhQ_p5EhuA",
     "title": "Basket Case",
-    "artist": "Green Day"
+    "artist": "Green Day",
+    "originalYoutubeId": "NUTGr5t3MoY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -24105,13 +24421,17 @@
     "partitionKey": "karafun",
     "rowKey": "9S1QOK8zMuE",
     "title": "Good Riddance (Time of Your Life)",
-    "artist": "Green Day"
+    "artist": "Green Day",
+    "originalYoutubeId": "CnQ8N1KacJc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "8C7oCvWzzUM",
     "title": "Holiday",
-    "artist": "Green Day"
+    "artist": "Green Day",
+    "originalYoutubeId": "A1OqtIqzScI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -24129,7 +24449,9 @@
     "partitionKey": "karafun",
     "rowKey": "wt4PNru_Q9c",
     "title": "Longview",
-    "artist": "Green Day"
+    "artist": "Green Day",
+    "originalYoutubeId": "42BBdzzgPNM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -24333,7 +24655,9 @@
     "partitionKey": "karafun",
     "rowKey": "c8PAcfhRoes",
     "title": "Don't Cry",
-    "artist": "Guns N' Roses"
+    "artist": "Guns N' Roses",
+    "originalYoutubeId": "zRIbf6JqkNc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -24345,19 +24669,25 @@
     "partitionKey": "karafun",
     "rowKey": "cb0JK8Mih3I",
     "title": "November Rain",
-    "artist": "Guns N' Roses"
+    "artist": "Guns N' Roses",
+    "originalYoutubeId": "8SbUC-UaAxE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "GMCBb7sj72A",
     "title": "Paradise City",
-    "artist": "Guns N' Roses"
+    "artist": "Guns N' Roses",
+    "originalYoutubeId": "Rbm6GXllBiw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ouRPDe_AS68",
     "title": "Patience",
-    "artist": "Guns N' Roses"
+    "artist": "Guns N' Roses",
+    "originalYoutubeId": "ErvgV4P6Fzc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -24369,13 +24699,17 @@
     "partitionKey": "karafun",
     "rowKey": "uhiamj_I7II",
     "title": "Sweet Child O' Mine",
-    "artist": "Guns N' Roses"
+    "artist": "Guns N' Roses",
+    "originalYoutubeId": "1w7OgIMMRc4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "JrwTP-8zw-s",
     "title": "Welcome to the Jungle",
-    "artist": "Guns N' Roses"
+    "artist": "Guns N' Roses",
+    "originalYoutubeId": "o1tj2zJ2Wvg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -26115,7 +26449,9 @@
     "partitionKey": "karafun",
     "rowKey": "CWK4s9N6YQ8",
     "title": "Believer",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "7wtfhZwyrcc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -26127,13 +26463,17 @@
     "partitionKey": "karafun",
     "rowKey": "8oFUFDIgykM",
     "title": "Bones",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "TO-_3tck2tg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "Adrcu1xoE_E",
     "title": "Demons",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "mWRsgZuwf_8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -26145,7 +26485,9 @@
     "partitionKey": "karafun",
     "rowKey": "UMcWd3cAR5k",
     "title": "Follow You",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "k3zimSRKqNw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -26157,7 +26499,9 @@
     "partitionKey": "karafun",
     "rowKey": "2cIp0Pa9ivg",
     "title": "It's Time",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "sENM2wA_FTg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -26175,13 +26519,17 @@
     "partitionKey": "karafun",
     "rowKey": "x32qGzEysKM",
     "title": "Radioactive",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "ktvTqknDobU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "yFfJykzqYDg",
     "title": "Sharks",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "Te3_VlimRw0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -26193,13 +26541,17 @@
     "partitionKey": "karafun",
     "rowKey": "TlNN4mgkg3I",
     "title": "Thunder",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "fKopy74weus",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "pqaMSFFnF8M",
     "title": "Whatever It Takes",
-    "artist": "Imagine Dragons"
+    "artist": "Imagine Dragons",
+    "originalYoutubeId": "gOsM-DYAEhY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -29829,7 +30181,9 @@
     "partitionKey": "karafun",
     "rowKey": "vMrvJBituw8",
     "title": "Any Way You Want It",
-    "artist": "Journey"
+    "artist": "Journey",
+    "originalYoutubeId": "atxUuldUcfI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -29841,19 +30195,25 @@
     "partitionKey": "karafun",
     "rowKey": "6AmXPRxrBSA",
     "title": "Faithfully",
-    "artist": "Journey"
+    "artist": "Journey",
+    "originalYoutubeId": "OMD8hBsA-RI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "TnJPJU0Ymto",
     "title": "Lights",
-    "artist": "Journey"
+    "artist": "Journey",
+    "originalYoutubeId": "tNG62fULYgI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "e3godaxQ7ns",
     "title": "Lovin', Touchin', Squeezin'",
-    "artist": "Journey"
+    "artist": "Journey",
+    "originalYoutubeId": "fTkHFQC3wow",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -29865,13 +30225,17 @@
     "partitionKey": "karafun",
     "rowKey": "hyha9p5IyBw",
     "title": "Send Her My Love",
-    "artist": "Journey"
+    "artist": "Journey",
+    "originalYoutubeId": "InyWhQLfO7A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ulW5ydy7OUQ",
     "title": "Separate Ways (Worlds Apart)",
-    "artist": "Journey"
+    "artist": "Journey",
+    "originalYoutubeId": "LatorN4P9aA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -30759,19 +31123,25 @@
     "partitionKey": "karafun",
     "rowKey": "O7LUD8gmvNg",
     "title": "Firework",
-    "artist": "Katy Perry"
+    "artist": "Katy Perry",
+    "originalYoutubeId": "QGJuMBdaqIw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "kvbDcJ0zuzU",
     "title": "Hot n Cold",
-    "artist": "Katy Perry"
+    "artist": "Katy Perry",
+    "originalYoutubeId": "kTHNpusq654",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "-1iR3VAT4SQ",
     "title": "I Kissed a Girl",
-    "artist": "Katy Perry"
+    "artist": "Katy Perry",
+    "originalYoutubeId": "tAp9BKosZXs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -30789,19 +31159,25 @@
     "partitionKey": "karafun",
     "rowKey": "YgGH_tAhylc",
     "title": "Teenage Dream",
-    "artist": "Katy Perry"
+    "artist": "Katy Perry",
+    "originalYoutubeId": "98WtmW-lfeE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "3LgHc2ncQ6M",
     "title": "The One That Got Away",
-    "artist": "Katy Perry"
+    "artist": "Katy Perry",
+    "originalYoutubeId": "Ahha3Cqe_fk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "GeA2EzcV4uI",
     "title": "Wide Awake",
-    "artist": "Katy Perry"
+    "artist": "Katy Perry",
+    "originalYoutubeId": "k0BWlvnBmIE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -31017,13 +31393,17 @@
     "partitionKey": "karafun",
     "rowKey": "fsjaAHnjKxE",
     "title": "A Moment Like This",
-    "artist": "Kelly Clarkson"
+    "artist": "Kelly Clarkson",
+    "originalYoutubeId": "S7b8ADhadJU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "-nI9RRD7VwI",
     "title": "Behind These Hazel Eyes",
-    "artist": "Kelly Clarkson"
+    "artist": "Kelly Clarkson",
+    "originalYoutubeId": "yipoOY56MbM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -31035,7 +31415,9 @@
     "partitionKey": "karafun",
     "rowKey": "HADns-J6kOs",
     "title": "Breakaway",
-    "artist": "Kelly Clarkson"
+    "artist": "Kelly Clarkson",
+    "originalYoutubeId": "c-3vPxKdj6o",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -32241,7 +32623,9 @@
     "partitionKey": "karafun",
     "rowKey": "VqAVxOSKFL8",
     "title": "Abracadabra",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "vBynw9Isr28",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -32259,7 +32643,9 @@
     "partitionKey": "karafun",
     "rowKey": "znXbWEfWKXo",
     "title": "Alejandro",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "niqrrmev4mA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -32283,7 +32669,9 @@
     "partitionKey": "karafun",
     "rowKey": "s3U6LFtevgs",
     "title": "Bad Romance",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "qrO4YZeyl0I",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -32295,13 +32683,17 @@
     "partitionKey": "karafun",
     "rowKey": "9slSK7vLLIQ",
     "title": "Beautiful, Dirty, Rich",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "7Nr33m1zXVE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "_6dqpjoYf2w",
     "title": "Born This Way",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "wV1FrqwZyKw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -32355,13 +32747,17 @@
     "partitionKey": "karafun",
     "rowKey": "tkx90dozNL4",
     "title": "Judas",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "wagn8Wrmzuc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "rezLUmHgZU0",
     "title": "LoveGame",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "1mB0tP1I-14",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -32373,7 +32769,9 @@
     "partitionKey": "karafun",
     "rowKey": "CDUhfwig0Ag",
     "title": "Paparazzi",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "d2smz_1L2_0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -32391,7 +32789,9 @@
     "partitionKey": "karafun",
     "rowKey": "doA8KDluIrU",
     "title": "Poker Face",
-    "artist": "Lady Gaga"
+    "artist": "Lady Gaga",
+    "originalYoutubeId": "bESGLojNYSo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -33627,49 +34027,65 @@
     "partitionKey": "karafun",
     "rowKey": "VzY6rdcsJbI",
     "title": "Bleed it Out",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "OnuuYcqhzCE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "jAYO1k4viO8",
     "title": "Breaking the Habit",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "v2H4l9RpkwM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "z1Q9NF4tSFk",
     "title": "Castle of Glass",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "ScNNfyq3d_w",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "sOYVQ0AX2TI",
     "title": "Crawling",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "Gd9OhYroLN0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "a5oU4s5Np8U",
     "title": "Faint",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "LYU-8IFcDPw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "458_izRxsmc",
     "title": "Given Up",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "0xyxtzD54rM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "8RvzsS4xrjY",
     "title": "In the End",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "eVTXPUF4Oz4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "OE5cSFFmkg8",
     "title": "Leave Out All the Rest",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "yZIummTz9mM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -33681,7 +34097,9 @@
     "partitionKey": "karafun",
     "rowKey": "ZA0IsQK1jGM",
     "title": "Numb",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "kXYiU_JCYtU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -33693,13 +34111,17 @@
     "partitionKey": "karafun",
     "rowKey": "Nn0N1jqdiBE",
     "title": "One Step Closer",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "4qlCC1GOwFw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "_NqrARTI8rg",
     "title": "Papercut",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "vjVkXlxsO8Q",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -33711,31 +34133,41 @@
     "partitionKey": "karafun",
     "rowKey": "8KaowowO6Ng",
     "title": "Shadow of the Day",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "n1PCW0C1aiM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "mom_O-ABDEM",
     "title": "Somewhere I Belong",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "zsCD5XCu6CM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "82gSasm1CQ0",
     "title": "The Emptiness Machine",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "SRXH9AbT280",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "EYfar8G6Tg8",
     "title": "Waiting for the End",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "5qF_qbaWt3Q",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "iBiICcxp0Nw",
     "title": "What I've Done",
-    "artist": "Linkin Park"
+    "artist": "Linkin Park",
+    "originalYoutubeId": "8sgycukafqQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35187,55 +35619,73 @@
     "partitionKey": "karafun",
     "rowKey": "J181RX7M4rk",
     "title": "American Pie",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "X4RDB-mMDJg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ofe3HTe_myI",
     "title": "Borderline",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "rSaC-YbSDpo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "Kyoxf5ivN54",
     "title": "Crazy for You",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "DHutZXREZ0E",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "VxvIImFCx14",
     "title": "Hung Up",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "EDwb9jOVRtU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "g-BvPw8RQlU",
     "title": "Into the Groove",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "52iW3lcpK5M",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "zV4K9_cne8Y",
     "title": "La Isla Bonita",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "zpzdgmqIHOQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "JAp9wSfSAyc",
     "title": "Like a Prayer",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "79fzeNUqQbQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "6Uepuv3IF6c",
     "title": "Like a Virgin",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "s__rX_WL100",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "iLaYqdTNb78",
     "title": "Live to Tell",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "IzAO9A9GjgI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35247,13 +35697,17 @@
     "partitionKey": "karafun",
     "rowKey": "minVseI19c4",
     "title": "Material Girl",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "6p-lDYPR2P8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "HLbzkMNHldo",
     "title": "Papa Don't Preach",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "G333Is7VPOg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35265,19 +35719,25 @@
     "partitionKey": "karafun",
     "rowKey": "U4FL0X0eGII",
     "title": "Take a Bow",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "XDeiovnCv1o",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "htFk2fICvdY",
     "title": "True Blue",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "P51LunEV3Sk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "1MKnEOXfiPw",
     "title": "Vogue",
-    "artist": "Madonna"
+    "artist": "Madonna",
+    "originalYoutubeId": "GuJQSAiODqI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35655,19 +36115,25 @@
     "partitionKey": "karafun",
     "rowKey": "S2oL0DD4Vvo",
     "title": "All I Want for Christmas Is You",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "yXQViqx6GMY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "L0MC77cbs1w",
     "title": "Always Be My Baby",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "LfRNRymrv9k",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "4RdBPoLF7w4",
     "title": "Anytime You Need a Friend",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "Li6vpAMmfw0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35685,13 +36151,17 @@
     "partitionKey": "karafun",
     "rowKey": "fpnl7YikLd0",
     "title": "Emotions",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "NrJEFrth27Q",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "1QjO73OGqlw",
     "title": "Fantasy",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "qq09UkPRdFY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35703,25 +36173,33 @@
     "partitionKey": "karafun",
     "rowKey": "6S6OxwsiUO4",
     "title": "I Stay In Love",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "5C5JFDEGj8A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "93qlFhjADhE",
     "title": "Make It Happen",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "-Q6xx0JfMBI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "jq9qBdceZRE",
     "title": "Miss You Most (At Christmas Time)",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "vAOIC737e_k",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "iACGH8Ntvv8",
     "title": "My All",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "mIhI23gBBPQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35733,7 +36211,9 @@
     "partitionKey": "karafun",
     "rowKey": "ZOGZnG-5I6k",
     "title": "Oh Santa!",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "Y5zaQ_vIAHE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35751,7 +36231,9 @@
     "partitionKey": "karafun",
     "rowKey": "eTUFXnskMu8",
     "title": "Vision of Love",
-    "artist": "Mariah Carey"
+    "artist": "Mariah Carey",
+    "originalYoutubeId": "tov22NtCMC4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35973,7 +36455,9 @@
     "partitionKey": "karafun",
     "rowKey": "zpK8BlU0bVk",
     "title": "Misery",
-    "artist": "Maroon 5"
+    "artist": "Maroon 5",
+    "originalYoutubeId": "6g6g2mvItp4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -35997,7 +36481,9 @@
     "partitionKey": "karafun",
     "rowKey": "DvAPGpXfBy4",
     "title": "She Will Be Loved",
-    "artist": "Maroon 5"
+    "artist": "Maroon 5",
+    "originalYoutubeId": "nIjVuRTm-dc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -36009,7 +36495,9 @@
     "partitionKey": "karafun",
     "rowKey": "FLOe7IiLKMk",
     "title": "Sugar",
-    "artist": "Maroon 5"
+    "artist": "Maroon 5",
+    "originalYoutubeId": "09R8_2nJtjg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -36027,7 +36515,9 @@
     "partitionKey": "karafun",
     "rowKey": "Hj2OTMyOd_Y",
     "title": "This Love",
-    "artist": "Maroon 5"
+    "artist": "Maroon 5",
+    "originalYoutubeId": "XPpTgCho5ZA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -36039,7 +36529,9 @@
     "partitionKey": "karafun",
     "rowKey": "kCokP-mVbl8",
     "title": "Wake Up Call",
-    "artist": "Maroon 5"
+    "artist": "Maroon 5",
+    "originalYoutubeId": "dkQ0OJ5Byls",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -37377,7 +37869,9 @@
     "partitionKey": "karafun",
     "rowKey": "1eZcmOkHccA",
     "title": "Enter Sandman",
-    "artist": "Metallica"
+    "artist": "Metallica",
+    "originalYoutubeId": "CD-E-LDc384",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -37401,13 +37895,17 @@
     "partitionKey": "karafun",
     "rowKey": "LcK5u0usw6Y",
     "title": "Nothing Else Matters",
-    "artist": "Metallica"
+    "artist": "Metallica",
+    "originalYoutubeId": "tAGnKpE4NCI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "QEsGtJAyaEI",
     "title": "One",
-    "artist": "Metallica"
+    "artist": "Metallica",
+    "originalYoutubeId": "WM8bTdBs-cw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -38325,13 +38823,17 @@
     "partitionKey": "karafun",
     "rowKey": "SWfD9HPzznk",
     "title": "Bad",
-    "artist": "Michael Jackson"
+    "artist": "Michael Jackson",
+    "originalYoutubeId": "dsUXAEzaC3Q",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "pvdrN3GJFZo",
     "title": "Beat It",
-    "artist": "Michael Jackson"
+    "artist": "Michael Jackson",
+    "originalYoutubeId": "oRdxUFDoQe0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -38343,13 +38845,17 @@
     "partitionKey": "karafun",
     "rowKey": "KoCzgwdh3bU",
     "title": "Billie Jean",
-    "artist": "Michael Jackson"
+    "artist": "Michael Jackson",
+    "originalYoutubeId": "Zi_XLOBDo_Y",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "F5L--x9rC-Y",
     "title": "Black or White",
-    "artist": "Michael Jackson"
+    "artist": "Michael Jackson",
+    "originalYoutubeId": "F2AitTPI5U0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -38415,13 +38921,17 @@
     "partitionKey": "karafun",
     "rowKey": "FmYVWPeLsys",
     "title": "Leave me Alone",
-    "artist": "Michael Jackson"
+    "artist": "Michael Jackson",
+    "originalYoutubeId": "crbFmpezO4A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "bbZHrbe2ZSM",
     "title": "Liberian Girl",
-    "artist": "Michael Jackson"
+    "artist": "Michael Jackson",
+    "originalYoutubeId": "f3V-7DEAgdc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -38433,7 +38943,9 @@
     "partitionKey": "karafun",
     "rowKey": "nMvaOdMGh1w",
     "title": "Remember the Time",
-    "artist": "Michael Jackson"
+    "artist": "Michael Jackson",
+    "originalYoutubeId": "LeiFF0gvqcc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -39075,7 +39587,9 @@
     "partitionKey": "karafun",
     "rowKey": "IpOSrHZF9Hs",
     "title": "Flowers",
-    "artist": "Miley Cyrus"
+    "artist": "Miley Cyrus",
+    "originalYoutubeId": "G7KNmW9a75Y",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -39105,7 +39619,9 @@
     "partitionKey": "karafun",
     "rowKey": "XWNCmhGIc2U",
     "title": "Jaded",
-    "artist": "Miley Cyrus"
+    "artist": "Miley Cyrus",
+    "originalYoutubeId": "4q-Y6wt1h3k",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -39123,7 +39639,9 @@
     "partitionKey": "karafun",
     "rowKey": "fV4xWXRTjz8",
     "title": "Party in the U.S.A.",
-    "artist": "Miley Cyrus"
+    "artist": "Miley Cyrus",
+    "originalYoutubeId": "M11SvDtPBhA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -39153,7 +39671,9 @@
     "partitionKey": "karafun",
     "rowKey": "UFt9EdyvOR0",
     "title": "Wrecking Ball",
-    "artist": "Miley Cyrus"
+    "artist": "Miley Cyrus",
+    "originalYoutubeId": "My2FRPA3Gf8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41289,13 +41809,17 @@
     "partitionKey": "karafun",
     "rowKey": "Xvf-NBe2JQo",
     "title": "Come As You Are",
-    "artist": "Nirvana"
+    "artist": "Nirvana",
+    "originalYoutubeId": "vabnZ9-ex7o",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "65U2B9puhE4",
     "title": "Heart-Shaped Box",
-    "artist": "Nirvana"
+    "artist": "Nirvana",
+    "originalYoutubeId": "n6P0SitRwy8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41307,7 +41831,9 @@
     "partitionKey": "karafun",
     "rowKey": "q69rt7InO7s",
     "title": "Lithium",
-    "artist": "Nirvana"
+    "artist": "Nirvana",
+    "originalYoutubeId": "pkcJEvMcnEg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41319,7 +41845,9 @@
     "partitionKey": "karafun",
     "rowKey": "wanjkvlxbho",
     "title": "Smells Like Teen Spirit",
-    "artist": "Nirvana"
+    "artist": "Nirvana",
+    "originalYoutubeId": "hTWKbfoikeg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41661,13 +42189,17 @@
     "partitionKey": "karafun",
     "rowKey": "XXhPwq-MPKQ",
     "title": "Champagne Supernova",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "tI-5uv4wryI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "n6hNhTWpAu4",
     "title": "Cigarettes & Alcohol",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "SaeLKhRnkhQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41679,19 +42211,25 @@
     "partitionKey": "karafun",
     "rowKey": "HOY1IsCWZoQ",
     "title": "Little by Little",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "tM1RS_5IAiE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "Vn5cddcUUvA",
     "title": "Live Forever",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "TDe1DqxwJoc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "jxRPWFyjuoU",
     "title": "Morning Glory",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "Wm54XyLwBAk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41709,25 +42247,33 @@
     "partitionKey": "karafun",
     "rowKey": "OBj3jf2dA5o",
     "title": "Stand by Me",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "maTP315XZCQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "B3BBL6BMudU",
     "title": "Stop Crying Your Heart Out",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "dhZUsNJ-LQU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "kz2-Eos0KGU",
     "title": "Supersonic",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "BJKpUH2kJQg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "0BFeMQkYteo",
     "title": "Wonderwall",
-    "artist": "Oasis"
+    "artist": "Oasis",
+    "originalYoutubeId": "bx1Bh8ZvH84",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41913,7 +42459,9 @@
     "partitionKey": "karafun",
     "rowKey": "V_L5b69C0oo",
     "title": "Bad Idea Right?",
-    "artist": "Olivia Rodrigo"
+    "artist": "Olivia Rodrigo",
+    "originalYoutubeId": "Dj9qJsJTsjQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41931,7 +42479,9 @@
     "partitionKey": "karafun",
     "rowKey": "TKUCn8bHV-A",
     "title": "Deja Vu",
-    "artist": "Olivia Rodrigo"
+    "artist": "Olivia Rodrigo",
+    "originalYoutubeId": "cii6ruuycQA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41949,13 +42499,17 @@
     "partitionKey": "karafun",
     "rowKey": "fFuj1K0_FkM",
     "title": "Get Him Back!",
-    "artist": "Olivia Rodrigo"
+    "artist": "Olivia Rodrigo",
+    "originalYoutubeId": "ZsJ-BHohXRI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "h7ChhgkhVoE",
     "title": "Good 4 U",
-    "artist": "Olivia Rodrigo"
+    "artist": "Olivia Rodrigo",
+    "originalYoutubeId": "gNi_6U5Pm_o",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -41979,13 +42533,17 @@
     "partitionKey": "karafun",
     "rowKey": "mFEHcoOvv8Y",
     "title": "stupid song",
-    "artist": "Olivia Rodrigo"
+    "artist": "Olivia Rodrigo",
+    "originalYoutubeId": "Rt9tW3cMLhI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "niYoel7qqPI",
     "title": "the cure",
-    "artist": "Olivia Rodrigo"
+    "artist": "Olivia Rodrigo",
+    "originalYoutubeId": "B402rKl4bUg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -42003,7 +42561,9 @@
     "partitionKey": "karafun",
     "rowKey": "oP69QO8cZNo",
     "title": "Vampire",
-    "artist": "Olivia Rodrigo"
+    "artist": "Olivia Rodrigo",
+    "originalYoutubeId": "RlPNh_PBZb4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43431,7 +43991,9 @@
     "partitionKey": "karafun",
     "rowKey": "cbl6yjfG5P4",
     "title": "A Groovy Kind of Love",
-    "artist": "Phil Collins"
+    "artist": "Phil Collins",
+    "originalYoutubeId": "HsC_SARyPzk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43443,7 +44005,9 @@
     "partitionKey": "karafun",
     "rowKey": "a_TCXqLogCA",
     "title": "Another Day in Paradise",
-    "artist": "Phil Collins"
+    "artist": "Phil Collins",
+    "originalYoutubeId": "Qt2mbGP6vFI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43455,25 +44019,33 @@
     "partitionKey": "karafun",
     "rowKey": "EsSvHWVatyM",
     "title": "Do You Remember?",
-    "artist": "Phil Collins"
+    "artist": "Phil Collins",
+    "originalYoutubeId": "hhfx1MdjnZc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "uJyslTDZcjI",
     "title": "In the Air Tonight",
-    "artist": "Phil Collins"
+    "artist": "Phil Collins",
+    "originalYoutubeId": "YkADj0TPrJA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "2gCUDzhVig4",
     "title": "One More Night",
-    "artist": "Phil Collins"
+    "artist": "Phil Collins",
+    "originalYoutubeId": "zKVq-P3z5Vg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "lwlPieFFm0g",
     "title": "Sussudio",
-    "artist": "Phil Collins"
+    "artist": "Phil Collins",
+    "originalYoutubeId": "r0qBaBb1Y-U",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43485,7 +44057,9 @@
     "partitionKey": "karafun",
     "rowKey": "vuvBHqQASzY",
     "title": "You Can't Hurry Love",
-    "artist": "Phil Collins"
+    "artist": "Phil Collins",
+    "originalYoutubeId": "C9IwBJYTwQ0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43563,7 +44137,9 @@
     "partitionKey": "karafun",
     "rowKey": "N_ff1ABGB5s",
     "title": "Family Portrait",
-    "artist": "Pink"
+    "artist": "Pink",
+    "originalYoutubeId": "hSjIz8oQuko",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43581,7 +44157,9 @@
     "partitionKey": "karafun",
     "rowKey": "ODuppn5LXjs",
     "title": "Get the Party Started",
-    "artist": "Pink"
+    "artist": "Pink",
+    "originalYoutubeId": "mW1dbiD_zDk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43605,7 +44183,9 @@
     "partitionKey": "karafun",
     "rowKey": "BaXAM6OW3tE",
     "title": "Just Like A Pill",
-    "artist": "Pink"
+    "artist": "Pink",
+    "originalYoutubeId": "JDKGWaCglRM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43641,7 +44221,9 @@
     "partitionKey": "karafun",
     "rowKey": "9Xjr4Xm_7_8",
     "title": "Stupid Girls",
-    "artist": "Pink"
+    "artist": "Pink",
+    "originalYoutubeId": "BR4yQFZK9YM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43665,7 +44247,9 @@
     "partitionKey": "karafun",
     "rowKey": "4ocXmVSxC0U",
     "title": "Try",
-    "artist": "Pink"
+    "artist": "Pink",
+    "originalYoutubeId": "yTCDVfMz15M",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -43683,7 +44267,9 @@
     "partitionKey": "karafun",
     "rowKey": "7-MnAaIAqsg",
     "title": "What About Us",
-    "artist": "Pink"
+    "artist": "Pink",
+    "originalYoutubeId": "ClU3fctbGls",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44421,19 +45007,25 @@
     "partitionKey": "karafun",
     "rowKey": "erc7I8GCvkU",
     "title": "Another One Bites the Dust",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "rY0WxgSXdEE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "2S--NauC_Bo",
     "title": "Bicycle Race",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "xt0V0_1MS0Q",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "oVbXpK_BRbw",
     "title": "Bohemian Rhapsody",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "fJ9rUzIMcZQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44451,7 +45043,9 @@
     "partitionKey": "karafun",
     "rowKey": "cMXGjNsXNAw",
     "title": "Crazy Little Thing Called Love",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "zO6D_BAuYCI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44463,25 +45057,33 @@
     "partitionKey": "karafun",
     "rowKey": "fuMN34FeSL4",
     "title": "Don't Stop Me Now",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "HgzGwKwLmgM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ccZpA306gSA",
     "title": "Fat Bottomed Girls",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "VMnjF1O4eH0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "WucZBHC1g1w",
     "title": "Flash",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "LfmrHTdXgK4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "etNTwVyJnJU",
     "title": "Friends Will Be Friends",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "0AIlz08fZos",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44493,7 +45095,9 @@
     "partitionKey": "karafun",
     "rowKey": "24-3TlTRckA",
     "title": "Hammer to Fall",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "JU5LMG3WFBw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44511,7 +45115,9 @@
     "partitionKey": "karafun",
     "rowKey": "vJez0_Ql2gY",
     "title": "I Want to Break Free",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "f4Mc-NYPHaQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44523,7 +45129,9 @@
     "partitionKey": "karafun",
     "rowKey": "_B5FnloKXjo",
     "title": "Innuendo",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "g2N0TkfrQhY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44535,7 +45143,9 @@
     "partitionKey": "karafun",
     "rowKey": "iiNtJz0QpBM",
     "title": "Love of My Life",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "sUJkCXE4sAA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44547,79 +45157,105 @@
     "partitionKey": "karafun",
     "rowKey": "Ht0DQD-j3jo",
     "title": "No-One But You (Only the Good Die Young)",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "oLKyaOLb2Fs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "Rrh2eAHz23Q",
     "title": "One Vision",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "0_1IMZmJe-U",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "XW03uvf6YeM",
     "title": "Radio Ga Ga",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "azdwsXLmrHE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "uf7Yy5jqAGs",
     "title": "Seven Seas of Rhye",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "0e4Odk-v3oU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "a89xC8OLzJs",
     "title": "Somebody to Love",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "kijpcUv-b8M",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "DXjsMe2ui9Q",
     "title": "Spread Your Wings",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "uyd6OLyhPJo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "0PMczdEVgFY",
     "title": "Thank God It's Christmas",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "EIfZXSXRsYI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "WIcL6EpHRXA",
     "title": "The Show Must Go On",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "t99KH0TR-J4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "4sE1DxFPx0c",
     "title": "These Are the Days of Our Lives",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "oB4K0scMysc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "LzbJRVeGLrg",
     "title": "Tie Your Mother Down",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "LvB2MnIIdMw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "0F-FQQw_xVY",
     "title": "Too Much Love Will Kill You",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "ivbO3s1udic",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "i8_8ob40uTo",
     "title": "We Are The Champions",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "04854XqcfCY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "blikQus8IQ4",
     "title": "We Will Rock You",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "-tJYN-eG1zk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44637,13 +45273,17 @@
     "partitionKey": "karafun",
     "rowKey": "JRdOmLj3QOk",
     "title": "Who Wants to Live Forever",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "_Jtpf8N5IDE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "F55q_LNhG5M",
     "title": "You're My Best Friend",
-    "artist": "Queen"
+    "artist": "Queen",
+    "originalYoutubeId": "HaZpZQG2z10",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -44703,19 +45343,25 @@
     "partitionKey": "karafun",
     "rowKey": "aEF3oCi58Z8",
     "title": "Losing My Religion",
-    "artist": "R.E.M."
+    "artist": "R.E.M.",
+    "originalYoutubeId": "xwtdhWltSIg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "556oAZNxJyw",
     "title": "Man on the Moon",
-    "artist": "R.E.M."
+    "artist": "R.E.M.",
+    "originalYoutubeId": "dLxpNiF0YKs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "FKEi8Rf73ao",
     "title": "The One I Love",
-    "artist": "R.E.M."
+    "artist": "R.E.M.",
+    "originalYoutubeId": "j7oQEPfe-O8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45255,7 +45901,9 @@
     "partitionKey": "karafun",
     "rowKey": "FbhTZtZTTKA",
     "title": "Around the World",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "a9eNQZbjpJk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45267,25 +45915,33 @@
     "partitionKey": "karafun",
     "rowKey": "8Vm_HNF33pg",
     "title": "By the Way",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "JnfyjwChuNU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "6TDgsAYz6KY",
     "title": "Californication",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "YlUKcNNmywk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "n7YxC4mnL54",
     "title": "Can't Stop",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "8DyziWtkfBw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "jcWPobaHIeA",
     "title": "Dani California",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "Sb5aq5HcS1A",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45297,7 +45953,9 @@
     "partitionKey": "karafun",
     "rowKey": "E3cVLo08xsA",
     "title": "Give It Away",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "Mr_uHJPUlO8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45333,7 +45991,9 @@
     "partitionKey": "karafun",
     "rowKey": "CzgO_PbxE3w",
     "title": "Scar Tissue",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "mzJj5-lubeM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45351,7 +46011,9 @@
     "partitionKey": "karafun",
     "rowKey": "AEce22afpbU",
     "title": "Under the Bridge",
-    "artist": "Red Hot Chili Peppers"
+    "artist": "Red Hot Chili Peppers",
+    "originalYoutubeId": "GLvohMXgcBo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45723,7 +46385,9 @@
     "partitionKey": "karafun",
     "rowKey": "nMDXPAM8RwE",
     "title": "Never Gonna Give You Up",
-    "artist": "Rick Astley"
+    "artist": "Rick Astley",
+    "originalYoutubeId": "dQw4w9WgXcQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45891,7 +46555,9 @@
     "partitionKey": "karafun",
     "rowKey": "OnkPbrroWpY",
     "title": "Diamonds",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "lWA2pjMjpBs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45903,19 +46569,25 @@
     "partitionKey": "karafun",
     "rowKey": "BW57WDXbdWY",
     "title": "Disturbia",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "E1mU6h4Xdxc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "bPx0bni2T8I",
     "title": "Don't Stop the Music",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "yd8jh9QYfEs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "AA_Gmy0Icxs",
     "title": "Farewell",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "_MOiwCMn30k",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45927,7 +46599,9 @@
     "partitionKey": "karafun",
     "rowKey": "Z6QmD1UjMZU",
     "title": "Kiss It Better",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "49lY0HqqUVc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45975,7 +46649,9 @@
     "partitionKey": "karafun",
     "rowKey": "gY8HygjJip8",
     "title": "Only Girl (In the World)",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "pa14VNsdSYM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -45987,19 +46663,25 @@
     "partitionKey": "karafun",
     "rowKey": "BKAYEdrMreU",
     "title": "Shut Up And Drive",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "up7pvPqNkuU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "usH34LqWGhc",
     "title": "Take a Bow",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "J3UjJ4wKLkg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "ljids2qjEhM",
     "title": "Te amo",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "Oe4Ic7fHWf8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -46017,7 +46699,9 @@
     "partitionKey": "karafun",
     "rowKey": "VN_zOA2fkiI",
     "title": "Unfaithful",
-    "artist": "Rihanna"
+    "artist": "Rihanna",
+    "originalYoutubeId": "rp4UwPZfRis",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -46215,7 +46899,9 @@
     "partitionKey": "karafun",
     "rowKey": "Bl4RIPYN8Sc",
     "title": "Angels",
-    "artist": "Robbie Williams"
+    "artist": "Robbie Williams",
+    "originalYoutubeId": "luwAMFcc2f8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -46293,7 +46979,9 @@
     "partitionKey": "karafun",
     "rowKey": "O_B7rJJ-aa0",
     "title": "She's The One",
-    "artist": "Robbie Williams"
+    "artist": "Robbie Williams",
+    "originalYoutubeId": "sVaRHJn_dgM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -47127,7 +47815,9 @@
     "partitionKey": "karafun",
     "rowKey": "OpBps4yis74",
     "title": "Fading Like a Flower",
-    "artist": "Roxette"
+    "artist": "Roxette",
+    "originalYoutubeId": "nug4fi_L4JY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -47139,19 +47829,25 @@
     "partitionKey": "karafun",
     "rowKey": "IF2JAN9sDLg",
     "title": "It Must Have Been Love",
-    "artist": "Roxette"
+    "artist": "Roxette",
+    "originalYoutubeId": "k2C5TjS2sh4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "3lCxw9kQQu4",
     "title": "Joyride",
-    "artist": "Roxette"
+    "artist": "Roxette",
+    "originalYoutubeId": "xCorJG9mubk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "wTE9tzKbyoQ",
     "title": "Listen to Your Heart",
-    "artist": "Roxette"
+    "artist": "Roxette",
+    "originalYoutubeId": "dpfbKWoBpRw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -47169,7 +47865,9 @@
     "partitionKey": "karafun",
     "rowKey": "FRJKx-6VFks",
     "title": "The Look",
-    "artist": "Roxette"
+    "artist": "Roxette",
+    "originalYoutubeId": "LlVI7ZNiFlI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -48597,7 +49295,9 @@
     "partitionKey": "karafun",
     "rowKey": "M37uZmDdrMQ",
     "title": "Any Man of Mine",
-    "artist": "Shania Twain"
+    "artist": "Shania Twain",
+    "originalYoutubeId": "8N2k-gv6xNE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -48651,13 +49351,17 @@
     "partitionKey": "karafun",
     "rowKey": "yBPe98jJJdo",
     "title": "I'm Outta Here!",
-    "artist": "Shania Twain"
+    "artist": "Shania Twain",
+    "originalYoutubeId": "XoFJbeBXuCc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "DRreY8aw3CE",
     "title": "Man! I Feel Like a Woman!",
-    "artist": "Shania Twain"
+    "artist": "Shania Twain",
+    "originalYoutubeId": "ZJL4UGSbeFg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -48675,7 +49379,9 @@
     "partitionKey": "karafun",
     "rowKey": "jpmrQ_2FIZg",
     "title": "That Don't Impress Me Much",
-    "artist": "Shania Twain"
+    "artist": "Shania Twain",
+    "originalYoutubeId": "mqFLXayD6e8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -48693,13 +49399,17 @@
     "partitionKey": "karafun",
     "rowKey": "O5xk9Tdd51Q",
     "title": "Whose Bed Have Your Boots Been Under?",
-    "artist": "Shania Twain"
+    "artist": "Shania Twain",
+    "originalYoutubeId": "iZRA-Dwv86E",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "7ZzTVNHmtIk",
     "title": "You're Still The One",
-    "artist": "Shania Twain"
+    "artist": "Shania Twain",
+    "originalYoutubeId": "KNZH-emehxA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -52707,13 +53417,17 @@
     "partitionKey": "karafun",
     "rowKey": "3L1WeqLionM",
     "title": "A Day in the Life",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "usNsCeOV4GM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "qzpTXqrxiYw",
     "title": "A Hard Day's Night",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "Yjyj8qnqkYI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -52809,7 +53523,9 @@
     "partitionKey": "karafun",
     "rowKey": "4AhGKsBLnKo",
     "title": "Can't Buy Me Love",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "srwxJUXPHvE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -52821,7 +53537,9 @@
     "partitionKey": "karafun",
     "rowKey": "lTiiJ1_vAj0",
     "title": "Come Together",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "45cYwDMibGo",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -52863,13 +53581,17 @@
     "partitionKey": "karafun",
     "rowKey": "khOcANqUXj8",
     "title": "Eight Days a Week",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "kle2xHhRHg4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "dPQlYccWs2g",
     "title": "Eleanor Rigby",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "HuS5NuXRb5Y",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -52929,13 +53651,17 @@
     "partitionKey": "karafun",
     "rowKey": "eSQpcGM4Cmg",
     "title": "Hello Goodbye",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "rblYSKz_VnI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "LkQiKCfF8is",
     "title": "Help!",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "2Q_ZzBGPdqE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -52947,7 +53673,9 @@
     "partitionKey": "karafun",
     "rowKey": "oMO38zIaUDg",
     "title": "Here, There and Everywhere",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "FusIKjztap8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -52977,7 +53705,9 @@
     "partitionKey": "karafun",
     "rowKey": "sj00IrOXO3s",
     "title": "I Feel Fine",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "WrAV5EVI4tU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53049,7 +53779,9 @@
     "partitionKey": "karafun",
     "rowKey": "OJ_W4R0WBdU",
     "title": "In My Life",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "KePvp0-hcn0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53061,13 +53793,17 @@
     "partitionKey": "karafun",
     "rowKey": "-zWof-lzxhs",
     "title": "Lady Madonna",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "uLRiGX3L-kw",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "KSRDIB1BQ08",
     "title": "Let It Be",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "CGj85pVzRJs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53109,7 +53845,9 @@
     "partitionKey": "karafun",
     "rowKey": "Jn2Jxyir1FM",
     "title": "Now and Then",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "Opxhh9Oh3rg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53145,13 +53883,17 @@
     "partitionKey": "karafun",
     "rowKey": "6vAQHyiB6c8",
     "title": "Paperback Writer",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "yYvkICbTZIQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "q250igjhOO8",
     "title": "Penny Lane",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "S-rB0pHI9fU",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53205,19 +53947,25 @@
     "partitionKey": "karafun",
     "rowKey": "2rmVykptsc8",
     "title": "Strawberry Fields Forever",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "HtUH9z_Oey8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "_wATYR2pKEI",
     "title": "Taxman",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "gMdcE8jdz70",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "4YBLJ4cSym4",
     "title": "The Ballad of John and Yoko",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "v-1OgNqBkVE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53259,7 +54007,9 @@
     "partitionKey": "karafun",
     "rowKey": "7Ril_PCgjtw",
     "title": "Ticket to Ride",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "SyNt5zm3U_M",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53289,7 +54039,9 @@
     "partitionKey": "karafun",
     "rowKey": "CzyjRJhACJA",
     "title": "We Can Work It Out",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "Qyclqo_AV2M",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -53313,7 +54065,9 @@
     "partitionKey": "karafun",
     "rowKey": "EnV27L-jhA4",
     "title": "Yellow Submarine",
-    "artist": "The Beatles"
+    "artist": "The Beatles",
+    "originalYoutubeId": "m2uTFF_3MaA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -56391,7 +57145,9 @@
     "partitionKey": "karafun",
     "rowKey": "BEUGM5AMn0U",
     "title": "Can't Stand Losing You",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "nH0vjLwMyc4",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -56403,55 +57159,73 @@
     "partitionKey": "karafun",
     "rowKey": "A65t5wzjryA",
     "title": "Don't Stand So Close to Me",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "KNIZofPB8ZM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "4C7Fmg3_mkw",
     "title": "Every Breath You Take",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "OMOGaugKpzs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "0VIezoW1VNM",
     "title": "Every Little Thing She Does Is Magic",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "aENX1Sf3fgQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "f0znPU0Y8Lg",
     "title": "Message in a Bottle",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "MbXWrmQW-OE",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "RKACuaeXmQ0",
     "title": "Roxanne",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "3T1c7GkzRQQ",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "LQaDBbsCEM0",
     "title": "So Lonely",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "MX6MvV8cbh8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "L1irsqg8cZg",
     "title": "Synchronicity II",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "o5FPPoLqkCk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "t2Xc8XyFlUc",
     "title": "Walking on the Moon",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "zPwMdZOlPo8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "rJQJfpC2EZI",
     "title": "Wrapped Around Your Finger",
-    "artist": "The Police"
+    "artist": "The Police",
+    "originalYoutubeId": "svWINSRhQU0",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -58179,7 +58953,9 @@
     "partitionKey": "karafun",
     "rowKey": "vP4cLcZBgzI",
     "title": "Let's Stay Together",
-    "artist": "Tina Turner"
+    "artist": "Tina Turner",
+    "originalYoutubeId": "4rFB4nj_GRc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -58191,7 +58967,9 @@
     "partitionKey": "karafun",
     "rowKey": "g8rySupQrjE",
     "title": "Private Dancer",
-    "artist": "Tina Turner"
+    "artist": "Tina Turner",
+    "originalYoutubeId": "d4QnalIHlVc",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -58221,7 +58999,9 @@
     "partitionKey": "karafun",
     "rowKey": "pTyoPcPDrME",
     "title": "The Best",
-    "artist": "Tina Turner"
+    "artist": "Tina Turner",
+    "originalYoutubeId": "GC5E8ie2pdM",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -58239,7 +59019,9 @@
     "partitionKey": "karafun",
     "rowKey": "QBa9PxWAEtk",
     "title": "What's Love Got to Do with It",
-    "artist": "Tina Turner"
+    "artist": "Tina Turner",
+    "originalYoutubeId": "oGpFcHTxjZs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -59073,13 +59855,17 @@
     "partitionKey": "karafun",
     "rowKey": "FsTWqAKrD1U",
     "title": "Africa",
-    "artist": "Toto"
+    "artist": "Toto",
+    "originalYoutubeId": "FTQbiNvZqaY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "1c2j9ZB1s84",
     "title": "Hold the Line",
-    "artist": "Toto"
+    "artist": "Toto",
+    "originalYoutubeId": "htgr3pvBr-I",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -60657,7 +61443,9 @@
     "partitionKey": "karafun",
     "rowKey": "s6z1xazpGJ4",
     "title": "Last Christmas",
-    "artist": "Wham!"
+    "artist": "Wham!",
+    "originalYoutubeId": "E8gmARGvPlI",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -60765,7 +61553,9 @@
     "partitionKey": "karafun",
     "rowKey": "Iz8gEikIFpg",
     "title": "All The Man That I Need",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "3WH1Ma50QUk",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -60795,13 +61585,17 @@
     "partitionKey": "karafun",
     "rowKey": "dvnVa4uCePg",
     "title": "Greatest Love of All",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "IYzlVDlE72w",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "exlAkAhRhFY",
     "title": "How Will I Know",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "m3-hY-hlhBg",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -60825,13 +61619,17 @@
     "partitionKey": "karafun",
     "rowKey": "a8E18WSen2I",
     "title": "I Wanna Dance with Somebody (Who Loves Me)",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "eH3giaIzONA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "QwV0PSeLmKQ",
     "title": "I'm Your Baby Tonight",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "i0oRnyXxIrY",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -60873,13 +61671,17 @@
     "partitionKey": "karafun",
     "rowKey": "JfzBEiiF3M8",
     "title": "One Moment In Time",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "96aAx0kxVSA",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
     "rowKey": "c4q2iz-t0Zw",
     "title": "Saving All My Love For You",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "ewxmv2tyeRs",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
@@ -60903,7 +61705,9 @@
     "partitionKey": "karafun",
     "rowKey": "ZsDcUGsDpJU",
     "title": "Where Do Broken Hearts Go",
-    "artist": "Whitney Houston"
+    "artist": "Whitney Houston",
+    "originalYoutubeId": "wa3tfVjGCQ8",
+    "originalYoutubeVerifiedAt": "2026-12-01"
   },
   {
     "partitionKey": "karafun",
