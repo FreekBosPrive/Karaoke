@@ -31,6 +31,16 @@ export const THEMES: KaraokeTheme[] = [
     accentB: '#ffffff',
     accentC: '#cbd5e1',
   },
+  {
+    id: 'arcade-games',
+    name: 'Arcade Games',
+    appBackgroundCss:
+      'linear-gradient(90deg, rgba(34, 211, 238, 0.045) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(rgba(217, 70, 239, 0.045) 1px, transparent 1px) 0 0 / 32px 32px, radial-gradient(900px circle at 10% 0%, #171045 0%, transparent 65%), linear-gradient(180deg, #050512 0%, #0b0824 50%, #03030d 100%)',
+    welcomeImageUrl: '/images/karaoke-arcade-games-welcome.png',
+    accentA: '#22d3ee',
+    accentB: '#e879f9',
+    accentC: '#facc15',
+  },
 ]
 
 export const DEFAULT_THEME_ID: ThemeId = 'partytime'

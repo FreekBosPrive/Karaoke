@@ -11,6 +11,7 @@ The Host selects the active theme from a dropdown in the Host UI. Open Artist an
 ## Available Themes
 
 - **Partytime** (`partytime`): the default neon party theme.
+- **Arcade Games** (`arcade-games`): classic pixel-art karaoke, with cyan, magenta, and coin-yellow accents on a midnight arcade grid.
 - **Gauss Fusion Christmas** (`gauss-fusion-christmas`): company green, navy, white, and silver, with a snowy stellarator Christmas welcome screen.
 - **70s Retro** (`retro70s`): chocolate brown backgrounds with burnt orange, mustard gold, and olive accents, plus a matching disco welcome image.
 
@@ -157,3 +158,9 @@ Select **Gauss Fusion Christmas** in the Host dropdown. The theme uses green `#5
 - Original white emblem source: https://gauss-fusion.com/api/media/file/gauss-fusion-logo-white-contact.png?u=1788759443738
 
 The welcome artwork uses the company logo as its reference, alongside a stylised stellarator coil wreath, snow, and pine branches. It is an illustration, not an engineering rendering of the facility.
+
+## Arcade Games
+
+Select **Arcade Games** in the Host dropdown. Artist, Host, and Video pages use a dark arcade grid background with cyan `#22D3EE`, magenta `#E879F9`, and yellow `#FACC15` accents. The pixel-art welcome screen includes phone participation instructions, a pixel singer, joystick, hearts, and platform scenery.
+
+- Welcome image: `/images/karaoke-arcade-games-welcome.png`
