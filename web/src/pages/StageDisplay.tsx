@@ -417,17 +417,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
         </AnimatePresence>
       </div>
 
-      {/* Two-bar overlay */}
-      {showResult && (
-        <AnimatePresence>
-          {resultVisible && <StageLeaderboard key={resultId} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
-        </AnimatePresence>
-      )}
-      {state.leaderboardVisible && !resultVisible && (
-        <StageStandings entries={leaderboard} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
-      )}
-      {!resultVisible && <div className="pointer-events-none absolute inset-x-0 top-8 z-40" style={{ visibility: state.leaderboardVisible ? 'hidden' : undefined }}>
-        <div className="mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] px-4">
+      <div className="pointer-events-none absolute inset-x-0 top-8 bottom-4 z-40 flex flex-col gap-6">
+        <div className="relative z-10 mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] shrink-0 px-4" role="group" aria-label="Stage score bars">
           <div className="space-y-3">
             {showLeader && (
               <div className="relative z-0 h-10 overflow-hidden rounded-full bg-white/10">
@@ -453,7 +444,17 @@ function VideoStage({ viewerId }: { viewerId: string }) {
             />
           </div>
         </div>
-      </div>}
+        <div className="stage-ranking-slot relative min-h-0 flex-1">
+          {showResult && (
+            <AnimatePresence>
+              {resultVisible && <StageLeaderboard key={resultId} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
+            </AnimatePresence>
+          )}
+          {state.leaderboardVisible && !resultVisible && (
+            <StageStandings entries={leaderboard} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
+          )}
+        </div>
+      </div>
       <figure className="stage-join-qr pointer-events-none absolute z-50">
         <img src="/images/karaoke-join-qr.svg" alt="Scan to open the karaoke artist page" width={192} height={192} />
         <figcaption>karaoke.freekbos.de</figcaption>

@@ -1,11 +1,12 @@
+.stage-ranking-slot { clip-path: inset(-1rem 0 0); }
+
 .stage-ranking {
-  --rank-top: clamp(1rem, 4vh, 3rem);
   --rank-side-clearance: calc(var(--stage-qr-size) + var(--stage-corner-gap) + 1rem);
   position: absolute;
   z-index: 41;
-  inset: var(--rank-top) 0 auto;
+  inset: 0 0 auto;
   width: min(60rem, calc(100% - 2 * var(--rank-side-clearance)));
-  max-height: calc(96vh - var(--rank-top));
+  max-height: 100%;
   margin-inline: auto;
   padding: 0 clamp(.55rem, 1.4vw, 1.35rem) .65rem;
   border: 3px solid transparent;
