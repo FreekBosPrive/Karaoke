@@ -216,7 +216,7 @@ internal sealed class IdleMusicWindow : Window
     {
         private string? youtubeId;
         private CoreWebView2? Core => View.CoreWebView2;
-        public WebView2 View { get; } = new();
+        public WebView2CompositionControl View { get; } = new();
         public TextBlock Label { get; } = new() { Margin = new Thickness(2), FontWeight = FontWeights.Bold };
         public string Title => Label.Text;
 
