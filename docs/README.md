@@ -15,3 +15,8 @@ This folder contains the **static blueprint** for the Karaoke application.
 - [Azure runbook](./azure-runbook.md)
 - [GoDaddy DNS runbook](./godaddy-dns-runbook.md)
 
+
+## Catalog data
+
+- [KaraFun one-time song catalog snapshot](./karafun-catalog-snapshot.md)
+- [Import-ready catalog records (JSON)](./karafun-catalog-snapshot.json)
