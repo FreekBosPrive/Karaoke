@@ -13,6 +13,7 @@ type SingerScoreBarProps = {
   leaderFillPct: number | null
   playingEntryId: string | null
   isAhead: boolean
+  compact?: boolean
 }
 
 const impactDurationMs = 1900
@@ -41,7 +42,7 @@ function ScoreFlames({ scoreStyle }: { scoreStyle: SingerScoreStyle }) {
   )
 }
 
-export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playingEntryId, isAhead }: SingerScoreBarProps) {
+export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playingEntryId, isAhead, compact = false }: SingerScoreBarProps) {
   const reducedMotion = useReducedMotion()
   const previous = useRef({ playingEntryId, leaderFillPct, isAhead, scoreStyle })
   const [impact, setImpact] = useState<{ entryId: string; origin: number; style: SingerScoreStyle } | null>(null)
@@ -54,9 +55,9 @@ export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playi
     if (!playingEntryId || !samePerformance || !isAhead || reducedMotion) {
       setImpact(null)
     } else if (!last.isAhead && last.leaderFillPct !== null && leaderFillPct !== null) {
-      setImpact({ entryId: playingEntryId, origin: leaderFillPct, style: scoreStyle })
+      setImpact({ entryId: playingEntryId, origin: compact ? 78 : leaderFillPct, style: scoreStyle })
     }
-  }, [playingEntryId, isAhead, leaderFillPct, reducedMotion, scoreStyle])
+  }, [playingEntryId, isAhead, leaderFillPct, reducedMotion, scoreStyle, compact])
 
   useEffect(() => {
     if (!impact) return
@@ -67,11 +68,11 @@ export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playi
   const pressure = leaderFillPct === null ? 0 : fillPct / Math.max(leaderFillPct, 0.01)
   const phase = !playingEntryId ? 'idle' : isAhead ? 'leading' : pressure >= 0.75 ? 'closing' : 'cool'
   const blasting = impact !== null && phase === 'leading' && !reducedMotion && impact.entryId === playingEntryId && impact.style === scoreStyle
-  const leading = phase === 'leading' && !reducedMotion
+  const leading = phase === 'leading' && !reducedMotion && (!compact || blasting)
   const colors = scoreProfiles[scoreStyle].colors
 
   return (
-    <div className={`singer-score-bar singer-score-bar--${phase}`} data-score-style={scoreStyle} style={{
+    <div className={`singer-score-bar singer-score-bar--${phase}${compact ? ' singer-score-bar--compact' : ''}`} data-score-style={scoreStyle} style={{
       '--score-white': colors[0], '--score-light': colors[1], '--score-bright': colors[2],
       '--score-hot': colors[3], '--score-accent': colors[4],
     } as CSSProperties}>
@@ -83,7 +84,7 @@ export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playi
           aria-hidden="true"
           initial={false}
           animate={{ width: `${fillPct}%` }}
-          transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 280, damping: 27 }}
+          transition={reducedMotion ? { duration: 0 } : compact ? { duration: .075, ease: 'linear' } : { type: 'spring', stiffness: 280, damping: 27 }}
         >
           <div className="singer-score-body">
             {leading && <ScoreFlames scoreStyle={scoreStyle} />}
@@ -96,7 +97,7 @@ export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playi
             </div>
           )}
         </motion.div>
-        <div className="singer-score-name truncate"><span>{name}</span></div>
+        {name && <div className="singer-score-name truncate"><span>{name}</span></div>}
       </div>
       {blasting && (
         <div className="singer-impact" aria-hidden="true" style={{ left: `${impact.origin}%` }}>

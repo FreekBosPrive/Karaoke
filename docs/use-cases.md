@@ -124,7 +124,7 @@ Actor: any artist-page user.
 Acceptance criteria:
 
 - Reactions outside playing window are rejected.
-- Burst is allowed but limited via a credit buffer.
+- Every accepted reaction fills the visible burst buffer. The tap that fills it still counts and triggers a theme-matched burst. All emoji buttons stay disabled until the buffer drains completely; the next tap is accepted if a song is still playing.
 
 ## UC8 — Stop song and finalize score
 

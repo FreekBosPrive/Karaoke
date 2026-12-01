@@ -1,7 +1,7 @@
 const { getPresenceTable } = require('../shared/presenceTable')
 const { readParty, changeParty, changeViewer, isViewer, hasViewer } = require('../shared/partyTable')
 const { REACTIONS, THEMES } = require('../generated/party.cjs')
-const { issueTicket, snapshot, validId } = require('../shared/realtime')
+const { issueTicket, rejectedReaction, snapshot, validId } = require('../shared/realtime')
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
 const relayUrl = process.env.KARAOKE_REALTIME_URL
@@ -25,7 +25,7 @@ function isValidAction(action) {
     case 'queue.dismissReady':
       return validId(action.entryId) && validId(action.deviceId) && validId(action.readyToken)
     case 'reaction.send':
-      return validId(action.entryId) && validId(action.deviceId) && REACTIONS.some(({ key }) => key === action.emoji)
+      return validId(action.entryId) && REACTIONS.some(({ key }) => key === action.emoji)
     case 'queue.move':
       return validId(action.entryId) && ['up', 'down'].includes(action.direction)
     case 'queue.ready':
@@ -88,6 +88,10 @@ module.exports = async function (context, req) {
       if (!validId(deviceId)) { reply(400, { error: 'invalid_device' }); return }
       action = { type: action.type, entryId: action.entryId, deviceId }
     }
+    if (action.type === 'reaction.send') {
+      if (!validId(deviceId)) { reply(400, { error: 'invalid_device' }); return }
+      action = { type: action.type, entryId: action.entryId, emoji: action.emoji, deviceId }
+    }
 
     const artistAction = ['queue.enqueue', 'queue.dismissReady', 'queue.removeOwn', 'reaction.send'].includes(action.type)
     if (!artistAction && action.type !== 'playback.ended' && !host) {
@@ -121,7 +125,11 @@ module.exports = async function (context, req) {
     }
     const result = await changeParty(await getPresenceTable(), action)
     if (!result) { reply(503, { error: 'party_busy' }); return }
-    if (action.type === 'reaction.send' && !result.accepted[0]) { reply(409, { error: 'performance_inactive' }); return }
+    if (action.type === 'reaction.send' && !result.accepted[0]) {
+      const { status, body } = rejectedReaction(result, action, deviceId, host)
+      reply(status, body)
+      return
+    }
     if (action.type === 'queue.enqueue' && !result.accepted[0]) { reply(409, { error: 'song_not_queued' }); return }
     if (action.type === 'queue.removeOwn' && !result.accepted[0]) { reply(409, { error: 'song_not_removed' }); return }
     reply(200, snapshot(result, deviceId, host))

@@ -5,11 +5,30 @@ const { setTimeout: delay } = require('node:timers/promises')
 const { WebSocket } = require('ws')
 const { createRelay } = require('./relay')
 const { issueTicket } = require('./realtime')
-const { REACTIONS } = require('../generated/party.cjs')
+const { createDefaultState, REACTIONS, readBurst, reduce } = require('../generated/party.cjs')
 
 const origin = 'https://karaoke.freekbos.de'
 const secret = 'local-test-key'
 const song = { id: 'song_test01', youtubeId: 'song_test01', title: 'Test Song', artist: 'Test Artist' }
+
+test('burst drains between taps and stays locked until completely empty', () => {
+  const action = { type: 'reaction.send', emoji: 'neutral', deviceId: 'phone', entryId: 'playing' }
+  const started = { ...createDefaultState(), isPlaying: true, nowPlayingEntryId: 'playing' }
+  const first = reduce(started, action, undefined, 0)
+  assert.equal(first.score, 0)
+  assert.equal(first.recentReactions.length, 1)
+  assert.deepEqual(readBurst(first.reactionBursts.phone, 975), { charge: 0.5, locked: false })
+  let state = first
+  for (let tap = 1; tap < 8; tap++) state = reduce(state, action, undefined, tap * 100)
+  assert.equal(state.recentReactions.length, 8)
+  assert.deepEqual(readBurst(state.reactionBursts.phone, 700), { charge: 8, locked: true })
+  assert.equal(reduce(state, action, undefined, 5899), state)
+  assert.equal(reduce(state, { ...action, entryId: 'stale' }, undefined, 5900), state)
+  assert.equal(reduce(state, { ...action, deviceId: 'other', emoji: 'puke' }, undefined, 900).score, -4)
+  const next = reduce(state, action, undefined, 5900)
+  assert.deepEqual(readBurst(next.reactionBursts.phone, 5900), { charge: 1, locked: false })
+  assert.equal(next.recentReactions.length, 9)
+})
 
 function receive(socket, predicate, timeoutMs = 3500) {
   return new Promise((resolve, reject) => {
@@ -107,7 +126,7 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal((await readyForOthers).state.queue[0].readyToken, undefined)
   assert.ok((await readyForHost).state.queue[0].readyToken)
   const reaction = { type: 'reaction.send', emoji: 'fire', deviceId: 'phone-0', entryId }
-  assert.equal((await act(reaction)).status, 409)
+  assert.equal((await act(reaction, 'phone-0')).status, 409)
   assert.equal((await act({ type: 'playback.startNext' })).status, 200)
   assert.equal((await act({ type: 'queue.removeOwn', entryId }, 'phone-0')).status, 409)
 
@@ -121,16 +140,31 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
     while (scores.length < message.state.recentReactions.length) scores.push(performance.now() - start)
     return message.state.recentReactions.length === burst.length
   })
-  const replies = await Promise.all(burst.map(({ key }, index) => act({ ...reaction, emoji: key, deviceId: `phone-${index}` })))
+  const replies = await Promise.all(burst.map(({ key }, index) => act({ ...reaction, emoji: key }, `phone-${index}`)))
   assert.ok(replies.every(reply => reply.ok))
-  await Promise.all(replies.map(reply => reply.arrayBuffer()))
+  for (const reply of await Promise.all(replies.map(reply => reply.json()))) {
+    assert.equal(reply.state.reactionBurst.charge, 1)
+    assert.equal(reply.state.reactionBursts, undefined)
+  }
   const result = await finalScore
   assert.equal(result.state.score, expectedScore)
   assert.equal(result.state.recentReactions.length, 40)
+  assert.equal(result.state.reactionBurst, undefined)
+  assert.equal(result.state.reactionBursts, undefined)
   assert.equal(new Set(result.state.recentReactions.map(event => event.id)).size, 40)
   assert.deepEqual(result.state.recentReactions.map(event => event.emoji).sort(), burst.map(({ key }) => key).sort())
   assert.ok(writes - writeCount < 10, 'a burst should not require one write per reaction')
   context.diagnostic(`Local relay p95: ${Math.round(scores[37])} ms (${writes - writeCount} writes for 40 taps; simulated storage)`)
+
+  const extra = await Promise.all(Array.from({ length: 10 }, (_, index) =>
+    act({ ...reaction, emoji: 'neutral', deviceId: `other-${index}` }, 'burst-phone')))
+  assert.equal(extra.filter(reply => reply.status === 200).length, 8)
+  assert.equal(extra.filter(reply => reply.status === 429).length, 2)
+  const rejected = await extra.find(reply => reply.status === 429).json()
+  assert.equal(rejected.error, 'reaction_cooldown')
+  assert.equal(rejected.state.score, expectedScore)
+  assert.equal(rejected.state.recentReactions.length, 48)
+  await Promise.all(extra.filter(reply => !reply.bodyUsed).map(reply => reply.arrayBuffer()))
 
   await act({ type: 'playback.stop' })
   assert.equal((await act(reaction)).status, 409)

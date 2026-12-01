@@ -1,3 +1,5 @@
+import type { ReactionBurst } from './reactionBurst'
+
 export type Song = {
   id: string
   title: string
@@ -51,6 +53,8 @@ export type KaraokeState = {
   leaderboard: LeaderboardEntry[]
   recentReactions: ReactionEvent[]
   themeId: string
+  reactionBursts?: Record<string, ReactionBurst>
+  reactionBurst?: ReactionBurst
 }
 
 export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: number; label: string }> = [

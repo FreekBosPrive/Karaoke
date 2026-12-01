@@ -4,6 +4,16 @@
   z-index: 1;
 }
 
+.reaction-burst { isolation: isolate; }
+.reaction-burst-effects {
+  overflow: hidden;
+  margin: -1.5rem -.5rem -.5rem;
+  padding: 2rem .5rem .75rem;
+  pointer-events: none;
+}
+.singer-score-bar--compact { height: .75rem; }
+.singer-score-bar--compact .singer-impact { scale: .58; }
+
 .singer-score-track,
 .singer-score-fill,
 .singer-score-rig,

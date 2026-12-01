@@ -15,7 +15,7 @@ let revision = -1
 let reading = false
 const listeners = new Set<() => void>()
 const presenceListeners = new Set<() => void>()
-type PartySnapshot = { revision: number; state: Omit<KaraokeState, 'catalog'> }
+type PartySnapshot = { revision: number; serverTime?: number; state: Omit<KaraokeState, 'catalog'> }
 type Person = { deviceId: string; displayName: string }
 type RealtimeStatus = 'connecting' | 'live' | 'offline' | 'legacy'
 type LiveMessage = ({ type: 'state' } & PartySnapshot) | { type: 'presence'; people: Person[] } | { type: 'pong' }
@@ -60,6 +60,9 @@ function receive(snapshot: PartySnapshot) {
   if (snapshot.revision <= revision) return
   revision = snapshot.revision
   state = { ...snapshot.state, catalog }
+  if (state.reactionBurst && typeof snapshot.serverTime === 'number') {
+    state.reactionBurst = { ...state.reactionBurst, updatedAt: state.reactionBurst.updatedAt - snapshot.serverTime + Date.now() }
+  }
   emit()
 }
 
@@ -205,10 +208,11 @@ if (useServer && (location.pathname.replace(/\/$/, '') !== '/stage-display' || g
 
 export async function dispatch(action: KaraokeAction): Promise<boolean> {
   if (!useServer) {
-    state = reduce({ ...loadState(), catalog }, action)
+    const previous = { ...loadState(), catalog }
+    state = reduce(previous, action)
     saveState(state)
     emit()
-    return true
+    return action.type !== 'reaction.send' || state !== previous
   }
 
   try {
@@ -217,10 +221,13 @@ export async function dispatch(action: KaraokeAction): Promise<boolean> {
       headers: { 'content-type': 'application/json', 'x-karaoke-device': getDeviceId() },
       body: JSON.stringify(action),
       redirect: 'error',
+      signal: action.type === 'reaction.send' ? AbortSignal.timeout(10_000) : undefined,
     })
-    if (!res.ok) return false
-    receive(await res.json())
-    return true
+    if (res.ok || (action.type === 'reaction.send' && [409, 429].includes(res.status))) {
+      const snapshot = await res.json()
+      if (typeof snapshot.revision === 'number') receive(snapshot)
+    }
+    return res.ok
   } catch {
     return false
   }

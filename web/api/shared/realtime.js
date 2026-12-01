@@ -1,4 +1,5 @@
 const { createHmac, timingSafeEqual } = require('node:crypto')
+const { readBurst } = require('../generated/party.cjs')
 
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value)
 
@@ -32,11 +33,15 @@ function verifyTicket(secret, ticket) {
 }
 
 function snapshot({ state, revision }, deviceId, isHost = false) {
-  const { catalog: _catalog, ...party } = state
+  const { catalog: _catalog, reactionBursts, ...party } = state
+  const serverTime = Date.now()
+  const buffer = getReactionBurst(reactionBursts, deviceId)
   return {
     revision,
+    serverTime,
     state: {
       ...party,
+      reactionBurst: readBurst(buffer, serverTime).charge > 0 ? buffer : undefined,
       queue: state.queue.map(({ singerDeviceId, readyToken, ...entry }) => {
         const ownsEntry = Boolean(deviceId) && singerDeviceId === deviceId
         return {
@@ -50,4 +55,18 @@ function snapshot({ state, revision }, deviceId, isHost = false) {
   }
 }
 
-module.exports = { issueTicket, matches, snapshot, validId, verifyTicket }
+function getReactionBurst(buffers, deviceId) {
+  return deviceId && buffers && Object.hasOwn(buffers, deviceId) ? buffers[deviceId] : undefined
+}
+
+function rejectedReaction(result, action, deviceId, host) {
+  const { state } = result
+  const locked = state.isPlaying && state.nowPlayingEntryId === action.entryId &&
+    readBurst(getReactionBurst(state.reactionBursts, deviceId), Date.now()).locked
+  return {
+    status: locked ? 429 : 409,
+    body: { ...snapshot(result, deviceId, host), error: locked ? 'reaction_cooldown' : 'performance_inactive' },
+  }
+}
+
+module.exports = { issueTicket, matches, rejectedReaction, snapshot, validId, verifyTicket }

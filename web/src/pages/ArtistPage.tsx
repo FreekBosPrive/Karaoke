@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
-import { sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
+import { getState, sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying, getQueueSong } from '../state/reducer'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
 import { ReadyNotice } from '../ui/ReadyNotice'
 import { SongCatalog } from '../catalog/SongCatalog'
+import { readBurst, tapBurst, type ReactionBurst } from '../state/reactionBurst'
+import type { KaraokeState, ReactionEmoji } from '../state/types'
+import { ReactionBurstMeter } from '../ui/ReactionBurstMeter'
 
 const sections = [
   { path: '/', label: 'React' },
@@ -15,8 +18,26 @@ const sections = [
   { path: '/leaderboard', label: 'Scores' },
 ]
 
+function deviceBurst(state: KaraokeState, deviceId: string) {
+  return state.reactionBurst ?? (state.reactionBursts && Object.hasOwn(state.reactionBursts, deviceId) ? state.reactionBursts[deviceId] : undefined)
+}
+
+function useBurstLevel(buffer: ReactionBurst | undefined) {
+  const [now, setNow] = useState(Date.now)
+  const level = readBurst(buffer, now)
+  const draining = level.charge > 0
+  useEffect(() => {
+    if (!draining) return
+    const timer = window.setInterval(() => setNow(Date.now()), 75)
+    return () => window.clearInterval(timer)
+  }, [draining])
+  return level
+}
+
 type ArtistContext = {
   deviceId: string
+  burst: ReactionBurst | undefined
+  react: (emoji: ReactionEmoji, entryId: string) => void
   enqueue: (songId: string) => Promise<void>
   queueLocks: ReadonlySet<string>
   queueError: boolean
@@ -39,6 +60,25 @@ export function ArtistPage() {
   const queueTimers = useRef(new Map<string, number>())
   const [queueError, setQueueError] = useState(false)
   const [dismissedNotice, setDismissedNotice] = useState<string>()
+  const pendingBurst = useRef<{ count: number; buffer?: ReactionBurst }>({ count: 0 })
+  const [optimisticBurst, setOptimisticBurst] = useState<ReactionBurst>()
+
+  const react = (emoji: ReactionEmoji, entryId: string) => {
+    const current = getState()
+    if (!current.isPlaying || current.nowPlayingEntryId !== entryId) return
+    const pending = pendingBurst.current
+    const next = tapBurst(pending.count ? pending.buffer : deviceBurst(current, identity.deviceId), Date.now())
+    if (!next) return
+    pending.count++
+    pending.buffer = next
+    setOptimisticBurst(next)
+    void dispatch({ type: 'reaction.send', emoji, deviceId: identity.deviceId, entryId }).finally(() => {
+      if (--pending.count === 0) {
+        pending.buffer = undefined
+        setOptimisticBurst(undefined)
+      }
+    })
+  }
 
   useEffect(() => {
     const timers = queueTimers.current
@@ -145,17 +185,18 @@ export function ArtistPage() {
         </div>
       )}
 
-      <Outlet context={{ deviceId: identity.deviceId, enqueue, queueLocks, queueError } satisfies ArtistContext} />
+      <Outlet context={{ deviceId: identity.deviceId, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
     </Shell>
   )
 }
 
 export function ArtistNowPlaying() {
-  const { deviceId } = useOutletContext<ArtistContext>()
+  const { burst, react } = useOutletContext<ArtistContext>()
   const state = useKaraokeState()
-  const { dispatch } = useKaraokeActions()
   const nowPlaying = getNowPlaying(state)
   const playingEntryId = state.isPlaying ? state.nowPlayingEntryId : null
+  const level = useBurstLevel(burst)
+  const canReact = Boolean(playingEntryId) && !level.locked
   return (
     <section id="reactions" className="min-w-0 break-words rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-5">
       <div className="text-xs uppercase tracking-widest text-white/50">Now Playing</div>
@@ -178,20 +219,21 @@ export function ArtistNowPlaying() {
               type="button"
               aria-label={r.label}
               className={`grid min-h-12 min-w-0 place-items-center rounded-xl border p-0 text-[clamp(1.5rem,7vw,1.875rem)] leading-none transition ${
-                playingEntryId
+                canReact
                   ? 'border-white/10 bg-black/30 hover:bg-black/40'
                   : 'cursor-not-allowed border-white/5 bg-black/10 opacity-40'
               }`}
-              disabled={!playingEntryId}
+              disabled={!canReact}
               onClick={() => {
                 if (!playingEntryId) return
-                void dispatch({ type: 'reaction.send', emoji: r.key, deviceId, entryId: playingEntryId })
+                react(r.key, playingEntryId)
               }}
             >
               <span aria-hidden="true">{r.emoji}</span>
             </button>
           ))}
         </div>
+        <ReactionBurstMeter level={level} themeId={state.themeId} />
         {!playingEntryId && <div className="mt-2 text-xs text-white/50">Reactions unlock only while playing.</div>}
       </div>
     </section>

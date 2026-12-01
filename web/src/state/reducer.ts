@@ -1,6 +1,7 @@
 import type { KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
 import { nowIso, uuid } from './util'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from './types'
+import { readBurst, tapBurst } from './reactionBurst'
 
 export const STORAGE_KEY = 'karaoke.state.v1'
 
@@ -48,7 +49,7 @@ export function getQueueSong(state: KaraokeState, entry: QueueEntry) {
   return entry.song ?? state.catalog.find(song => song.id === entry.songId)
 }
 
-export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song): KaraokeState {
+export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
   switch (action.type) {
     case 'queue.enqueue': {
       const song = catalogSong ?? state.catalog.find(song => song.id === action.songId)
@@ -172,11 +173,17 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       if (!state.isPlaying || state.nowPlayingEntryId !== action.entryId) return state
 
       const reaction = REACTIONS.find((r) => r.key === action.emoji)
-      if (!reaction) return state
+      if (!reaction || !action.deviceId) return state
+      const activeBursts = state.reactionBursts ?? {}
+      const previous = Object.hasOwn(activeBursts, action.deviceId) ? activeBursts[action.deviceId] : undefined
+      const next = tapBurst(previous, now)
+      if (!next) return state
+      const reactionBursts = Object.fromEntries(Object.entries(activeBursts).filter(([, buffer]) => readBurst(buffer, now).charge > 0))
 
-      const reactionEvent = { id: uuid(), emoji: action.emoji, at: nowIso() }
+      const reactionEvent = { id: uuid(), emoji: action.emoji, at: new Date(now).toISOString() }
       return {
         ...state,
+        reactionBursts: { ...reactionBursts, [action.deviceId]: next },
         score: state.score + reaction.weight,
         recentReactions: [...state.recentReactions.slice(-63), reactionEvent],
       }
