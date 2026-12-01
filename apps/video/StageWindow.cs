@@ -29,6 +29,7 @@ internal sealed class StageWindow : Window
     private CoreWebView2Environment? browserEnvironment;
     private IdleMusicWindow? idleMusic;
     private int idleVolume = 35;
+    private (int PreviewSeconds, int FadeSeconds) idleTiming = (10, 2);
     private bool karaokeRequested;
     private MediaPlayer? boom;
     private MediaPlayer? applause;
@@ -229,7 +230,7 @@ internal sealed class StageWindow : Window
     {
         if (idleMusic is not null) return idleMusic;
         if (browserEnvironment is null || closed) return null;
-        var window = new IdleMusicWindow(browserEnvironment, stageUrl, ReportIdleTrack) { Volume = idleVolume };
+        var window = new IdleMusicWindow(browserEnvironment, stageUrl, ReportIdleTrack) { Volume = idleVolume, Timing = idleTiming };
         idleMusic = window;
         window.Show();
         var stageDisplay = Screen.FromHandle(new WindowInteropHelper(this).Handle);
@@ -254,6 +255,12 @@ internal sealed class StageWindow : Window
             player.Volume = youtubeLevel;
             if (boom is not null) boom.Volume = boomLevel / 100d;
             if (applause is not null) applause.Volume = applauseLevel / 100d;
+            if (TryReadLevel(levels, "previewSeconds", out var previewSeconds) && previewSeconds is >= 5 and <= 60 &&
+                TryReadLevel(levels, "fadeSeconds", out var fadeSeconds) && fadeSeconds <= Math.Min(10, previewSeconds / 2))
+            {
+                idleTiming = (previewSeconds, fadeSeconds);
+                if (idleMusic is not null) idleMusic.Timing = idleTiming;
+            }
             if (TryReadLevel(levels, "idle", out var idleLevel))
             {
                 idleVolume = idleLevel;

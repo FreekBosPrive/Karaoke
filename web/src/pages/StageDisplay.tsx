@@ -282,11 +282,11 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [resultId])
   const resultVisible = Boolean(resultId && resultId !== expiredResultId)
   const bridge = getStageBridge()!
-  const { youtube, boom, applause, idle } = state.audioLevels
+  const { youtube, boom, applause, idle, previewSeconds, fadeSeconds } = state.audioLevels
   const [idleLabel, setIdleLabel] = useState<string | null>(null)
   useEffect(() => {
-    bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle } })
-  }, [bridge, youtube, boom, applause, idle])
+    bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds } })
+  }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds])
   const idleEnabled = !state.isPlaying && idle > 0
   useEffect(() => {
     if (!idleEnabled) return

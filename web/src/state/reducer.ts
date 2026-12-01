@@ -1,6 +1,6 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
 import { nowIso, uuid } from './util'
-import { DEFAULT_AUDIO_LEVELS, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
+import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
 
 export const STORAGE_KEY = 'karaoke.state.v1'
@@ -221,9 +221,12 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
     }
 
     case 'audio.setLevels': {
-      const { youtube, boom, applause, idle = state.audioLevels.idle } = action.levels
-      return state.audioLevels.youtube === youtube && state.audioLevels.boom === boom && state.audioLevels.applause === applause && state.audioLevels.idle === idle
-        ? state : { ...state, audioLevels: { youtube, boom, applause, idle } }
+      const current = state.audioLevels
+      const { youtube, boom, applause, idle = current.idle, previewSeconds = current.previewSeconds } = action.levels
+      const fadeSeconds = Math.min(action.levels.fadeSeconds ?? current.fadeSeconds, maxFadeSeconds(previewSeconds))
+      return current.youtube === youtube && current.boom === boom && current.applause === applause && current.idle === idle &&
+        current.previewSeconds === previewSeconds && current.fadeSeconds === fadeSeconds
+        ? state : { ...state, audioLevels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds } }
     }
 
     default:

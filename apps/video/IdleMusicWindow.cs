@@ -20,8 +20,6 @@ namespace Karaoke.Stage;
 internal sealed class IdleMusicWindow : Window
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
-    private static readonly TimeSpan FadeDuration = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan FadeAt = TimeSpan.FromSeconds(8);
     private readonly Deck[] decks = [new(), new()];
     private readonly TextBlock status = new() { Margin = new Thickness(6), TextWrapping = TextWrapping.Wrap };
     private readonly CoreWebView2Environment environment;
@@ -35,6 +33,7 @@ internal sealed class IdleMusicWindow : Window
     private bool ready;
     private bool shuttingDown;
     public int Volume { get; set; } = 35;
+    public (int PreviewSeconds, int FadeSeconds) Timing { get; set; } = (10, 2);
 
     public IdleMusicWindow(CoreWebView2Environment environment, Uri stageUrl, Action<string?> reportTrack)
     {
@@ -149,17 +148,18 @@ internal sealed class IdleMusicWindow : Window
         while (true)
         {
             await LoadNextAsync(incoming, token);
-            while (clock.Elapsed < FadeAt)
+            while (clock.Elapsed.TotalSeconds < Timing.PreviewSeconds - Timing.FadeSeconds)
             {
                 await Task.Delay(150, token);
                 if (!await outgoing.SetGainAsync(Volume / 100d, token)) break;
             }
             await CuePlayableAsync(incoming, token);
             Publish(incoming.Title, $"{outgoing.Title} → {incoming.Title}");
+            var fadeSeconds = Timing.FadeSeconds;
             clock.Restart();
             while (true)
             {
-                var progress = Math.Clamp(clock.Elapsed / FadeDuration, 0, 1);
+                var progress = fadeSeconds == 0 ? 1 : Math.Clamp(clock.Elapsed.TotalSeconds / fadeSeconds, 0, 1);
                 var volume = Volume / 100d;
                 var playing = await Task.WhenAll(outgoing.SetGainAsync(volume * (1 - progress), token), incoming.SetGainAsync(volume * progress, token));
                 if (!playing[1]) throw new InvalidOperationException("The incoming recording stopped during the crossfade.");
