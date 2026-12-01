@@ -57,6 +57,22 @@ test('completed entries from a saved queue are restored to history', () => {
   assert.deepEqual(restoreParty(restored), restored)
 })
 
+test('finalized stage scores stay tied to their performance even outside the top 20', () => {
+  const entry = { id: 'singing', songId: song.id, song, status: 'playing', singerName: 'Singer' }
+  const leaderboard = Array.from({ length: 20 }, (_, index) => ({ id: `result-${index}`, score: 40 - index }))
+  const started = { ...createDefaultState(), queue: [entry], isPlaying: true, nowPlayingEntryId: entry.id, leaderboard }
+  const unranked = reduce({ ...started, score: 20 }, { type: 'playback.ended', entryId: entry.id }, undefined, 100)
+  assert.equal(unranked.lastPerformance.id, entry.id)
+  assert.equal(unranked.lastPerformance.score, 20)
+  assert.equal(unranked.score, 0)
+  assert.deepEqual(unranked.leaderboard, leaderboard)
+
+  const tied = reduce({ ...started, score: 40 }, { type: 'playback.ended', entryId: entry.id }, undefined, 200)
+  assert.equal(tied.leaderboard[0].id, leaderboard[0].id)
+  assert.deepEqual(tied.leaderboard[1], tied.lastPerformance)
+  assert.equal(reduce(tied, { type: 'party.reset' }).lastPerformance, undefined)
+})
+
 function receive(socket, predicate, timeoutMs = 3500) {
   return new Promise((resolve, reject) => {
     function onMessage(bytes) {

@@ -108,6 +108,8 @@ Visualization requirements:
 - While ahead, the bar stays on fire and pumps thicker and thinner like it’s breathing heavily. At or below the leader, or when playback stops, the lead effects end. Reclaiming the lead triggers a fresh burst.
 - With reduced motion enabled, communicate the lead through color instead of shaking, pulsing, or flying particles.
 
+After a performance is finalized, the video wall fades in the leaderboard as it stood before the song. The singer’s bar holds the final score, charges, and flies into its official rank with theme-colored sparks as the other bars slide aside. The landing shakes and sends out a shockwave; a first-place finish adds fireworks. Existing entries keep precedence on a tie. A score outside the top 20 is shown without displacing anyone. The final board remains readable beside the join QR until the next song or party reset. A new song takes priority over the reveal, and reduced motion shows the final standings without the flight or impact effects.
+
 ### 5.3 Emoji bubble animation
 
 - Emoji reactions appear as floating emoji on the stage.

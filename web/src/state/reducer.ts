@@ -77,7 +77,7 @@ function finishPlayback(state: KaraokeState, now: number, stopped: boolean): Kar
   const song = entry && getQueueSong(state, entry)
   const finishedAt = new Date(now).toISOString()
   const performance = song && entry ? {
-    id: uuid(), singerName: entry.singerName, songTitle: `${song.artist} — ${song.title}`, score: state.score, finishedAt,
+    id: entry.id, singerName: entry.singerName, songTitle: `${song.artist} — ${song.title}`, score: state.score, finishedAt,
   } : null
 
   return {
@@ -89,6 +89,7 @@ function finishPlayback(state: KaraokeState, now: number, stopped: boolean): Kar
     score: 0,
     recentReactions: [],
     leaderboard: performance ? [...state.leaderboard, performance].sort((a, b) => b.score - a.score).slice(0, 20) : state.leaderboard,
+    lastPerformance: performance ?? state.lastPerformance,
   }
 }
 

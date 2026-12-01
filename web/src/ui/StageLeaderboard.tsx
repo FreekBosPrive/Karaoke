@@ -1,0 +1,95 @@
+import { useEffect, useState, type CSSProperties } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import type { LeaderboardEntry } from '../state/types'
+import type { SingerScoreStyle } from '../theme/types'
+import { SparkBurst } from './SingerScoreEffects'
+import { scoreProfiles } from './singer-score-profiles'
+import './stage-leaderboard.css'
+
+export type StageResult = {
+  performance: LeaderboardEntry
+  before: LeaderboardEntry[]
+  after: LeaderboardEntry[]
+}
+
+export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; scoreStyle: SingerScoreStyle }) {
+  const reducedMotion = useReducedMotion()
+  const [phase, setPhase] = useState<'charge' | 'flight' | 'impact' | 'settled'>('charge')
+  const { performance, before, after } = result
+  const rank = after.findIndex(entry => entry.id === performance.id) + 1
+  const podium = rank === 1
+
+  useEffect(() => {
+    if (reducedMotion) return
+    const flight = window.setTimeout(() => setPhase('flight'), 1050)
+    const impact = window.setTimeout(() => setPhase('impact'), 1770)
+    const settle = window.setTimeout(() => setPhase('settled'), podium ? 3700 : 2670)
+    return () => {
+      window.clearTimeout(flight)
+      window.clearTimeout(impact)
+      window.clearTimeout(settle)
+    }
+  }, [podium, reducedMotion])
+
+  const revealPhase = reducedMotion ? 'settled' : phase
+  const charged = revealPhase === 'charge'
+  const flying = revealPhase === 'flight'
+  const impacting = revealPhase === 'impact'
+  const rows = charged ? before : after
+  const slots = Math.max(2, before.length + 1, after.length + (rank ? 1 : 2))
+  const limit = Math.max(1, before[0]?.score ?? 0, after[0]?.score ?? 0, performance.score)
+  const position = (slot: number) => `${slot * 100 / slots}%`
+  const colors = scoreProfiles[scoreStyle].colors
+  const theme = {
+    '--rank-row': `${100 / slots}%`, '--rank-slots': slots,
+    '--rank-light': colors[0], '--rank-bright': colors[2], '--rank-hot': colors[3], '--rank-accent': colors[4],
+  } as CSSProperties
+  const singerSlot = charged ? 0 : rank || after.length + 1
+
+  const label = (entry: LeaderboardEntry, badge: string, scale: number) => (
+    <>
+      <motion.div className="stage-ranking-fill" aria-hidden="true" initial={false}
+        animate={{ width: `${100 * entry.score / scale}%` }} transition={{ duration: flying ? .65 : 0 }} />
+      <div className="stage-ranking-label">
+        <strong className="stage-ranking-badge">{badge}</strong>
+        <div className="stage-ranking-name"><strong>{entry.singerName}</strong> <span>· {entry.songTitle}</span></div>
+        <strong className="stage-ranking-points">{entry.score}</strong>
+      </div>
+    </>
+  )
+
+  return (
+    <section className="stage-ranking" aria-label="Performance leaderboard" data-phase={revealPhase} data-score-style={scoreStyle} style={theme}>
+      <motion.h2 initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : .46 }}>Leaderboard</motion.h2>
+      <div className="stage-ranking-lanes">
+        <AnimatePresence>
+          {rows.map((entry, index) => entry.id !== performance.id && (
+            <motion.div key={entry.id} className="stage-ranking-row" initial={reducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1, top: position(index + 1) }}
+              exit={{ opacity: 0, x: '10%', transition: { duration: .32 } }}
+              transition={{ top: { duration: flying ? .65 : 0, ease: [.18, .8, .26, 1] }, opacity: { duration: reducedMotion ? 0 : .46 } }}>
+              <div className="stage-ranking-track">{label(entry, `#${index + 1}`, charged ? Math.max(1, before[0]?.score ?? 0) : limit)}</div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        <motion.div className="stage-ranking-row stage-ranking-singer" data-rank={rank} initial={false}
+          animate={{ top: position(singerSlot), x: flying ? ['0%', '12%', '-5%', '0%'] : '0%',
+            rotate: flying ? [0, -4, 3, 0] : 0, scale: flying ? [1, 1.12, .98, 1] : 1 }}
+          transition={{ duration: flying ? .7 : 0, ease: flying ? 'easeInOut' : 'linear' }}>
+          <div className="stage-ranking-track">
+            {label(performance, charged || flying ? 'Final' : rank ? `#${rank}` : 'Outside top 20', limit)}
+          </div>
+          {flying && <div className="stage-ranking-trail" aria-hidden="true">
+            {Array.from({ length: 18 }, (_, index) => <i key={index} style={{
+              '--spark-left': `${8 + index * 23 % 89}%`, '--spark-delay': `${index * 24}ms`,
+              '--spark-rise': `${24 + index * 19 % 92}px`, '--spark-drift': `${(index % 2 ? 1 : -1) * (30 + index * 13 % 75)}px`,
+            } as CSSProperties} />)}
+          </div>}
+          {impacting && rank > 0 && <div className={`stage-ranking-impact${podium ? ' stage-ranking-impact--first' : ''}`} aria-hidden="true">
+            <i /><i />{podium && <SparkBurst scoreStyle={scoreStyle} />}
+          </div>}
+        </motion.div>
+      </div>
+    </section>
+  )
+}

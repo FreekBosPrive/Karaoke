@@ -4,9 +4,10 @@ import { getStageBridge, type StagePlaybackEvent } from '../app/stageBridge'
 import { getNowPlaying } from '../state/reducer'
 import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
-import { REACTIONS } from '../state/types'
+import { REACTIONS, type LeaderboardEntry } from '../state/types'
 import { getTheme } from '../theme/getTheme'
 import { SingerScoreBar } from '../ui/SingerScoreBar'
+import { StageLeaderboard, type StageResult } from '../ui/StageLeaderboard'
 
 type Floaty = {
   id: string
@@ -255,6 +256,21 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const playingEntryId = nowPlaying.entry?.id
 
   const entryId = state.isPlaying && youtubeId ? playingEntryId : undefined
+  const { leaderboard, lastPerformance } = state
+  const [scoreReveal, setScoreReveal] = useState<{
+    playingId: string | undefined; finishedId: string | undefined; before: LeaderboardEntry[]; result: StageResult | null
+  }>(() => ({ playingId: entryId, finishedId: lastPerformance?.id, before: leaderboard, result: null }))
+  if (scoreReveal.playingId !== entryId || scoreReveal.finishedId !== lastPerformance?.id) {
+    const sameSong = entryId && scoreReveal.playingId === entryId
+    setScoreReveal({
+      playingId: entryId,
+      finishedId: lastPerformance?.id,
+      before: sameSong ? scoreReveal.before : leaderboard,
+      result: !state.isPlaying && lastPerformance && lastPerformance.id === scoreReveal.playingId
+        ? { performance: lastPerformance, before: scoreReveal.before, after: leaderboard } : null,
+    })
+  }
+  const showResult = !state.isPlaying && scoreReveal.result?.performance.id === lastPerformance?.id && scoreReveal.result
   const bridge = getStageBridge()!
   const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' }>>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
@@ -388,7 +404,9 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       </div>
 
       {/* Two-bar overlay */}
-      <div className="pointer-events-none absolute inset-x-0 top-8 z-40">
+      {showResult ? (
+        <StageLeaderboard key={showResult.performance.id} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
+      ) : <div className="pointer-events-none absolute inset-x-0 top-8 z-40">
         <div className="mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] px-4">
           <div className="space-y-3">
             {showLeader && (
@@ -414,7 +432,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
             />
           </div>
         </div>
-      </div>
+      </div>}
       <figure className="stage-join-qr pointer-events-none absolute z-50">
         <img src="/images/karaoke-join-qr.svg" alt="Scan to open the karaoke artist page" width={192} height={192} />
         <figcaption>karaoke.freekbos.de</figcaption>

@@ -64,6 +64,7 @@ export type KaraokeState = {
   isPlaying: boolean
   score: number
   leaderboard: LeaderboardEntry[]
+  lastPerformance?: LeaderboardEntry
   recentReactions: ReactionEvent[]
   themeId: string
   reactionBursts?: Record<string, ReactionBurst>
