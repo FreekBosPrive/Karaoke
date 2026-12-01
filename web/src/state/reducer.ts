@@ -1,6 +1,6 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
 import { nowIso, uuid } from './util'
-import { QUEUE_COOLDOWN_MS, REACTIONS } from './types'
+import { DEFAULT_AUDIO_LEVELS, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
 
 export const STORAGE_KEY = 'karaoke.state.v1'
@@ -15,6 +15,7 @@ export function createDefaultState(): KaraokeState {
     score: 0,
     leaderboard: [],
     leaderboardVisible: false,
+    audioLevels: DEFAULT_AUDIO_LEVELS,
     recentReactions: [],
     themeId: 'partytime',
   }
@@ -37,6 +38,7 @@ export function restoreParty(state: KaraokeState): KaraokeState {
   return normalizeScores({
     ...state,
     leaderboardVisible: state.leaderboardVisible === true,
+    audioLevels: validAudioLevels(state.audioLevels) ? state.audioLevels : DEFAULT_AUDIO_LEVELS,
     queue: completed.length ? state.queue.filter(entry => entry.status !== 'done') : state.queue,
     history: [...(state.history ?? []), ...completed.reverse().map(historyDetails)],
   })
@@ -207,7 +209,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
     }
 
     case 'party.reset': {
-      return { ...createDefaultState(), catalog: state.catalog }
+      return { ...createDefaultState(), catalog: state.catalog, audioLevels: state.audioLevels }
     }
 
     case 'theme.set': {
@@ -216,6 +218,12 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
 
     case 'leaderboard.setVisible': {
       return state.leaderboardVisible === action.visible ? state : { ...state, leaderboardVisible: action.visible }
+    }
+
+    case 'audio.setLevels': {
+      const { youtube, boom, applause } = action.levels
+      return state.audioLevels.youtube === youtube && state.audioLevels.boom === boom && state.audioLevels.applause === applause
+        ? state : { ...state, audioLevels: { youtube, boom, applause } }
     }
 
     default:

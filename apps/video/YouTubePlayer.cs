@@ -15,6 +15,8 @@ internal sealed class YouTubePlayer
     private CancellationTokenSource? active;
     private string? activeEntryId;
 
+    public int Volume { get; set; } = 80;
+
     public YouTubePlayer(CoreWebView2 core, Action<string, string, string?> report, Action<string, double, double> reportProgress)
     {
         this.core = core;
@@ -28,6 +30,7 @@ internal sealed class YouTubePlayer
     {
         if (activeEntryId == entryId) return;
         Stop();
+        core.IsMuted = true;
         var playback = new CancellationTokenSource();
         active = playback;
         activeEntryId = entryId;
@@ -65,7 +68,7 @@ internal sealed class YouTubePlayer
                 token.ThrowIfCancellationRequested();
                 var response = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", JsonSerializer.Serialize(new
                 {
-                    expression = PlayerScript(youtubeId),
+                    expression = PlayerScript(youtubeId, Volume),
                     userGesture = !ready,
                     returnByValue = true,
                 })).WaitAsync(TimeSpan.FromSeconds(8), token);
@@ -147,7 +150,7 @@ internal sealed class YouTubePlayer
         }
     }
 
-    private static string PlayerScript(string youtubeId) => $$"""
+    private static string PlayerScript(string youtubeId, int volume) => $$"""
         (() => {
             if (location.hostname === 'consent.youtube.com') return 'error: Open the app in sign-in mode to complete YouTube setup.';
             if (location.hostname !== 'www.youtube.com' || new URLSearchParams(location.search).get('v') !== '{{youtubeId}}') return 'left';
@@ -156,6 +159,8 @@ internal sealed class YouTubePlayer
             const player = document.querySelector('#movie_player');
             const video = player?.querySelector('video.html5-main-video');
             if (!video) return 'loading';
+            const volume = {{volume}} / 100;
+            if (video.volume !== volume) video.volume = volume;
             const error = player.querySelector('.ytp-error-content-wrap');
             if (error?.checkVisibility({ visibilityProperty: true }) && error.innerText.trim()) return `error: ${error.innerText.trim()}`;
 
@@ -197,7 +202,6 @@ internal sealed class YouTubePlayer
                 : state;
             if (video.paused || video.readyState < 2 || video.currentTime <= 0) return timing('loading');
             if (video.muted) video.muted = false;
-            if (video.volume === 0) video.volume = 0.8;
             video.dataset.karaokeStarted = '1';
             return timing('playing');
         })()

@@ -1,4 +1,4 @@
-import type { PlaybackProgress } from '../state/types'
+import type { AudioLevels, PlaybackProgress } from '../state/types'
 
 export type StagePlaybackEvent = {
   type: 'ready' | 'ended' | 'error'
@@ -9,7 +9,7 @@ export type StagePlaybackEvent = {
 type StageSound = 'boom' | 'applause'
 
 type StageBridge = {
-  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'stop' } | { type: 'sound'; cue: StageSound; playing: boolean }): void
+  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'stop' } | { type: 'sound'; cue: StageSound; playing: boolean } | { type: 'audio'; levels: AudioLevels }): void
   addEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent>) => void): void
   removeEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent>) => void): void
 }

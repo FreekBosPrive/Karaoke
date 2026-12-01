@@ -137,7 +137,8 @@ function retryRealtime() {
 
 function currentRole() {
   const path = location.pathname.replace(/\/$/, '')
-  return path === '/host' ? 'host' : path === '/stage-display' && getStageBridge() ? 'video' : 'artist'
+  if (path === '/host' || path.startsWith('/host/')) return 'host'
+  return path === '/stage-display' && getStageBridge() ? 'video' : 'artist'
 }
 
 async function connectRealtime() {

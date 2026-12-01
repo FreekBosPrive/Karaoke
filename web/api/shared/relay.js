@@ -1,5 +1,6 @@
 const { createServer } = require('node:http')
 const { WebSocket, WebSocketServer } = require('ws')
+const { validAudioLevels } = require('../generated/party.cjs')
 const { getPresenceTable } = require('./presenceTable')
 const { changePartyBatch, isViewer, readParty } = require('./partyTable')
 const { matches, rejectedReaction, snapshot, validId, verifyTicket } = require('./realtime')
@@ -130,9 +131,10 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
       }
       const { action, deviceId, host } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       if (!action || typeof action.type !== 'string') { json(response, 400, { error: 'invalid_action' }); return }
-      if (action.type === 'leaderboard.setVisible') {
+      if (action.type === 'leaderboard.setVisible' || action.type === 'audio.setLevels') {
         if (host !== true) { json(response, 403, { error: 'forbidden' }); return }
-        if (typeof action.visible !== 'boolean') { json(response, 400, { error: 'invalid_action' }); return }
+        const valid = action.type === 'audio.setLevels' ? validAudioLevels(action.levels) : typeof action.visible === 'boolean'
+        if (!valid) { json(response, 400, { error: 'invalid_action' }); return }
       }
       const bindDevice = action.type === 'queue.removeOwn' || action.type === 'reaction.send'
       if (bindDevice && (!validId(deviceId) || !validId(action.entryId))) {

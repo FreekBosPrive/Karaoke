@@ -6,6 +6,16 @@ export type PlaybackProgress = {
   duration: number
 }
 
+export type AudioLevels = { youtube: number; boom: number; applause: number }
+
+export const DEFAULT_AUDIO_LEVELS: AudioLevels = { youtube: 80, boom: 50, applause: 50 }
+
+export function validAudioLevels(value: unknown): value is AudioLevels {
+  if (!value || typeof value !== 'object') return false
+  const { youtube, boom, applause } = value as Partial<AudioLevels>
+  return [youtube, boom, applause].every(level => typeof level === 'number' && Number.isInteger(level) && level >= 0 && level <= 100)
+}
+
 export type Song = {
   id: string
   title: string
@@ -65,6 +75,7 @@ export type KaraokeState = {
   score: number
   leaderboard: LeaderboardEntry[]
   leaderboardVisible: boolean
+  audioLevels: AudioLevels
   lastPerformance?: LeaderboardEntry
   recentReactions: ReactionEvent[]
   themeId: string
@@ -98,6 +109,7 @@ export type KaraokeAction =
   | { type: 'reaction.send'; emoji: ReactionEmoji; deviceId: string; entryId: string }
   | { type: 'party.reset' }
   | { type: 'leaderboard.setVisible'; visible: boolean }
+  | { type: 'audio.setLevels'; levels: AudioLevels }
   | { type: 'theme.set'; themeId: string }
 
 export const QUEUE_COOLDOWN_MS = 10_000

@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ArtistLeaderboard, ArtistNowPlaying, ArtistPage, ArtistQueue, ArtistSongs } from './pages/ArtistPage'
 import { HostPage } from './pages/HostPage'
+import { HostAudioPage } from './pages/HostAudioPage'
 import { StageDisplay } from './pages/StageDisplay'
 import { ThemeApplier } from './theme/ThemeApplier'
 
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
   { path: '/artist', element: <Navigate to="/" replace /> },
   { path: '/artists', element: <Navigate to="/" replace /> },
   { path: '/host', element: <HostPage /> },
+  { path: '/host/audio', element: <HostAudioPage /> },
   { path: '/stage-display', element: <StageDisplay /> },
   { path: '*', element: <NotFound /> },
 ])

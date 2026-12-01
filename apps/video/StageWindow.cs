@@ -179,6 +179,14 @@ internal sealed class StageWindow : Window
         using var document = JsonDocument.Parse(args.WebMessageAsJson);
         var data = document.RootElement;
         if (data.ValueKind != JsonValueKind.Object || !TryRead(data, "type", out var type)) return;
+        if (type == "audio" && data.TryGetProperty("levels", out var levels) && levels.ValueKind == JsonValueKind.Object &&
+            TryReadLevel(levels, "youtube", out var youtubeLevel) && TryReadLevel(levels, "boom", out var boomLevel) &&
+            TryReadLevel(levels, "applause", out var applauseLevel))
+        {
+            player.Volume = youtubeLevel;
+            if (boom is not null) boom.Volume = boomLevel / 100d;
+            if (applause is not null) applause.Volume = applauseLevel / 100d;
+        }
         if (type == "sound" && TryRead(data, "cue", out var cue) && data.TryGetProperty("playing", out var playing))
         {
             var sound = cue switch { "boom" => boom, "applause" => applause, _ => null };
@@ -218,6 +226,13 @@ internal sealed class StageWindow : Window
     {
         value = data.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() ?? "" : "";
         return value.Length > 0;
+    }
+
+    private static bool TryReadLevel(JsonElement data, string key, out int value)
+    {
+        value = 0;
+        return data.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.Number &&
+            property.TryGetInt32(out value) && value is >= 0 and <= 100;
     }
 
     private void ReportPlayback(string type, string entryId, string? message)

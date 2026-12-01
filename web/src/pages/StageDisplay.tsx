@@ -282,6 +282,10 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [resultId])
   const resultVisible = Boolean(resultId && resultId !== expiredResultId)
   const bridge = getStageBridge()!
+  const { youtube, boom, applause } = state.audioLevels
+  useEffect(() => {
+    bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause } })
+  }, [bridge, youtube, boom, applause])
   const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' }>>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
 

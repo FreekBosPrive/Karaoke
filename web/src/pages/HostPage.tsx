@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
+import { Link } from 'react-router-dom'
 import { Shell } from '../ui/Shell'
 import { useKaraokeActions, useKaraokeState, usePlaybackProgress, useRealtimePresence } from '../state/store'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
@@ -69,6 +70,9 @@ export function HostPage() {
               >
                 {state.leaderboardVisible ? 'Hide Leaderboard' : 'Show Leaderboard'}
               </button>
+              <Link to="/host/audio" reloadDocument className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40">
+                Audio
+              </Link>
               <button
                 className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
                 onClick={() => void sendAction({ type: 'party.reset' })}
@@ -449,7 +453,7 @@ function ActivePeopleCard() {
   )
 }
 
-function HostGate({ children }: { children: React.ReactNode }) {
+export function HostGate({ children }: { children: React.ReactNode }) {
   const [email, setEmail] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {

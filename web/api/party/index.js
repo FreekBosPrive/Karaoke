@@ -1,6 +1,6 @@
 const { getPresenceTable } = require('../shared/presenceTable')
 const { readParty, changeParty, changeViewer, isViewer, hasViewer } = require('../shared/partyTable')
-const { REACTIONS, THEMES } = require('../generated/party.cjs')
+const { REACTIONS, THEMES, validAudioLevels } = require('../generated/party.cjs')
 const { issueTicket, rejectedReaction, snapshot, validId } = require('../shared/realtime')
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
@@ -41,6 +41,8 @@ function isValidAction(action) {
       return THEMES.some(({ id }) => id === action.themeId)
     case 'leaderboard.setVisible':
       return typeof action.visible === 'boolean'
+    case 'audio.setLevels':
+      return validAudioLevels(action.levels)
     case 'playback.startNext':
     case 'playback.stop':
     case 'party.reset':
