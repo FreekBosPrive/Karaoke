@@ -89,6 +89,7 @@ Audience: screen-only (viewer display).
 ### 5.1 Playback requirements
 
 - Fullscreen direct YouTube playback (KaraFun karaoke videos), without an iframe.
+- The Windows stage opens fullscreen on the last chosen display. The right-click display menu updates the saved choice without restarting playback. If the saved display is disconnected, the stage uses a connected display without overwriting the preference.
 - The stage app outputs audio and reuses a signed-in YouTube profile across launches.
 - The host page controls playback; the stage app does not offer playback controls.
 - A themed, beveled QR card stays in the bottom-right corner during idle and playback. It opens the public artist page at `https://karaoke.freekbos.de`. The frame follows the selected theme; the code stays black on white for scanning.

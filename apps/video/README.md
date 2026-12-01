@@ -1,8 +1,8 @@
 # Karaoke Stage for Windows
 
-Karaoke Stage replaces the projector’s `/video` website. It opens fullscreen on the first secondary display (or the primary display if there is only one), outputs video and sound, and displays the same welcome screens, bubbles, lights, score bars, reactions, and lead celebrations as the former web player. The host still controls playback and themes on the website.
+Karaoke Stage replaces the projector’s `/video` website. It opens fullscreen on the remembered display, outputs video and sound, and displays the same welcome screens, bubbles, lights, score bars, reactions, and lead celebrations as the former web player. If the preferred display is unavailable, the app uses the first secondary display, or the primary display if there is no secondary display, without forgetting the preference. The host still controls playback and themes on the website.
 
-Right-click anywhere on the fullscreen stage to choose a connected display. The current display is checked. Moving to another display does not restart playback. Select **Exit** from the same menu or press `Alt+F4` to close the app.
+Right-click anywhere on the fullscreen stage to choose a connected display. The current display is checked. Moving to another display does not restart playback and saves the choice for the current Windows user. Select **Exit** from the same menu or press `Alt+F4` to close the app.
 
 ## Run
 

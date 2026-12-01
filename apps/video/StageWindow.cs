@@ -19,6 +19,8 @@ namespace Karaoke.Stage;
 
 internal sealed class StageWindow : Window
 {
+    private static readonly string DisplayPreferencePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KaraokeStage", "display.txt");
     private readonly WebView2CompositionControl video = new();
     private readonly WebView2CompositionControl graphics = new() { DefaultBackgroundColor = System.Drawing.Color.Transparent };
     private readonly TextBlock status = new() { FontSize = 23, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30), VerticalAlignment = VerticalAlignment.Center };
@@ -52,8 +54,12 @@ internal sealed class StageWindow : Window
             Topmost = true;
             SourceInitialized += (_, _) =>
             {
-                var screen = Screen.AllScreens.FirstOrDefault(display => !display.Primary) ?? Screen.PrimaryScreen!;
+                var displays = Screen.AllScreens;
+                var preferredName = ReadDisplayPreference();
+                var screen = displays.FirstOrDefault(display => SameDisplay(display.DeviceName, preferredName))
+                    ?? displays.FirstOrDefault(display => !display.Primary) ?? Screen.PrimaryScreen!;
                 MoveToScreen(screen);
+                if (preferredName is null) SaveDisplayPreference(screen.DeviceName);
             };
             PreviewMouseDown += (_, args) =>
             {
@@ -141,13 +147,17 @@ internal sealed class StageWindow : Window
             {
                 Header = $"{name} — {screen.Bounds.Width} × {screen.Bounds.Height}{primary}",
                 IsCheckable = true,
-                IsChecked = screen.DeviceName == current.DeviceName,
+                IsChecked = SameDisplay(screen.DeviceName, current.DeviceName),
             };
             item.Click += (_, _) =>
             {
-                var target = Screen.AllScreens.FirstOrDefault(display => display.DeviceName == screen.DeviceName);
+                var target = Screen.AllScreens.FirstOrDefault(display => SameDisplay(display.DeviceName, screen.DeviceName));
                 if (target is null) return;
-                try { MoveToScreen(target); }
+                try
+                {
+                    MoveToScreen(target);
+                    SaveDisplayPreference(target.DeviceName);
+                }
                 catch (Win32Exception error)
                 {
                     MessageBox.Show(this, error.Message, "Could not move Karaoke Stage", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -169,6 +179,31 @@ internal sealed class StageWindow : Window
         const uint noZOrderOrActivate = 0x0014;
         if (!SetWindowPos(new WindowInteropHelper(this).Handle, 0, bounds.Left, bounds.Top, bounds.Width, bounds.Height, noZOrderOrActivate))
             throw new Win32Exception();
+    }
+
+    private static bool SameDisplay(string name, string? other) =>
+        string.Equals(name, other, StringComparison.OrdinalIgnoreCase);
+
+    private static string? ReadDisplayPreference()
+    {
+        try
+        {
+            var name = File.ReadAllText(DisplayPreferencePath).Trim();
+            return name.Length > 0 ? name : null;
+        }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
+    private static void SaveDisplayPreference(string name)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DisplayPreferencePath)!);
+            File.WriteAllText(DisplayPreferencePath, name);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private bool IsStageUrl(string? source) => string.Equals(source, stageUrl.AbsoluteUri, StringComparison.Ordinal);
