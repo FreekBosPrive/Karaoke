@@ -7,6 +7,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
@@ -48,10 +50,13 @@ internal sealed class StageWindow : Window
             SourceInitialized += (_, _) =>
             {
                 var screen = Screen.AllScreens.FirstOrDefault(display => !display.Primary) ?? Screen.PrimaryScreen!;
-                var bounds = screen.Bounds;
-                if (!SetWindowPos(new WindowInteropHelper(this).Handle, 0, bounds.Left, bounds.Top, bounds.Width, bounds.Height, 0x0014))
-                    throw new Win32Exception();
+                MoveToScreen(screen);
             };
+            PreviewMouseDown += (_, args) =>
+            {
+                if (args.ChangedButton == MouseButton.Right) args.Handled = true;
+            };
+            PreviewMouseUp += OpenStageMenu;
         }
         Loaded += async (_, _) =>
         {
@@ -107,6 +112,51 @@ internal sealed class StageWindow : Window
             graphics.Dispose();
             video.Dispose();
         };
+    }
+
+    private void OpenStageMenu(object sender, MouseButtonEventArgs args)
+    {
+        if (args.ChangedButton != MouseButton.Right) return;
+        args.Handled = true;
+
+        var current = Screen.FromHandle(new WindowInteropHelper(this).Handle);
+        var menu = new ContextMenu { Placement = PlacementMode.MousePoint, PlacementTarget = this };
+        foreach (var screen in Screen.AllScreens.OrderBy(display => display.DeviceName, StringComparer.OrdinalIgnoreCase))
+        {
+            var name = screen.DeviceName.Replace(@"\\.\DISPLAY", "Display ", StringComparison.OrdinalIgnoreCase);
+            var primary = screen.Primary ? " (primary)" : "";
+            var item = new MenuItem
+            {
+                Header = $"{name} — {screen.Bounds.Width} × {screen.Bounds.Height}{primary}",
+                IsCheckable = true,
+                IsChecked = screen.DeviceName == current.DeviceName,
+            };
+            item.Click += (_, _) =>
+            {
+                var target = Screen.AllScreens.FirstOrDefault(display => display.DeviceName == screen.DeviceName);
+                if (target is null) return;
+                try { MoveToScreen(target); }
+                catch (Win32Exception error)
+                {
+                    MessageBox.Show(this, error.Message, "Could not move Karaoke Stage", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            };
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new Separator());
+        var exit = new MenuItem { Header = "Exit" };
+        exit.Click += (_, _) => Close();
+        menu.Items.Add(exit);
+        menu.IsOpen = true;
+    }
+
+    private void MoveToScreen(Screen screen)
+    {
+        var bounds = screen.Bounds;
+        const uint noZOrderOrActivate = 0x0014;
+        if (!SetWindowPos(new WindowInteropHelper(this).Handle, 0, bounds.Left, bounds.Top, bounds.Width, bounds.Height, noZOrderOrActivate))
+            throw new Win32Exception();
     }
 
     private bool IsStageUrl(string? source) => string.Equals(source, stageUrl.AbsoluteUri, StringComparison.Ordinal);
