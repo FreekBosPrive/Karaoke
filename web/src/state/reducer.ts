@@ -18,6 +18,14 @@ export function createDefaultState(): KaraokeState {
   }
 }
 
+export function normalizeScores(state: KaraokeState): KaraokeState {
+  return {
+    ...state,
+    score: Math.max(0, state.score),
+    leaderboard: state.leaderboard.map(entry => entry.score < 0 ? { ...entry, score: 0 } : entry),
+  }
+}
+
 export function loadState(): KaraokeState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -30,7 +38,7 @@ export function loadState(): KaraokeState {
 
     const themeId = typeof parsed.themeId === 'string' && parsed.themeId !== 'default' ? parsed.themeId : 'partytime'
 
-    return { ...parsed, catalog: [], recentReactions: parsed.recentReactions ?? [], themeId }
+    return normalizeScores({ ...parsed, catalog: [], recentReactions: parsed.recentReactions ?? [], themeId })
   } catch {
     return createDefaultState()
   }
@@ -184,7 +192,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       return {
         ...state,
         reactionBursts: { ...reactionBursts, [action.deviceId]: next },
-        score: state.score + reaction.weight,
+        score: Math.max(0, state.score + reaction.weight),
         recentReactions: [...state.recentReactions.slice(-63), reactionEvent],
       }
     }

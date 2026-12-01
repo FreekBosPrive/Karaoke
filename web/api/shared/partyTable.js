@@ -1,5 +1,5 @@
 const { gzipSync, gunzipSync } = require('node:zlib')
-const { createDefaultState, reduce } = require('../generated/party.cjs')
+const { createDefaultState, normalizeScores, reduce } = require('../generated/party.cjs')
 const { findSong } = require('./catalogTable')
 
 const partitionKey = 'party'
@@ -18,7 +18,7 @@ function fromRow(row) {
   if (!row) return { state: defaults, revision: 0 }
   const chunks = Array.from({ length: row.chunkCount }, (_, index) => row[`data${index}`])
   const data = JSON.parse(gunzipSync(Buffer.from(chunks.join(''), 'base64')).toString('utf8'))
-  return { state: { ...defaults, ...data }, revision: row.revision }
+  return { state: normalizeScores({ ...defaults, ...data }), revision: row.revision }
 }
 
 async function readParty(table) {

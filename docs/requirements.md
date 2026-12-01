@@ -142,8 +142,8 @@ Scoring is audience-driven reactions while a song is playing.
 ### 7.2 Rules
 
 - Reactions only count while host has “playing” state.
-- Score is a running sum (no decay/window).
-- Negative reactions subtract points.
+- Score starts at zero and changes with each accepted reaction (no decay/window).
+- Negative reactions subtract points down to a minimum of zero. They still show their emoji and fill the burst buffer at zero, but never create a point debt.
 - Every accepted emoji fills the per-device **burst buffer** by one tap, including neutral or negative reactions. Eight quick taps fill it. After 650 ms without a tap, a partially filled buffer drains at one tap per 650 ms.
 - The tap that fills the buffer still counts. All emoji buttons then lock while the buffer drains from full to empty (5.2 seconds). Rejected taps do not change the score, trigger emoji effects, or extend the cooldown. The server enforces the buffer across navigation, reloads, and song changes.
 - The phone shows the burst meter under the reaction row. It builds energy as it fills and uses the selected theme’s singer-bar effects for the full-buffer burst, with a reduced-motion alternative.

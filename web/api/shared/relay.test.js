@@ -5,7 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises')
 const { WebSocket } = require('ws')
 const { createRelay } = require('./relay')
 const { issueTicket } = require('./realtime')
-const { createDefaultState, REACTIONS, readBurst, reduce } = require('../generated/party.cjs')
+const { createDefaultState, normalizeScores, REACTIONS, readBurst, reduce } = require('../generated/party.cjs')
 
 const origin = 'https://karaoke.freekbos.de'
 const secret = 'local-test-key'
@@ -24,10 +24,26 @@ test('burst drains between taps and stays locked until completely empty', () => 
   assert.deepEqual(readBurst(state.reactionBursts.phone, 700), { charge: 8, locked: true })
   assert.equal(reduce(state, action, undefined, 5899), state)
   assert.equal(reduce(state, { ...action, entryId: 'stale' }, undefined, 5900), state)
-  assert.equal(reduce(state, { ...action, deviceId: 'other', emoji: 'puke' }, undefined, 900).score, -4)
+  const otherReaction = reduce(state, { ...action, deviceId: 'other', emoji: 'puke' }, undefined, 900)
+  assert.equal(otherReaction.recentReactions.at(-1).emoji, 'puke')
+  assert.equal(otherReaction.score, 0)
   const next = reduce(state, action, undefined, 5900)
   assert.deepEqual(readBurst(next.reactionBursts.phone, 5900), { charge: 1, locked: false })
   assert.equal(next.recentReactions.length, 9)
+})
+
+test('negative reactions stop at zero without carrying a penalty into later taps', () => {
+  const action = { type: 'reaction.send', emoji: 'puke', deviceId: 'phone', entryId: 'playing' }
+  const started = { ...createDefaultState(), isPlaying: true, nowPlayingEntryId: 'playing', score: 5 }
+  const reduced = reduce(started, action, undefined, 100)
+  assert.equal(reduced.score, 1)
+  const floored = reduce(reduced, action, undefined, 200)
+  assert.equal(floored.score, 0)
+  assert.equal(floored.recentReactions.length, 2)
+  assert.equal(reduce(floored, { ...action, emoji: 'thumbsUp' }, undefined, 300).score, 1)
+  const restored = normalizeScores({ ...started, score: -3, leaderboard: [{ score: -2 }, { score: 4 }] })
+  assert.equal(restored.score, 0)
+  assert.deepEqual(restored.leaderboard.map(entry => entry.score), [0, 4])
 })
 
 function receive(socket, predicate, timeoutMs = 3500) {
@@ -131,7 +147,6 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal((await act({ type: 'queue.removeOwn', entryId }, 'phone-0')).status, 409)
 
   const burst = Array.from({ length: 40 }, (_, index) => REACTIONS[index % REACTIONS.length])
-  const expectedScore = burst.reduce((sum, item) => sum + item.weight, 0)
   const start = performance.now()
   const writeCount = writes
   const scores = []
@@ -147,6 +162,8 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
     assert.equal(reply.state.reactionBursts, undefined)
   }
   const result = await finalScore
+  const weights = new Map(REACTIONS.map(({ key, weight }) => [key, weight]))
+  const expectedScore = result.state.recentReactions.reduce((score, event) => Math.max(0, score + weights.get(event.emoji)), 0)
   assert.equal(result.state.score, expectedScore)
   assert.equal(result.state.recentReactions.length, 40)
   assert.equal(result.state.reactionBurst, undefined)
