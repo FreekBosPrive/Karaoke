@@ -1,5 +1,11 @@
 import type { ReactionBurst } from './reactionBurst'
 
+export type PlaybackProgress = {
+  entryId: string
+  position: number
+  duration: number
+}
+
 export type Song = {
   id: string
   title: string

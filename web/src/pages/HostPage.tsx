@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Shell } from '../ui/Shell'
-import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
+import { useKaraokeActions, useKaraokeState, usePlaybackProgress, useRealtimePresence } from '../state/store'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
 import { THEMES } from '../theme/themes'
 import type { KaraokeAction, KaraokeState } from '../state/types'
@@ -97,6 +97,7 @@ export function HostPage() {
               ) : (
                 <div className="mt-2 text-white/60">Nothing playing.</div>
               )}
+              <SongProgress entryId={state.isPlaying ? nowPlaying.entry?.id : undefined} />
             </div>
 
             {partyError && <p role="alert" className="mt-4 text-sm text-rose-300">{partyError}</p>}
@@ -110,6 +111,20 @@ export function HostPage() {
         </section>
       </HostGate>
     </Shell>
+  )
+}
+
+function SongProgress({ entryId }: { entryId?: string }) {
+  const progress = usePlaybackProgress()
+  const timing = entryId && progress?.entryId === entryId ? progress : undefined
+  const seconds = timing ? Math.ceil(timing.duration - timing.position) : 0
+  const time = entryId && !timing ? '--:--' : `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+
+  return (
+    <div className="mt-3 flex items-center gap-3">
+      <progress aria-label="Song playback progress" className="h-2 min-w-0 flex-1 accent-[var(--accent-a)]" max={timing?.duration ?? 1} value={timing?.position ?? 0} />
+      <span className="font-mono text-sm tabular-nums text-white/80" aria-label={entryId && !timing ? 'Waiting for playback time from Karaoke Stage' : `${time} remaining`}>{time}</span>
+    </div>
   )
 }
 

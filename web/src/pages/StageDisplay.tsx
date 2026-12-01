@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getStageBridge, type StagePlaybackEvent } from '../app/stageBridge'
 import { getNowPlaying } from '../state/reducer'
-import { claimViewer, releaseViewer, useKaraokeActions, useKaraokeState } from '../state/store'
+import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
 import { REACTIONS } from '../state/types'
 import { getTheme } from '../theme/getTheme'
@@ -256,21 +256,23 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
   const entryId = state.isPlaying && youtubeId ? playingEntryId : undefined
   const bridge = getStageBridge()!
-  const [event, setEvent] = useState<StagePlaybackEvent>()
+  const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' }>>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
 
   useEffect(() => {
     if (!entryId || !youtubeId) return
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent>) => {
-      if (data?.entryId === entryId) setEvent(data)
+      if (data?.entryId !== entryId) return
+      if (data.type === 'progress') sendPlaybackProgress(data, viewerId)
+      else setEvent(data)
     }
     bridge.addEventListener('message', onMessage)
-    bridge.postMessage({ type: 'play', entryId, youtubeId })
+    bridge.postMessage({ type: 'play', entryId, youtubeId, reportTiming: true })
     return () => {
       bridge.removeEventListener('message', onMessage)
       bridge.postMessage({ type: 'stop' })
     }
-  }, [bridge, entryId, youtubeId])
+  }, [bridge, entryId, viewerId, youtubeId])
 
   const ended = playback?.type === 'ended'
   useEffect(() => {

@@ -1,7 +1,7 @@
 const { createServer } = require('node:http')
 const { WebSocket, WebSocketServer } = require('ws')
 const { getPresenceTable } = require('./presenceTable')
-const { changePartyBatch, readParty } = require('./partyTable')
+const { changePartyBatch, isViewer, readParty } = require('./partyTable')
 const { matches, rejectedReaction, snapshot, validId, verifyTicket } = require('./realtime')
 
 const maxBacklog = 512
@@ -161,6 +161,8 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
 
   sockets.on('connection', socket => {
     socket.alive = true
+    let lastProgressAt = 0
+    let viewerCheck
     const authTimeout = setTimeout(() => socket.close(1008, 'Ticket required'), 5000)
     socket.on('error', () => socket.terminate())
     socket.on('close', () => clearTimeout(authTimeout))
@@ -188,6 +190,23 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
         return
       }
       if (message.type === 'probe') { send(socket, { type: 'pong' }); return }
+      if (message.type === 'progress') {
+        const { entryId, position, duration, viewerId } = message
+        if (socket.identity.role !== 'video' || !validId(viewerId) || !latest?.state.isPlaying || latest.state.nowPlayingEntryId !== entryId ||
+            !Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0 || position < 0 || position > duration) return
+        const now = Date.now()
+        if (now - lastProgressAt < 500) return
+        lastProgressAt = now
+        if (!viewerCheck || viewerCheck.viewerId !== viewerId || viewerCheck.expiresAt <= now) {
+          viewerCheck = { viewerId, expiresAt: now + 8000, allowed: getTable().then(table => isViewer(table, viewerId)).catch(() => false) }
+        }
+        if (!(await viewerCheck.allowed) || lastProgressAt !== now || socket.readyState !== WebSocket.OPEN ||
+            !latest.state.isPlaying || latest.state.nowPlayingEntryId !== entryId) return
+        for (const host of sockets.clients) {
+          if (host.identity?.role === 'host') send(host, { type: 'progress', entryId, position, duration })
+        }
+        return
+      }
       if (socket.identity.role !== 'artist' || message.type !== 'heartbeat' || typeof message.displayName !== 'string') return
       const { deviceId } = socket.identity
       const displayName = message.displayName.trim().slice(0, 80)

@@ -11,13 +11,15 @@ internal sealed class YouTubePlayer
 {
     private readonly CoreWebView2 core;
     private readonly Action<string, string, string?> report;
+    private readonly Action<string, double, double> reportProgress;
     private CancellationTokenSource? active;
     private string? activeEntryId;
 
-    public YouTubePlayer(CoreWebView2 core, Action<string, string, string?> report)
+    public YouTubePlayer(CoreWebView2 core, Action<string, string, string?> report, Action<string, double, double> reportProgress)
     {
         this.core = core;
         this.report = report;
+        this.reportProgress = reportProgress;
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.NewWindowRequested += (_, args) => args.Handled = true;
     }
@@ -56,6 +58,7 @@ internal sealed class YouTubePlayer
         {
             await NavigateAsync($"https://www.youtube.com/watch?v={youtubeId}&autoplay=1&t=0s", token);
             var clock = Stopwatch.StartNew();
+            var nextProgress = TimeSpan.Zero;
             var ready = false;
             while (true)
             {
@@ -69,7 +72,8 @@ internal sealed class YouTubePlayer
                 using var result = JsonDocument.Parse(response);
                 if (!result.RootElement.GetProperty("result").TryGetProperty("value", out var value))
                     throw new InvalidOperationException("Could not read the YouTube player state.");
-                var state = value.GetString() ?? "loading";
+                var hasTime = value.ValueKind == JsonValueKind.Object;
+                var state = (hasTime ? value.GetProperty("state").GetString() : value.GetString()) ?? "loading";
                 if (state.StartsWith("error:", StringComparison.Ordinal))
                     throw new InvalidOperationException(state[6..]);
 
@@ -88,6 +92,11 @@ internal sealed class YouTubePlayer
                 }
                 if (!ready && clock.Elapsed > TimeSpan.FromSeconds(120))
                     throw new TimeoutException("YouTube did not start playing in time.");
+                if (ready && hasTime && clock.Elapsed >= nextProgress)
+                {
+                    nextProgress = clock.Elapsed + TimeSpan.FromMilliseconds(850);
+                    reportProgress(entryId, value.GetProperty("position").GetDouble(), value.GetProperty("duration").GetDouble());
+                }
                 await Task.Delay(250, token);
             }
         }
@@ -183,11 +192,14 @@ internal sealed class YouTubePlayer
             if (Math.abs(bounds.left) > 2 || Math.abs(bounds.top) > 2 ||
                 Math.abs(bounds.width - innerWidth) > 2 || Math.abs(bounds.height - innerHeight) > 2)
                 return 'layout';
-            if (video.paused || video.readyState < 2 || video.currentTime <= 0) return 'loading';
+            const timing = state => Number.isFinite(video.duration) && video.duration > 0 && Number.isFinite(video.currentTime)
+                ? { state, position: Math.min(video.currentTime, video.duration), duration: video.duration }
+                : state;
+            if (video.paused || video.readyState < 2 || video.currentTime <= 0) return timing('loading');
             if (video.muted) video.muted = false;
             if (video.volume === 0) video.volume = 0.8;
             video.dataset.karaokeStarted = '1';
-            return 'playing';
+            return timing('playing');
         })()
         """;
 }

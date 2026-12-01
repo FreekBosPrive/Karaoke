@@ -6,7 +6,7 @@ const { WebSocket } = require('ws')
 const { createRelay } = require('./relay')
 const { issueTicket } = require('./realtime')
 const { createDefaultState, normalizeScores, REACTIONS, readBurst, reduce, restoreParty } = require('../generated/party.cjs')
-const { readParty } = require('./partyTable')
+const { changeViewer, readParty } = require('./partyTable')
 
 const origin = 'https://karaoke.freekbos.de'
 const secret = 'local-test-key'
@@ -235,11 +235,41 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal(switched.state.history[0].singerDeviceId, undefined)
   const oldEnded = await (await act({ type: 'playback.ended', entryId: first })).json()
   assert.equal(oldEnded.state.nowPlayingEntryId, secondId)
+
+  assert.equal(await changeViewer(table, 'stage-lease', false), true)
+  const timing = { type: 'progress', entryId: secondId, viewerId: 'stage-lease', position: 11.5, duration: 180 }
+  const hostTiming = []
+  const publicTiming = []
+  const collectTiming = target => bytes => {
+    const message = JSON.parse(bytes)
+    if (message.type === 'progress') target.push(message)
+  }
+  host.client.on('message', collectTiming(hostTiming))
+  artists[0].client.on('message', collectTiming(publicTiming))
+  video.client.on('message', collectTiming(publicTiming))
+  artists[0].client.send(JSON.stringify(timing))
+  video.client.send(JSON.stringify({ ...timing, viewerId: 'wrong-lease' }))
+  await delay(550)
+  const beforeTiming = writes
+  const expectedTiming = { type: 'progress', entryId: secondId, position: 11.5, duration: 180 }
+  const delivered = receive(host.client, message => message.type === 'progress')
+  video.client.send(JSON.stringify({ ...timing, entryId: first }))
+  video.client.send(JSON.stringify({ ...timing, duration: 0 }))
+  video.client.send(JSON.stringify(timing))
+  assert.deepEqual(await delivered, expectedTiming)
+  assert.equal(writes, beforeTiming)
+
   const completed = await (await act({ type: 'playback.ended', entryId: secondId })).json()
   assert.equal(completed.state.isPlaying, false)
   assert.deepEqual(completed.state.queue.map(entry => entry.id), [third])
   assert.deepEqual(completed.state.history.map(entry => [entry.id, entry.stopped]), [[secondId, false], [first, true], [entryId, true]])
   assert.equal((await readParty(table)).state.history[0].id, secondId)
   await expiry
+  video.client.send(JSON.stringify(timing))
+  const pong = receive(video.client, message => message.type === 'pong')
+  video.client.send(JSON.stringify({ type: 'probe' }))
+  await pong
+  assert.deepEqual(hostTiming, [expectedTiming])
+  assert.deepEqual(publicTiming, [])
   assert.ok(performance.now() - presenceStarted >= 5900, 'artists stay listed until two heartbeats are missed')
 })

@@ -24,6 +24,7 @@ internal sealed class StageWindow : Window
     private readonly TextBlock status = new() { FontSize = 23, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30), VerticalAlignment = VerticalAlignment.Center };
     private readonly Uri stageUrl;
     private YouTubePlayer? player;
+    private bool reportTiming;
     private bool closed;
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -74,7 +75,7 @@ internal sealed class StageWindow : Window
                     return;
                 }
 
-                player = new YouTubePlayer(video.CoreWebView2, ReportPlayback);
+                player = new YouTubePlayer(video.CoreWebView2, ReportPlayback, ReportPlaybackProgress);
                 await graphics.EnsureCoreWebView2Async(environment);
                 if (closed) return;
                 var core = graphics.CoreWebView2;
@@ -170,7 +171,11 @@ internal sealed class StageWindow : Window
         if (type == "stop") player.Stop();
         if (type == "play" && TryRead(data, "entryId", out var entryId) &&
             TryRead(data, "youtubeId", out var youtubeId) && Regex.IsMatch(entryId, "\\A[a-zA-Z0-9_-]{1,128}\\z") &&
-            Regex.IsMatch(youtubeId, "\\A[a-zA-Z0-9_-]{11}\\z")) player.Play(entryId, youtubeId);
+            Regex.IsMatch(youtubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
+        {
+            reportTiming = data.TryGetProperty("reportTiming", out var timing) && timing.ValueKind == JsonValueKind.True;
+            player.Play(entryId, youtubeId);
+        }
     }
 
     private static bool TryRead(JsonElement data, string key, out string value)
@@ -183,5 +188,11 @@ internal sealed class StageWindow : Window
     {
         if (!closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
             core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type, entryId, message }));
+    }
+
+    private void ReportPlaybackProgress(string entryId, double position, double duration)
+    {
+        if (reportTiming && !closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "progress", entryId, position, duration }));
     }
 }

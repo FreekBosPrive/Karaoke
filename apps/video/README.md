@@ -26,4 +26,4 @@ From source, use `dotnet run --project apps/video -- --sign-in`. Complete any co
 
 ## Integration
 
-The production app loads the React graphics at `/stage-display` on the same Azure Static Web Apps origin used by the host and artists. That route does not play video in a regular browser. The app composites those graphics over a separate Chromium control for YouTube. Both native layers share one fullscreen window; a validated message bridge carries only play, stop, and playback status. Test builds may point to a loopback server using `--stage-url http://localhost:5173/stage-display`.
+The production app loads the React graphics at `/stage-display` on the same Azure Static Web Apps origin used by the host and artists. That route does not play video in a regular browser. The app composites those graphics over a separate Chromium control for YouTube. Both native layers share one fullscreen window; a validated message bridge carries play, stop, playback status, and timing for the host’s read-only countdown. Test builds may point to a loopback server using `--stage-url http://localhost:5173/stage-display`.

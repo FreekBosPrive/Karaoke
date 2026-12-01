@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { getDeviceId } from '../app/useDeviceIdentity'
 import { getStageBridge } from '../app/stageBridge'
-import type { KaraokeAction, KaraokeState, Song } from './types'
+import type { KaraokeAction, KaraokeState, PlaybackProgress, Song } from './types'
 import { sendPresenceHeartbeat, type PresenceHeartbeatPayload } from '../app/presence'
 import { createDefaultState, loadState, reduce, saveState, STORAGE_KEY } from './reducer'
 
@@ -15,10 +15,12 @@ let revision = -1
 let reading = false
 const listeners = new Set<() => void>()
 const presenceListeners = new Set<() => void>()
+const progressListeners = new Set<() => void>()
+let progress: PlaybackProgress | undefined
 type PartySnapshot = { revision: number; serverTime?: number; state: Omit<KaraokeState, 'catalog'> }
 type Person = { deviceId: string; displayName: string }
 type RealtimeStatus = 'connecting' | 'live' | 'offline' | 'legacy'
-type LiveMessage = ({ type: 'state' } & PartySnapshot) | { type: 'presence'; people: Person[] } | { type: 'pong' }
+type LiveMessage = ({ type: 'state' } & PartySnapshot) | ({ type: 'progress' } & PlaybackProgress) | { type: 'presence'; people: Person[] } | { type: 'pong' }
 let realtime = { status: (useServer ? 'connecting' : 'legacy') as RealtimeStatus, people: [] as Person[] }
 let socket: WebSocket | undefined
 let connecting = false
@@ -43,6 +45,27 @@ export function useRealtimePresence() {
   return useSyncExternalStore(subscribePresence, getRealtime)
 }
 
+function setPlaybackProgress(next?: PlaybackProgress) {
+  if (progress === next) return
+  progress = next
+  for (const listener of progressListeners) listener()
+}
+
+function subscribePlaybackProgress(listener: () => void) {
+  progressListeners.add(listener)
+  return () => progressListeners.delete(listener)
+}
+
+export function usePlaybackProgress() {
+  return useSyncExternalStore(subscribePlaybackProgress, () => progress)
+}
+
+export function sendPlaybackProgress({ entryId, position, duration }: PlaybackProgress, viewerId: string) {
+  if (realtime.status === 'live' && socket?.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ type: 'progress', entryId, position, duration, viewerId }))
+  }
+}
+
 export function sendArtistHeartbeat(payload: PresenceHeartbeatPayload) {
   heartbeat = payload
   if (realtime.status === 'legacy') {
@@ -60,6 +83,7 @@ function receive(snapshot: PartySnapshot) {
   if (snapshot.revision <= revision) return
   revision = snapshot.revision
   state = { ...defaults, ...snapshot.state, catalog }
+  if (!state.isPlaying || progress?.entryId !== state.nowPlayingEntryId) setPlaybackProgress()
   if (state.reactionBurst && typeof snapshot.serverTime === 'number') {
     state.reactionBurst = { ...state.reactionBurst, updatedAt: state.reactionBurst.updatedAt - snapshot.serverTime + Date.now() }
   }
@@ -158,6 +182,8 @@ async function connectRealtime() {
         receive(message)
       } else if (message.type === 'presence') {
         updateRealtime(realtime.status, message.people)
+      } else if (message.type === 'progress') {
+        if (state.isPlaying && state.nowPlayingEntryId === message.entryId) setPlaybackProgress(message)
       } else if (message.type === 'pong') {
         window.clearTimeout(probeTimer)
       }
@@ -168,6 +194,7 @@ async function connectRealtime() {
       if (socket !== client) return
       window.clearTimeout(probeTimer)
       socket = undefined
+      setPlaybackProgress()
       retryRealtime()
     })
   } catch {

@@ -66,6 +66,7 @@ Audience: the host only.
 
 ### 4.3 Playback control
 
+- Now Playing shows a read-only progress bar and an `MM:SS` countdown to `00:00`. It follows actual YouTube playback time reported by Karaoke Stage, holds during buffering, and does not allow seeking. While a new song is loading or stage timing is unavailable, the countdown shows `--:--`.
 - The text-only **Play** button at the far right of a waiting song starts that specific song immediately, even if another song is playing. Replacing a song finalizes the previous performance as stopped and opens scoring from zero for the new song.
 - Stop song (closes scoring).
 - **Start next** starts the first waiting song when idle.
