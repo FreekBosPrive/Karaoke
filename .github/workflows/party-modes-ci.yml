@@ -1,0 +1,54 @@
+name: Validate Party Modes Feature Branch
+
+on:
+  push:
+    branches:
+      - feature/party-modes
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: party-modes-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web_and_api:
+    name: Build web and test API (no deployment)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            web/api/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Build web
+        working-directory: web
+        run: npm run build
+      - name: Install API dependencies
+        run: npm ci --omit=dev --prefix web/api
+      - name: Run API tests
+        run: node --test web/api/shared/catalogTable.test.js web/api/shared/relay.test.js
+
+  windows_stage:
+    name: Build Windows stage (no deployment)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish Windows x64 stage
+        run: dotnet publish apps/video/Karaoke.Stage.csproj -c Release -r win-x64 --self-contained true -o stage-package
