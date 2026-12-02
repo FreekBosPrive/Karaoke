@@ -26,7 +26,7 @@ function changeMode(state, mode) {
 }
 
 function selectPlaylist(state, playlistId) {
-  if (typeof playlistId !== 'string' || !playlistId.trim()) return state
+  if (typeof playlistId !== 'string' || !playlistId.trim() || state.playlistId === playlistId) return state
   // Switching playlists clears the party queue, never the karaoke queue.
   return { ...state, playlistId, queue: [], nowPlayingId: null, spotifyTakeover: false }
 }
