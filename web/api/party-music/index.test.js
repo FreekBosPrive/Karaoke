@@ -32,3 +32,9 @@ test('host authentication rejects absent or non-matching principal', () => {
   assert.equal(handler.isHost(principal({ identityProvider: 'aad', userDetails: 'other@example.com' })), false)
   assert.equal(handler.isHost(principal({ identityProvider: 'anonymous', userDetails: 'freek@freekbos.de' })), false)
 })
+
+test('host playback transitions validate completed entry', () => {
+  assert.equal(typeof handler.transition({ type: 'playback.startNext' }), 'function')
+  assert.equal(handler.transition({ type: 'playback.finished', entryId: '../invalid' }), null)
+  assert.equal(typeof handler.transition({ type: 'playback.finished', entryId: 'song_123' }), 'function')
+})
