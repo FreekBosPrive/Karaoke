@@ -287,6 +287,25 @@ internal sealed class StageWindow : Window
                 sound.Play();
             }
         }
+        // Party music reuses the existing YouTube engine but has distinct commands.
+        // Only the trusted Stage page can send these messages (source checked above).
+        if (type == "party.play" && TryRead(data, "entryId", out var partyEntryId) &&
+            TryRead(data, "youtubeId", out var partyYoutubeId) &&
+            Regex.IsMatch(partyEntryId, "\\A[a-zA-Z0-9_-]{1,100}\\z") &&
+            Regex.IsMatch(partyYoutubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
+        {
+            karaokeRequested = true;
+            idleMusic?.Stop();
+            applause?.Stop();
+            reportTiming = false;
+            player.Play(partyEntryId, partyYoutubeId);
+        }
+        if (type == "party.stop")
+        {
+            karaokeRequested = false;
+            reportTiming = false;
+            player.Stop();
+        }
         if (type == "stop")
         {
             karaokeRequested = false;
