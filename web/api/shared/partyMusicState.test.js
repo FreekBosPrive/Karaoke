@@ -18,6 +18,8 @@ test('party queue remains independent and playlist changes clear only party queu
   assert.equal(state.queue.length, 1)
   assert.equal(startNextPartyVideo(state).nowPlayingId, 'party-1')
   assert.deepEqual(karaoke, { queue: [{ id: 'karaoke-1' }], score: 100 })
+  assert.equal(selectPlaylist(state, 'seventies'), state)
+  assert.equal(selectPlaylist(state, 'seventies').queue.length, 1)
   assert.deepEqual(selectPlaylist(state, 'eighties').queue, [])
 })
 
