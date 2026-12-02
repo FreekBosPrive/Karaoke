@@ -2,7 +2,7 @@
 
 const { getPartyMusicTable, readPartyMusic, changePartyMusic } = require('../shared/partyMusicTable')
 const { isPartyMode } = require('../shared/partyModes')
-const { changeMode, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo, finishPartyVideo } = require('../shared/partyMusicState')
+const { changeMode, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo, finishPartyVideo, enqueuePartyVideo } = require('../shared/partyMusicState')
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
 
@@ -23,6 +23,11 @@ function transition(action) {
     case 'playlist.select':
       return typeof action.playlistId === 'string' && action.playlistId.trim() && action.playlistId.length <= 100
         ? state => selectPlaylist(state, action.playlistId) : null
+    case 'queue.enqueue':
+      return typeof action.entryId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(action.entryId) &&
+        typeof action.videoId === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(action.videoId) &&
+        (action.requestedBy === undefined || (typeof action.requestedBy === 'string' && action.requestedBy.length <= 80))
+        ? state => enqueuePartyVideo(state, { id: action.entryId, videoId: action.videoId, requestedBy: action.requestedBy || '' }) : null
     case 'playback.startNext':
       return state => startNextPartyVideo(state)
     case 'playback.finished':
