@@ -38,3 +38,14 @@ test('host playback transitions validate completed entry', () => {
   assert.equal(handler.transition({ type: 'playback.finished', entryId: '../invalid' }), null)
   assert.equal(typeof handler.transition({ type: 'playback.finished', entryId: 'song_123' }), 'function')
 })
+
+test('host queue action accepts valid YouTube identifiers and rejects malformed input', () => {
+  const action = { type: 'queue.enqueue', entryId: 'request_1', videoId: 'abcdefghijk', requestedBy: 'Guest' }
+  const apply = handler.transition(action)
+  assert.equal(typeof apply, 'function')
+  const state = { mode: 'pre-party', playlistId: 'seventies', queue: [], nowPlayingId: null, spotifyTakeover: false }
+  assert.equal(apply(state).queue[0].videoId, 'abcdefghijk')
+  assert.equal(handler.transition({ ...action, videoId: 'invalid' }), null)
+  assert.equal(handler.transition({ ...action, entryId: '../bad' }), null)
+  assert.equal(handler.transition({ ...action, requestedBy: 'x'.repeat(81) }), null)
+})
