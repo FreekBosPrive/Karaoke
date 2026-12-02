@@ -2,7 +2,7 @@
 
 const { getPartyMusicTable, readPartyMusic, changePartyMusic } = require('../shared/partyMusicTable')
 const { isPartyMode } = require('../shared/partyModes')
-const { changeMode, selectPlaylist, startSpotifyTakeover, resumeFromSpotify } = require('../shared/partyMusicState')
+const { changeMode, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo, finishPartyVideo } = require('../shared/partyMusicState')
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
 
@@ -23,6 +23,11 @@ function transition(action) {
     case 'playlist.select':
       return typeof action.playlistId === 'string' && action.playlistId.trim() && action.playlistId.length <= 100
         ? state => selectPlaylist(state, action.playlistId) : null
+    case 'playback.startNext':
+      return state => startNextPartyVideo(state)
+    case 'playback.finished':
+      return typeof action.entryId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(action.entryId)
+        ? state => finishPartyVideo(state, action.entryId) : null
     case 'spotify.start':
       return state => startSpotifyTakeover(state)
     case 'spotify.resume':
