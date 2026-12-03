@@ -26,7 +26,8 @@ async function getAuthedUserEmail(): Promise<string | null> {
 export function HostPage() {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
-  const { data: party, busy, unavailable } = useOutletContext<ReturnType<typeof useHostParty>>()
+  const { data: party, busy, unavailable, send: sendPartyAction } = useOutletContext<ReturnType<typeof useHostParty>>()
+  const [resetting, setResetting] = useState(false)
   const playbackLocked = busy || (!unavailable && !!party && party.state.mode !== 'karaoke')
   const [partyError, setPartyError] = useState('')
 
@@ -35,6 +36,23 @@ export function HostPage() {
       ? 'Couldn’t start playback. Make sure the song is still queued and Karaoke Stage is running.'
       : 'Couldn’t apply the change. Please try again.')
   }, [dispatch])
+
+  const resetEvent = async () => {
+    if (!window.confirm('Start a completely new event? This clears karaoke scores, history, reactions and all queues, and stops party playback. This cannot be undone.')) return
+    setResetting(true)
+    setPartyError('')
+    try {
+      const cleared = await sendPartyAction({ type: 'party.reset' })
+      if (!cleared || cleared.mode !== 'karaoke' || cleared.queue.length || cleared.nowPlayingId || cleared.encore) {
+        setPartyError('Could not reset party music. Nothing else was cleared. Please retry.')
+        return
+      }
+      if (!await dispatch({ type: 'party.reset' })) {
+        setPartyError('Party music was reset, but karaoke reset failed. Please retry Reset party.')
+      }
+    } catch { setPartyError('Reset failed. Please retry.') }
+    finally { setResetting(false) }
+  }
 
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
   const highScore = useMemo(() => getHighScore(state), [state])
@@ -70,9 +88,10 @@ export function HostPage() {
               </button>
               <button
                 className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
-                onClick={() => { if (window.confirm('Reset the entire karaoke party? This clears the queue, scores and history and cannot be undone.')) void sendAction({ type: 'party.reset' }) }}
+                onClick={() => void resetEvent()}
+                disabled={resetting || busy}
               >
-                Reset party
+                {resetting ? 'Resetting…' : 'Reset party'}
               </button>
             </div>
 
