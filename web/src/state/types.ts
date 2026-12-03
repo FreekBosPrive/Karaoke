@@ -6,19 +6,20 @@ export type PlaybackProgress = {
   duration: number
 }
 
-export type AudioLevels = { youtube: number; boom: number; applause: number; idle: number; previewSeconds: number; fadeSeconds: number }
+export type AudioLevels = { youtube: number; boom: number; applause: number; idle: number; previewSeconds: number; fadeSeconds: number; idleMusicEnabled: boolean }
 type AudioUpdate = Pick<AudioLevels, 'youtube' | 'boom' | 'applause'> & Partial<AudioLevels>
 
-export const DEFAULT_AUDIO_LEVELS: AudioLevels = { youtube: 80, boom: 50, applause: 50, idle: 35, previewSeconds: 10, fadeSeconds: 2 }
+export const DEFAULT_AUDIO_LEVELS: AudioLevels = { youtube: 80, boom: 50, applause: 50, idle: 35, previewSeconds: 10, fadeSeconds: 2, idleMusicEnabled: true }
 export const MIN_PREVIEW_SECONDS = 5
 export const MAX_PREVIEW_SECONDS = 60
 export const maxFadeSeconds = (previewSeconds: number) => Math.min(10, Math.floor(previewSeconds / 2))
 
 export function validAudioLevels(value: unknown): value is AudioUpdate {
   if (!value || typeof value !== 'object') return false
-  const { youtube, boom, applause, idle, previewSeconds, fadeSeconds } = value as Partial<AudioLevels>
+  const { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } = value as Partial<AudioLevels>
   const levels = idle === undefined ? [youtube, boom, applause] : [youtube, boom, applause, idle]
   return levels.every(level => typeof level === 'number' && Number.isInteger(level) && level >= 0 && level <= 100) &&
+    (idleMusicEnabled === undefined || typeof idleMusicEnabled === 'boolean') &&
     (previewSeconds === undefined || Number.isInteger(previewSeconds) && previewSeconds >= MIN_PREVIEW_SECONDS && previewSeconds <= MAX_PREVIEW_SECONDS) &&
     (fadeSeconds === undefined || Number.isInteger(fadeSeconds) && fadeSeconds >= 0 && fadeSeconds <= maxFadeSeconds(previewSeconds ?? MAX_PREVIEW_SECONDS))
 }

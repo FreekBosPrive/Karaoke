@@ -222,11 +222,11 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
 
     case 'audio.setLevels': {
       const current = state.audioLevels
-      const { youtube, boom, applause, idle = current.idle, previewSeconds = current.previewSeconds } = action.levels
+      const { youtube, boom, applause, idle = current.idle, previewSeconds = current.previewSeconds, idleMusicEnabled = current.idleMusicEnabled } = action.levels
       const fadeSeconds = Math.min(action.levels.fadeSeconds ?? current.fadeSeconds, maxFadeSeconds(previewSeconds))
       return current.youtube === youtube && current.boom === boom && current.applause === applause && current.idle === idle &&
-        current.previewSeconds === previewSeconds && current.fadeSeconds === fadeSeconds
-        ? state : { ...state, audioLevels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds } }
+        current.previewSeconds === previewSeconds && current.fadeSeconds === fadeSeconds && current.idleMusicEnabled === idleMusicEnabled
+        ? state : { ...state, audioLevels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } }
     }
 
     default:

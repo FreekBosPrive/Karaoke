@@ -284,15 +284,15 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [resultId])
   const resultVisible = Boolean(resultId && resultId !== expiredResultId)
   const bridge = getStageBridge()!
-  const { youtube, boom, applause, idle, previewSeconds, fadeSeconds } = state.audioLevels
+  const { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } = state.audioLevels
   const [idleLabel, setIdleLabel] = useState<string | null>(null)
   useEffect(() => {
-    bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds } })
-  }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds])
+    bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } })
+  }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled])
   const partyMusic = useStagePartyMusic(viewerId, state.isPlaying)
   const afterPartyId = partyMusic.active ? partyMusic.party?.afterPartyId : undefined
   const stageIdle = !state.isPlaying && !partyMusic.active
-  const idleEnabled = stageIdle && idle > 0
+  const idleEnabled = stageIdle && idleMusicEnabled && idle > 0
   useEffect(() => {
     if (!stageIdle) return
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {

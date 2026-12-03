@@ -32,6 +32,7 @@ internal sealed class StageWindow : Window
     private CoreWebView2Environment? browserEnvironment;
     private IdleMusicWindow? idleMusic;
     private bool stageIdle;
+    private bool idleMusicEnabled = true;
     private int idleVolume = 35;
     private (int PreviewSeconds, int FadeSeconds) idleTiming = (10, 2);
     private bool karaokeRequested;
@@ -196,7 +197,7 @@ internal sealed class StageWindow : Window
         var restartIdle = new MenuItem { Header = "Restart idle screen", IsEnabled = CanRestartIdleScreen() };
         restartIdle.Click += (_, _) => RestartIdleScreen();
         menu.Items.Add(restartIdle);
-        var players = new MenuItem { Header = "Idle music players", IsEnabled = browserEnvironment is not null };
+        var players = new MenuItem { Header = "Idle music players", IsEnabled = idleMusicEnabled && browserEnvironment is not null };
         players.Click += (_, _) =>
         {
             var window = GetIdleMusicWindow();
@@ -259,6 +260,7 @@ internal sealed class StageWindow : Window
 
     private IdleMusicWindow? GetIdleMusicWindow()
     {
+        if (!idleMusicEnabled) return null;
         if (idleMusic is not null) return idleMusic;
         if (browserEnvironment is null || closed) return null;
         var window = new IdleMusicWindow(browserEnvironment, stageUrl, ReportIdleTrack) { Volume = idleVolume, Timing = idleTiming };
@@ -286,6 +288,15 @@ internal sealed class StageWindow : Window
             mixer.Volume = youtubeLevel;
             if (boom is not null) boom.Volume = boomLevel / 100d;
             if (applause is not null) applause.Volume = applauseLevel / 100d;
+            if (levels.TryGetProperty("idleMusicEnabled", out var idleMusicSetting) && idleMusicSetting.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                idleMusicEnabled = idleMusicSetting.GetBoolean();
+                if (!idleMusicEnabled)
+                {
+                    idleMusic?.Shutdown();
+                    idleMusic = null;
+                }
+            }
             if (TryReadLevel(levels, "previewSeconds", out var previewSeconds) && previewSeconds is >= 5 and <= 60 &&
                 TryReadLevel(levels, "fadeSeconds", out var fadeSeconds) && fadeSeconds <= Math.Min(10, previewSeconds / 2))
             {

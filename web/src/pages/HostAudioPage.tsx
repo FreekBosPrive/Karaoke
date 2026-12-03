@@ -34,9 +34,10 @@ function AudioMixer() {
       for (const { key } of [...channels, ...timing]) {
         if (remaining[key] === levels[key]) delete remaining[key]
       }
+      if (remaining.idleMusicEnabled === levels.idleMusicEnabled) delete remaining.idleMusicEnabled
       return remaining
     })
-    setMessage(saved ? '' : 'Couldn’t save the audio settings. Move a slider to try again.')
+    setMessage(saved ? '' : 'Couldn’t save the audio settings. Try changing the setting again.')
     setSaving(false)
   })
 
@@ -67,6 +68,20 @@ function AudioMixer() {
           </div>
         ))}
       </div>
+      <label className="mt-6 flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-black/30 p-3">
+        <span>
+          <span className="block font-semibold">Idle music crossfade player</span>
+          <span id="idle-music-help" className="block text-sm text-white/70">Turn off to close both idle music players. Karaoke and party playback are unaffected.</span>
+        </span>
+        <input type="checkbox" role="switch" aria-label="Idle music crossfade player" aria-describedby="idle-music-help"
+          checked={levels.idleMusicEnabled}
+          className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full border border-white/40 bg-white/10 before:absolute before:left-0.5 before:top-0.5 before:h-5 before:w-5 before:rounded-full before:bg-white before:transition-transform checked:bg-[var(--accent-a)] checked:before:translate-x-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          onChange={event => {
+            const idleMusicEnabled = event.currentTarget.checked
+            setDraft(previous => ({ ...previous, idleMusicEnabled }))
+            setMessage('')
+          }} />
+      </label>
       <h2 className="mt-6 text-lg font-semibold">Idle music timing</h2>
       <p className="mt-1 text-sm text-white/70">The preview length includes the fade-out. Set the crossfade to 0 seconds for an instant switch.</p>
       <div className="mt-3 space-y-4">
