@@ -23,6 +23,8 @@ internal sealed class IdleMusicWindow : Window
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly Deck[] decks = [new(), new()];
     private readonly TextBlock status = new() { Margin = new Thickness(6), TextWrapping = TextWrapping.Wrap };
+    private readonly Button retry = new() { Content = "Retry idle music", IsEnabled = false, Margin = new Thickness(6) };
+    private readonly TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CoreWebView2Environment environment;
     private readonly Uri catalogUrl;
     private readonly Action<string?> reportTrack;
@@ -59,8 +61,12 @@ internal sealed class IdleMusicWindow : Window
             panel.Children.Add(deck.View);
             players.Children.Add(panel);
         }
-        DockPanel.SetDock(status, Dock.Top);
-        Content = new DockPanel { Children = { status, players } };
+        var controls = new DockPanel { Children = { retry, status } };
+        DockPanel.SetDock(retry, Dock.Right);
+        DockPanel.SetDock(controls, Dock.Top);
+        Content = new DockPanel { Children = { controls, players } };
+        Loaded += (_, _) => loaded.TrySetResult();
+        retry.Click += (_, _) => Start();
         Closing += (_, args) =>
         {
             if (shuttingDown) return;
@@ -81,6 +87,7 @@ internal sealed class IdleMusicWindow : Window
     public void Start()
     {
         if (active is not null || shuttingDown) return;
+        retry.IsEnabled = false;
         var session = new CancellationTokenSource();
         active = session;
         running = RunAsync(running, session);
@@ -88,6 +95,7 @@ internal sealed class IdleMusicWindow : Window
 
     public void Stop()
     {
+        retry.IsEnabled = false;
         var session = active;
         if (session is null) return;
         active = null;
@@ -109,34 +117,24 @@ internal sealed class IdleMusicWindow : Window
         try
         {
             if (previous is not null) await previous;
-            while (!token.IsCancellationRequested)
+            await loaded.Task.WaitAsync(token);
+            if (!ready)
             {
-                try
+                foreach (var deck in decks)
                 {
-                    if (!ready)
-                    {
-                        foreach (var deck in decks)
-                        {
-                            token.ThrowIfCancellationRequested();
-                            await deck.InitializeAsync(environment);
-                        }
-                        ready = true;
-                        if (minimizeAfterInitialization)
-                        {
-                            minimizeAfterInitialization = false;
-                            WindowState = WindowState.Minimized;
-                            Opacity = 1;
-                        }
-                    }
-                    await MixAsync(token);
+                    token.ThrowIfCancellationRequested();
+                    await deck.InitializeAsync(environment);
                 }
-                catch (Exception error) when (!token.IsCancellationRequested)
-                {
-                    foreach (var deck in decks) deck.Mute();
-                    Publish(null, $"Idle music unavailable. Retrying in 15 seconds. {error.Message}");
-                    await Task.Delay(TimeSpan.FromSeconds(15), token);
-                }
+                ready = true;
             }
+            MinimizeOnStartup();
+            await MixAsync(token);
+        }
+        catch (Exception error) when (!token.IsCancellationRequested)
+        {
+            MinimizeOnStartup();
+            Publish(null, $"Idle music stopped. {error.Message}");
+            retry.IsEnabled = true;
         }
         catch (Exception error) when (token.IsCancellationRequested) { Debug.WriteLine(error.Message); }
         finally
@@ -147,12 +145,20 @@ internal sealed class IdleMusicWindow : Window
                 foreach (var deck in decks)
                 {
                     if (shuttingDown) break;
-                    try { await deck.PauseAsync(CancellationToken.None); }
+                    try { deck.Unload(); }
                     catch (Exception error) { Debug.WriteLine(error.Message); }
                 }
             }
             session.Dispose();
         }
+    }
+
+    private void MinimizeOnStartup()
+    {
+        if (!minimizeAfterInitialization) return;
+        minimizeAfterInitialization = false;
+        WindowState = WindowState.Minimized;
+        Opacity = 1;
     }
 
     private async Task MixAsync(CancellationToken token)
@@ -198,7 +204,7 @@ internal sealed class IdleMusicWindow : Window
             if (await deck.CueAsync(token)) return;
             if (attempt < 3) await LoadNextAsync(deck, token);
         }
-        throw new InvalidOperationException("Check the player windows for YouTube sign-in or playback prompts.");
+        throw new InvalidOperationException("Four recordings did not start. Check YouTube sign-in or try again.");
     }
 
     private async Task LoadNextAsync(Deck deck, CancellationToken token)
@@ -235,7 +241,7 @@ internal sealed class IdleMusicWindow : Window
     {
         private string? youtubeId;
         private CoreWebView2? Core => View.CoreWebView2;
-        public WebView2CompositionControl View { get; } = new();
+        public WebView2 View { get; } = new();
         public TextBlock Label { get; } = new() { Margin = new Thickness(2), FontWeight = FontWeights.Bold };
         public string Title => Label.Text;
 
@@ -258,6 +264,14 @@ internal sealed class IdleMusicWindow : Window
             try { if (Core is { } core) core.IsMuted = true; }
             catch (InvalidOperationException) { }
             catch (COMException) { }
+        }
+
+        public void Unload()
+        {
+            Mute();
+            youtubeId = null;
+            Label.Text = "";
+            Core?.Navigate("about:blank");
         }
 
         public async Task<bool> CueAsync(CancellationToken token)
