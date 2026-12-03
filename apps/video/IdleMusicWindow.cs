@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -29,7 +30,16 @@ internal sealed class IdleMusicWindow : Window
     private Task? running;
     private bool initialized;
     private bool shuttingDown;
-    public int Volume { get; set; } = 35;
+    private int volume = 35;
+    public int Volume
+    {
+        get => volume;
+        set
+        {
+            volume = Math.Clamp(value, 0, 100);
+            foreach (var deck in decks) deck.SetVolume(volume);
+        }
+    }
     public (int PreviewSeconds, int FadeSeconds) Timing { get; set; } = (10, 2);
 
     public IdleMusicWindow(CoreWebView2Environment environment, Uri stageUrl, Action<string?> reportTrack)
@@ -264,6 +274,7 @@ internal sealed class IdleMusicWindow : Window
             player.Play(track.YoutubeId, track.YoutubeId, party: true, cue: cue, startSeconds: 50);
         }
 
+        public void SetVolume(int value) { if (player is not null) player.Volume = value; }
         public void StartCued() => player?.StartCued();
         public void Stop() => player?.Stop();
     }
