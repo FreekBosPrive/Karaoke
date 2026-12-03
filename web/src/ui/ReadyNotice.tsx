@@ -1,6 +1,17 @@
+import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 
 export function ReadyNotice({ songTitle, onDismiss }: { songTitle?: string; onDismiss: () => void }) {
+  useEffect(() => {
+    try {
+      if (typeof navigator.vibrate === 'function') {
+        navigator.vibrate([200, 100, 200])
+      }
+    } catch {
+      // Vibration is optional; never interfere with the Get Ready notice.
+    }
+  }, [])
+
   return createPortal(
     <aside className="pointer-events-none fixed inset-0 z-50 grid place-items-center px-5" aria-label="Get Ready">
       <div className="pointer-events-auto relative w-full max-w-sm px-5 py-4 text-center text-white">
