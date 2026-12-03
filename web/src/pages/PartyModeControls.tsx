@@ -1,52 +1,66 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import type { Encore, Mode, OptionalMode, useHostParty } from '../app/useHostParty'
+import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
 
-type Mode = 'pre-party' | 'karaoke' | 'after-party'
-type OptionalMode = Exclude<Mode, 'karaoke'>
-type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; spotifyTakeover: boolean; nowPlayingId: string | null; overlayInterval?: number; encore?: Encore | null; queue: { id: string; videoId: string }[] }
-type Encore = { id: string; singerName: string; songTitle: string }
-type PartyMusicResponse = { state: PartyMusicState; revision: number; changed?: boolean }
 type Song = { videoId: string; title: string; artist: string }
 
-const modes: { value: Mode; label: string }[] = [
-  { value: 'pre-party', label: 'Pre-party' },
-  { value: 'karaoke', label: 'Karaoke' },
-  { value: 'after-party', label: 'After-party' },
-]
+const modeLabels: Record<Mode, string> = { 'pre-party': 'Pre-party', karaoke: 'Karaoke', 'after-party': 'After-party' }
 
-export function PartyModeControls({ karaokePlaying, lastPerformanceId }: { karaokePlaying: boolean; lastPerformanceId?: string }) {
-  const [data, setData] = useState<PartyMusicResponse | null>(null)
-  const [error, setError] = useState('')
-  const [unavailable, setUnavailable] = useState(false)
-  const [busy, setBusy] = useState(false)
+function useHostPartyContext() {
+  return useOutletContext<ReturnType<typeof useHostParty>>()
+}
+
+export function HostModeStatus({ mode }: { mode: Mode }) {
+  const { data, error, unavailable, busy, send } = useHostPartyContext()
+  const { isPlaying } = useKaraokeState()
+  const label = modeLabels[mode]
+  const liveMode = data?.state.mode
+  const enabled = mode === 'karaoke' || data?.state.enabledModes?.[mode] === true
+
+  return (
+    <section aria-label={`${label} mode`} className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">{label}</h1>
+          <p role="status" className="mt-1 text-sm text-white/70">{unavailable ? 'Live mode unavailable. Karaoke controls are separate.' : liveMode ? `Live mode: ${modeLabels[liveMode]}` : 'Checking live mode…'}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {mode !== 'karaoke' && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={enabled} disabled={!data || unavailable || busy}
+                onChange={event => void send({ type: 'mode.setEnabled', mode, enabled: event.currentTarget.checked })} />
+              Enable {label}
+            </label>
+          )}
+          {liveMode && liveMode !== mode && (
+            <button type="button" className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
+              disabled={unavailable || busy || !enabled || (mode !== 'karaoke' && isPlaying)}
+              onClick={() => void send({ type: 'mode.set', mode })}>{mode === 'karaoke' ? 'Return to Karaoke' : `Activate ${label}`}</button>
+          )}
+        </div>
+      </div>
+      {mode !== 'karaoke' && liveMode && (
+        <p className="mt-2 text-sm text-white/60">{liveMode === mode ? 'Turning this mode off returns the event to Karaoke.' : isPlaying ? 'Finish the current Karaoke performance before activating this mode.' : `Enable and activate ${label} to use its playback controls. Opening this page does not change what is live.`}</p>
+      )}
+      {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
+    </section>
+  )
+}
+
+export function PartyModeControls({ mode }: { mode: OptionalMode }) {
+  const { data, busy, send } = useHostPartyContext()
+  const { isPlaying: karaokePlaying, lastPerformance } = useKaraokeState()
+  const lastPerformanceId = lastPerformance?.id
   const [songs, setSongs] = useState<Song[]>([])
   const [search, setSearch] = useState('')
   const [catalogStatus, setCatalogStatus] = useState('')
   const [encores, setEncores] = useState<Encore[]>([])
   const [encoreError, setEncoreError] = useState(false)
-  const afterParty = data?.state.mode === 'after-party'
-  const playlist = data?.state.mode !== 'karaoke' ? data?.state.playlistId : null
-
-  const refresh = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const response = await fetch('/api/party-music', { credentials: 'include', cache: 'no-store', signal })
-      if (!response.ok) throw new Error('Party mode service unavailable')
-      const next = await response.json() as PartyMusicResponse
-      if (!signal?.aborted) {
-        setData(current => !current || next.revision >= current.revision ? next : current)
-        setUnavailable(false)
-      }
-    } catch {
-      if (!signal?.aborted) setUnavailable(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const initial = window.setTimeout(() => void refresh(controller.signal), 0)
-    const interval = window.setInterval(() => void refresh(controller.signal), 5000)
-    return () => { controller.abort(); window.clearTimeout(initial); window.clearInterval(interval) }
-  }, [refresh])
+  const active = data?.state.mode === mode
+  const afterParty = active && mode === 'after-party'
+  const playlist = active ? data?.state.playlistId : null
 
   useEffect(() => {
     if (playlist !== 'seventies') return
@@ -86,55 +100,11 @@ export function PartyModeControls({ karaokePlaying, lastPerformanceId }: { karao
     return () => { lifetime.abort(); window.clearInterval(timer) }
   }, [afterParty, karaokePlaying, lastPerformanceId])
 
-  const send = async (action: { type: string; [key: string]: unknown }) => {
-    setBusy(true)
-    try {
-      const response = await fetch('/api/party-music', {
-        method: 'POST', credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(action),
-      })
-      if (!response.ok) throw new Error('Party mode change rejected')
-      const next = await response.json() as PartyMusicResponse
-      setData(current => !current || next.revision >= current.revision ? next : current)
-      setError(next.changed === false && ['encore.start', 'playback.startNext'].includes(action.type) ? 'Playback is already active or the selection is no longer available.' : '')
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Party mode change failed')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
-    <section aria-label="Event mode" className="rounded-2xl border border-white/10 bg-white/5 p-5 md:col-span-2">
-      <h2 className="text-xs uppercase tracking-widest text-white/50">Event mode</h2>
-      <div className="mt-3 flex flex-wrap gap-4">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={data?.state.enabledModes?.['pre-party'] ?? false} disabled={!data || busy}
-            onChange={event => void send({ type: 'mode.setEnabled', mode: 'pre-party', enabled: event.currentTarget.checked })} />
-          Enable Pre-party
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={data?.state.enabledModes?.['after-party'] ?? false} disabled={!data || busy}
-            onChange={event => void send({ type: 'mode.setEnabled', mode: 'after-party', enabled: event.currentTarget.checked })} />
-          Enable After-party
-        </label>
-      </div>
-      <p className="mt-2 text-sm text-white/60">Turning off the active party mode returns to Karaoke. The karaoke queue and scores are unchanged.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {modes.map(mode => (
-          <button key={mode.value} type="button"
-            className={`rounded-xl border px-4 py-2 font-semibold disabled:opacity-40 ${data?.state.mode === mode.value ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/10 bg-black/30 text-white'}`}
-            aria-pressed={data?.state.mode === mode.value}
-            disabled={!data || busy || (mode.value !== 'karaoke' && (karaokePlaying || !data.state.enabledModes?.[mode.value]))}
-            onClick={() => void send({ type: 'mode.set', mode: mode.value })}>
-            {mode.label}
-          </button>
-        ))}
-      </div>
-      {data && <p className="mt-2 text-sm text-white/60">Selected mode: {modes.find(mode => mode.value === data.state.mode)?.label}</p>}
-      {data && data.state.mode !== 'karaoke' && (
-        <div className="mt-3 space-y-3">
+    <>
+      <HostModeStatus mode={mode} />
+      {data && active && (
+        <section aria-label={`${modeLabels[mode]} playback`} className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || playlist === 'seventies'} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
             onClick={() => void send({ type: 'playlist.select', playlistId: 'seventies' })}>Select 1970s playlist</button>
@@ -195,10 +165,8 @@ export function PartyModeControls({ karaokePlaying, lastPerformanceId }: { karao
             return <li key={entry.id}>{entry.id === data.state.nowPlayingId && 'Playing: '}{song ? `${song.artist} — ${song.title}` : entry.videoId}</li>
           })}
         </ol>
-        </div>
+        </section>
       )}
-      {unavailable && <p role="status" className="mt-2 text-sm text-white/60">Party mode service unavailable. Karaoke controls are separate.</p>}
-      {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
-    </section>
+    </>
   )
 }

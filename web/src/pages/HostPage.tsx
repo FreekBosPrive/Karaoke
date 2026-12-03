@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Link } from 'react-router-dom'
-import { Shell } from '../ui/Shell'
-import { PartyModeControls } from './PartyModeControls'
+import { HostModeStatus } from './PartyModeControls'
 import { useKaraokeActions, useKaraokeState, usePlaybackProgress, useRealtimePresence } from '../state/store'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
 import { THEMES } from '../theme/themes'
@@ -25,10 +23,6 @@ async function getAuthedUserEmail(): Promise<string | null> {
 }
 
 export function HostPage() {
-  useEffect(() => {
-    document.title = 'Karaoke (host)'
-  }, [])
-
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const [partyError, setPartyError] = useState('')
@@ -43,10 +37,9 @@ export function HostPage() {
   const highScore = useMemo(() => getHighScore(state), [state])
 
   return (
-    <Shell title="Karaoke • Host">
-      <HostGate>
+    <>
+        <HostModeStatus mode="karaoke" />
         <section className="grid gap-4 md:grid-cols-2">
-          <PartyModeControls karaokePlaying={state.isPlaying} lastPerformanceId={state.lastPerformance?.id} />
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="text-xs uppercase tracking-widest text-white/50">Controls</div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -72,9 +65,6 @@ export function HostPage() {
               >
                 {state.leaderboardVisible ? 'Hide Leaderboard' : 'Show Leaderboard'}
               </button>
-              <Link to="/host/audio" reloadDocument className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40">
-                Audio
-              </Link>
               <button
                 className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
                 onClick={() => void sendAction({ type: 'party.reset' })}
@@ -123,8 +113,7 @@ export function HostPage() {
           <HostSongCatalog />
           <HostHistory state={state} />
         </section>
-      </HostGate>
-    </Shell>
+    </>
   )
 }
 

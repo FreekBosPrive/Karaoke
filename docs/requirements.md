@@ -15,7 +15,7 @@ There are **no rooms**. There is exactly **one global party session**.
 ## 2) Domains and pages
 
 - `karaoke.freekbos.de` → Artist page
-- `karaoke.freekbos.de/host` → Host page
+- `karaoke.freekbos.de/host` → Karaoke host controls; `/host/pre-party` and `/host/after-party` → separate host pages for those phases
 - The projector runs **Karaoke Stage for Windows**. There is no video playback page on the website.
 
 ## 3) Artist page (karaoke.freekbos.de)
@@ -95,7 +95,7 @@ Audience: screen-only (viewer display).
 
 ## Optional party modes
 
-- The Host page has independent **Enable Pre-party** and **Enable After-party** switches. Both default to off for a new or legacy session. Enabling a switch makes that mode selectable but does not activate it. Karaoke is always selectable. Disabling the active optional mode returns to Karaoke, releases party playback, and preserves both the karaoke and party queues. A live Karaoke performance takes precedence over party music.
+- The Pre-party and After-party host pages each have their own enable switch and playback controls. Both switches default to off for a new or legacy session. Navigating among the three host pages never changes the live mode; the host activates an enabled mode explicitly or chooses **Return to Karaoke** on the Karaoke page. Disabling the active optional mode returns to Karaoke, releases party playback, and preserves both queues. A live Karaoke performance takes precedence over party music.
 - The party catalog is independent of KaraFun. The 1970s playlist uses partition `seventies` of `KaraokePartySongs`, with one row per YouTube ID. During an active Pre-party with that playlist selected, the existing QR landing page offers guest requests from that playlist only. A guest may have up to two pending requests; duplicate videos are not accepted.
 - The host page controls playback; the stage app does not offer playback controls.
 - A themed, beveled QR card stays in the bottom-right corner during idle and playback. It opens the public artist page at `https://karaoke.freekbos.de`. The frame follows the selected theme; the code stays black on white for scanning.
@@ -221,7 +221,7 @@ The host selects from a fixed list of themes (e.g., 70s, Christmas, New-year). T
 
 ## 13) Optional party modes
 
-- Karaoke is the default. Pre-party and After-party are separately enabled in Host → Event mode. Disabling the active mode immediately selects Karaoke on the host and stops party playback as Stage receives the update. A live karaoke performance always takes precedence on Stage.
+- Karaoke is the default. Pre-party and After-party are enabled and activated on their respective pages. Disabling the active mode returns the live event to Karaoke and stops party playback as Stage receives the update, without navigating away from the current host page. A live karaoke performance always takes precedence on Stage.
 - Pre-party uses the selected curated playlist. Guests can request the original music videos from their phones without signing in. The server verifies each selection, rejects duplicate pending tracks, and allows up to two pending requests per browser identity.
 - The host starts the party queue on Windows Stage. Videos advance in order; an unavailable video is skipped. A direct switch between party modes continues the current party track. The host can fade out the current video for manual Spotify playback; resuming starts the next queued video, not the interrupted one.
 - After-party displays the full standings (each singer’s best score, earliest performance wins a tie), gold/silver/bronze podium and one-time facts from the karaoke session. Overlays leave playback running. The host can display or hide a regular or full-screen leaderboard manually and set the automatic interval, measured after the preceding overlay (120 seconds by default).

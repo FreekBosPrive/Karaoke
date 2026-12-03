@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ArtistLeaderboard, ArtistNowPlaying, ArtistPage, ArtistQueue, ArtistSongs } from './pages/ArtistPage'
 import { HostPage } from './pages/HostPage'
 import { HostAudioPage } from './pages/HostAudioPage'
+import { HostLayout } from './pages/HostLayout'
+import { PartyModeControls } from './pages/PartyModeControls'
 import { GuestPartySongs } from './pages/GuestPartySongs'
 import { StageDisplay } from './pages/StageDisplay'
 import { ThemeApplier } from './theme/ThemeApplier'
@@ -28,8 +30,12 @@ const router = createBrowserRouter([
   // Legacy compatibility
   { path: '/artist', element: <Navigate to="/" replace /> },
   { path: '/artists', element: <Navigate to="/" replace /> },
-  { path: '/host', element: <HostPage /> },
-  { path: '/host/audio', element: <HostAudioPage /> },
+  { path: '/host', element: <HostLayout />, children: [
+    { index: true, element: <HostPage /> },
+    { path: 'pre-party', element: <PartyModeControls key="pre-party" mode="pre-party" /> },
+    { path: 'after-party', element: <PartyModeControls key="after-party" mode="after-party" /> },
+    { path: 'audio', element: <HostAudioPage /> },
+  ] },
   { path: '/stage-display', element: <StageDisplay /> },
   { path: '*', element: <NotFound /> },
 ])

@@ -1,9 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useKaraokeActions, useKaraokeState } from '../state/store'
 import { MAX_PREVIEW_SECONDS, MIN_PREVIEW_SECONDS, maxFadeSeconds, type AudioLevels } from '../state/types'
-import { Shell } from '../ui/Shell'
-import { HostGate } from './HostPage'
 
 const channels = [
   { key: 'youtube', label: 'YouTube' },
@@ -13,16 +10,7 @@ const channels = [
 ] as const
 
 export function HostAudioPage() {
-  useEffect(() => { document.title = 'Karaoke (host) — Audio' }, [])
-
-  return (
-    <Shell title="Karaoke • Audio" showNav={false}>
-      <HostGate>
-        <Link to="/host" reloadDocument className="text-sm text-white/80 hover:text-white">← Back to Host</Link>
-        <AudioMixer />
-      </HostGate>
-    </Shell>
-  )
+  return <AudioMixer />
 }
 
 function AudioMixer() {

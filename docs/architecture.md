@@ -24,7 +24,7 @@ A single SPA serves the artist and host pages and supplies the graphics for the 
 Routes:
 
 - `/` (artist)
-- `/host`
+- `/host` (Karaoke host controls), `/host/pre-party` (Pre-party), `/host/after-party` (After-party), and `/host/audio` (audio settings). All four use the same host sign-in and authorization.
 - `/stage-display` (graphics and live state for the Windows app only; no playback in an ordinary browser)
 
 The clients share `karaoke.freekbos.de`. Legacy artist routes redirect to `/`. There is no public `/video` playback page.
