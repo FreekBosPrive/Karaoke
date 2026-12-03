@@ -14,27 +14,45 @@ function afterPartyResults(state) {
   const facts = []
   const counts = new Map()
   const first = new Map()
-  for (const entry of [...completed].reverse()) {
+  const consecutive = [...completed].reverse()
+  for (const entry of consecutive) {
     const key = singerKey(entry)
     if (!first.has(key)) first.set(key, entry)
-    counts.set(key, { name: best.get(key).singerName, count: (counts.get(key)?.count || 0) + 1 })
+    const tally = counts.get(key) ?? { name: best.get(key).singerName, count: 0, points: 0 }
+    tally.count++
+    tally.points += entry.score
+    counts.set(key, tally)
   }
   const [busiest, runnerUp] = [...counts.values()].sort((left, right) => right.count - left.count)
   if (busiest?.count >= 2 && busiest.count > (runnerUp?.count ?? 0)) facts.push(`${busiest.name} took the mic ${busiest.count} times, more than anyone else.`)
-  if (completed.length >= 3) facts.push(`${standings.length} singers completed ${completed.length} performances tonight.`)
-  if (standings.length > 1 && standings[0].score - standings[1].score === 1) facts.push('First and second place were separated by a single point!')
-  const positive = completed.filter(entry => entry.score > 0)
-  if (positive.length >= 3) facts.push(`Together, tonight’s performances earned ${positive.reduce((sum, entry) => sum + entry.score, 0).toLocaleString('en-US')} points.`)
+  if (completed.length >= 3) {
+    const opener = consecutive[0]
+    const closer = consecutive.at(-1)
+    facts.push(singerKey(opener) === singerKey(closer)
+      ? `${closer.singerName} opened the show and came back for the final song.`
+      : `${opener.singerName} opened the show, and ${closer.singerName} got the last word.`)
+  }
+  if (standings.length > 1 && standings[0].score - standings[1].score === 1)
+    facts.push(`${standings[0].singerName} edged out ${standings[1].singerName} by a single point!`)
+  const [biggestTotal] = [...counts.values()].sort((left, right) => right.points - left.points)
+  if (biggestTotal?.count >= 2 && biggestTotal.points > 0)
+    facts.push(`${biggestTotal.name} racked up ${biggestTotal.points.toLocaleString('en-US')} points across ${biggestTotal.count} songs.`)
   for (const [key, top] of best) {
     const earliest = first.get(key)
     if (earliest && earliest.id !== top.id && top.score - earliest.score >= 5) facts.push(`${top.singerName} improved on their first performance by ${top.score - earliest.score} points.`)
   }
-  const consecutive = [...completed].reverse()
   let biggestJump = 0
-  for (let index = 1; index < consecutive.length; index++) biggestJump = Math.max(biggestJump, consecutive[index].score - consecutive[index - 1].score)
-  if (biggestJump >= 10) facts.push(`The biggest score jump between back-to-back songs was ${biggestJump} points.`)
+  let jumpSinger
+  for (let index = 1; index < consecutive.length; index++) {
+    const jump = consecutive[index].score - consecutive[index - 1].score
+    if (jump > biggestJump) {
+      biggestJump = jump
+      jumpSinger = consecutive[index].singerName
+    }
+  }
+  if (biggestJump >= 10) facts.push(`${jumpSinger} made the biggest leap of the night: ${biggestJump} points above the previous song.`)
   const tightest = standings.length >= 4 ? standings[0].score - standings[2].score : Infinity
-  if (tightest >= 2 && tightest <= 5) facts.push(`Just ${tightest} points covered the whole podium.`)
+  if (tightest >= 2 && tightest <= 5) facts.push(`Just ${tightest} points separated ${standings[0].singerName}, ${standings[1].singerName}, and ${standings[2].singerName} on the podium.`)
   return { standings, encore, facts: [...new Set(facts)] }
 }
 

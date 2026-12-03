@@ -11,7 +11,7 @@ const performance = (id, singerName, singerDeviceId, score, finishedAt, extra) =
 
 test('after-party standings keep every singer’s best performance and offer all the winner’s songs', () => {
   const history = [
-    performance('second', 'Star', 'd1', 18, '2026-12-03T19:04:00Z'),
+    performance('second', 'Closer', 'd1', 18, '2026-12-03T19:04:00Z'),
     performance('first', 'Renamed', 'd1', 42, '2026-12-03T19:03:00Z'),
     performance('other', 'Star', 'd2', 41, '2026-12-03T19:02:00Z'),
     performance('unfinished', 'Excluded', 'd3', 99, undefined),
@@ -19,7 +19,9 @@ test('after-party standings keep every singer’s best performance and offer all
   const { standings, encore, facts } = afterPartyResults({ history, leaderboard: [] })
   assert.deepEqual(standings.map(entry => entry.id), ['first', 'other'])
   assert.deepEqual(encore.map(entry => entry.id), ['second', 'first'])
-  assert.ok(facts.includes('First and second place were separated by a single point!'))
+  assert.ok(facts.includes('Renamed edged out Star by a single point!'))
+  assert.ok(facts.includes('Star opened the show, and Closer got the last word.'))
+  assert.ok(facts.includes('Renamed racked up 60 points across 2 songs.'))
   assert.ok(!JSON.stringify({ standings, encore, facts }).includes('singerDeviceId'))
   assert.equal(history.length, 4)
 })

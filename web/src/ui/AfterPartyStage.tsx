@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PartyState } from '../app/useStagePartyMusic'
 import './after-party-stage.css'
 
@@ -7,6 +7,33 @@ type Standing = { id: string; singerName: string; songTitle: string; score: numb
 type Results = { standings: Standing[]; facts: string[] }
 type Cue = { kind: 'leaderboard' | 'fullscreen' | 'podium' | 'fact'; text?: string; id?: string }
 const factStorageKey = 'karaoke.stage.afterPartyFacts'
+
+function RollingStandings({ standings, seconds }: { standings: Standing[]; seconds: number }) {
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    const list = listRef.current
+    if (!viewport || !list) return
+    const measure = () => {
+      const overflow = Math.max(0, list.scrollHeight - viewport.clientHeight)
+      list.style.setProperty('--after-party-roll-offset', `${-overflow}px`)
+      list.toggleAttribute('data-overflowing', overflow > 1)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [])
+
+  return <div ref={viewportRef} className="after-party-scroll">
+    <ol ref={listRef} style={{ animationDuration: `${seconds}s` }}>{standings.map((entry, index) => <li key={entry.id}>
+      <strong>{index + 1}</strong><span>{entry.singerName}<small>{entry.songTitle}</small></span><b>{entry.score}</b>
+    </li>)}</ol>
+  </div>
+}
 
 function readSeen(session: string): Set<string> {
   try {
@@ -90,11 +117,7 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
         </motion.div>)}</div>
       </> : <>
         <h2>Tonight’s Leaderboard</h2>
-        {count ? <div className="after-party-scroll">
-          <ol style={{ animationDuration: `${scrollSeconds}s` }}>{results.standings.map((entry, index) => <li key={entry.id}>
-            <strong>{index + 1}</strong><span>{entry.singerName}<small>{entry.songTitle}</small></span><b>{entry.score}</b>
-          </li>)}</ol>
-        </div> : <p>No completed performances yet.</p>}
+        {count ? <RollingStandings standings={results.standings} seconds={scrollSeconds} /> : <p>No completed performances yet.</p>}
       </>}
     </motion.section>}
   </AnimatePresence>

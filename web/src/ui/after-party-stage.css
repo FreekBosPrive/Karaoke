@@ -19,14 +19,16 @@
 .after-party-fullscreen { inset: 0; border-radius: 0; }
 .after-party-overlay h2 { font-size: clamp(2.4rem, 5vw, 6rem); font-weight: 900; line-height: 1.05; color: var(--accent-a, #ffd25a); }
 .after-party-overlay p { align-self: center; font-size: clamp(1.8rem, 4vw, 4.5rem); font-weight: 800; }
-.after-party-scroll { overflow: hidden; mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent); }
-.after-party-scroll ol { padding-top: 85vh; animation: after-party-roll linear both; }
+.after-party-scroll { overflow: hidden; }
+.after-party-scroll ol { display: flow-root; margin: 0; padding: 0; }
+.after-party-scroll ol[data-overflowing] { animation-name: after-party-roll; animation-timing-function: linear; animation-fill-mode: both; }
 .after-party-scroll li { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) auto; align-items: center; gap: .75em; margin: .4em auto; padding: .3em .6em; max-width: 40em; border-radius: 1em; background: #ffffff19; text-align: left; font-size: clamp(1.3rem, 2.4vw, 2.7rem); font-weight: 800; }
 .after-party-scroll li span { overflow-wrap: anywhere; }
 .after-party-scroll li small { display: block; opacity: .8; font-weight: 500; }
-.after-party-medals { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2vw; }
-.after-party-medals div { display: grid; gap: .3em; padding: .65em; border-radius: 1rem; background: linear-gradient(#ffffff25, #ffffff08); font-size: clamp(1.4rem, 3vw, 3.5rem); font-weight: 900; }
+.after-party-medals { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-content: center; gap: clamp(.5rem, 2vw, 2rem); }
+.after-party-medals div { display: grid; align-content: start; gap: .3em; padding: .65em; border-radius: 1rem; background: linear-gradient(#ffffff25, #ffffff08); font-size: clamp(1rem, min(3vw, 4.5vh), 3.5rem); font-weight: 900; }
 .after-party-medals strong { font-size: 2em; filter: drop-shadow(0 0 20px #ffc545bd); }
+.after-party-medals span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .encore-effects { position: absolute; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
 .encore-banner { position: absolute; z-index: 1; top: 3%; left: 50%; translate: -50%; border-radius: 999px; padding: .5em 1.7em; color: #ffeaab; background: #110918e8; text-align: center; box-shadow: 0 0 26px #ffbd36; font-size: clamp(1.2rem, 2vw, 2.5rem); animation: encore-glow 2s ease-in-out infinite alternate; }
 .encore-banner small, .encore-banner strong { display: block; }
@@ -34,7 +36,10 @@
 .encore-beam { position: absolute; top: -8vh; width: 15vw; height: 65vh; transform-origin: 50% 0; clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%); background: linear-gradient(#fff7bcdf, #ffae3855 45%, transparent 85%); mix-blend-mode: screen; animation: encore-sway 5s ease-in-out infinite alternate; }
 .encore-firework { position: absolute; }
 .encore-firework i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff5b4; box-shadow: 0 0 7px 3px #ffad2c, 0 0 18px 4px #ff5cd499; animation: encore-spark 3.8s ease-out infinite; }
-@keyframes after-party-roll { to { transform: translateY(-100%); } }
+@keyframes after-party-roll {
+  0%, 12% { transform: translateY(0); }
+  88%, 100% { transform: translateY(var(--after-party-roll-offset)); }
+}
 @keyframes encore-glow { to { box-shadow: 0 0 42px #fff3a2, 0 0 66px #ff9a3a99; } }
 @keyframes encore-sway { from { transform: rotate(13deg); opacity: .5; } to { transform: rotate(-13deg); opacity: .9; } }
 @keyframes encore-spark { 0%, 60%, 100% { opacity: 0; } 6% { opacity: 1; } 58% { transform: translateY(-6vw) scale(.25); } }
