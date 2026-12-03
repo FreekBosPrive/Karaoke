@@ -3,7 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { readPartyMusic, changePartyMusic } = require('./partyMusicTable')
-const { changeMode } = require('./partyMusicState')
+const { changeMode, setModeEnabled } = require('./partyMusicState')
 
 test('missing separate party music row starts in karaoke mode', async () => {
   const table = { getEntity: async () => { throw Object.assign(new Error('not found'), { statusCode: 404 }) } }
@@ -31,11 +31,13 @@ test('creates and updates only separate party-music partition', async () => {
       row = { ...entity, etag: 'v2' }
     },
   }
-  const first = await changePartyMusic(table, state => changeMode(state, 'pre-party'))
-  const second = await changePartyMusic(table, state => changeMode(state, 'after-party'))
+  const first = await changePartyMusic(table, state => changeMode(setModeEnabled(state, 'pre-party', true), 'pre-party'))
+  const second = await changePartyMusic(table, state => changeMode(setModeEnabled(state, 'after-party', true), 'after-party'))
   assert.equal(first.revision, 1)
   assert.equal(second.revision, 2)
   assert.deepEqual(calls.map(call => call.partitionKey), ['party-music', 'party-music'])
   assert.deepEqual(calls.map(call => call.rowKey), ['state', 'state'])
-  assert.equal((await readPartyMusic(table)).state.mode, 'after-party')
+  const saved = (await readPartyMusic(table)).state
+  assert.equal(saved.mode, 'after-party')
+  assert.deepEqual(saved.enabledModes, { 'pre-party': true, 'after-party': true })
 })

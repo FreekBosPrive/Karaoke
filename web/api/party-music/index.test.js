@@ -3,11 +3,17 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const handler = require('./index')
+const { createPartyMusicState } = require('../shared/partyMusicState')
 
 test('only agreed modes can be selected', () => {
   const valid = handler.transition({ type: 'mode.set', mode: 'after-party' })
   assert.equal(typeof valid, 'function')
-  assert.equal(valid({ mode: 'karaoke' }).mode, 'after-party')
+  const defaults = createPartyMusicState()
+  assert.equal(valid(defaults), defaults)
+  const enable = handler.transition({ type: 'mode.setEnabled', mode: 'after-party', enabled: true })
+  assert.equal(valid(enable(defaults)).mode, 'after-party')
+  assert.equal(handler.transition({ type: 'mode.setEnabled', mode: 'karaoke', enabled: false }), null)
+  assert.equal(handler.transition({ type: 'mode.setEnabled', mode: 'after-party', enabled: 'true' }), null)
   assert.equal(handler.transition({ type: 'mode.set', mode: 'unknown' }), null)
 })
 
@@ -37,6 +43,14 @@ test('host playback transitions validate completed entry', () => {
   assert.equal(typeof handler.transition({ type: 'playback.startNext' }), 'function')
   assert.equal(handler.transition({ type: 'playback.finished', entryId: '../invalid' }), null)
   assert.equal(typeof handler.transition({ type: 'playback.finished', entryId: 'song_123' }), 'function')
+  assert.equal(handler.transition({ type: 'playback.advance', playbackId: 'song_123' }), null)
+  assert.equal(typeof handler.transition({ type: 'playback.advance', viewerId: 'stage_1', playbackId: 'song_123' }), 'function')
+})
+
+test('anonymous clients cannot enable an optional party mode', async () => {
+  const context = {}
+  await handler(context, { method: 'POST', headers: {}, body: { type: 'mode.setEnabled', mode: 'pre-party', enabled: true } })
+  assert.equal(context.res.status, 403)
 })
 
 test('host queue action accepts valid YouTube identifiers and rejects malformed input', () => {
@@ -48,4 +62,58 @@ test('host queue action accepts valid YouTube identifiers and rejects malformed 
   assert.equal(handler.transition({ ...action, videoId: 'invalid' }), null)
   assert.equal(handler.transition({ ...action, entryId: '../bad' }), null)
   assert.equal(handler.transition({ ...action, requestedBy: 'x'.repeat(81) }), null)
+})
+
+test('host, guest, and leased Stage share only party state and disabling returns to Karaoke', async () => {
+  let row
+  const table = {
+    async getEntity(partition, key) {
+      assert.equal(partition, 'party-music')
+      assert.equal(key, 'state')
+      if (!row) throw Object.assign(new Error('not found'), { statusCode: 404 })
+      return row
+    },
+    async createEntity(entity) { row = { ...entity, etag: '1' } },
+    async updateEntity(entity, _, { etag }) {
+      assert.equal(etag, row.etag)
+      row = { ...entity, etag: String(entity.revision) }
+    },
+  }
+  const videos = ['abcdefghijk', 'bcdefghijkl']
+  const deps = {
+    getTable: async () => table,
+    listSongs: async partition => partition === 'seventies' ? videos : [],
+    lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
+    ownsStage: async id => id === 'leased_stage',
+  }
+  const host = { 'x-ms-client-principal': Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails: process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de' })).toString('base64') }
+  const call = async (method, body, headers = {}, query) => {
+    const context = { log: { error: error => { throw error } } }
+    await handler.handlePartyMusic(context, { method, headers, body, query }, deps)
+    return { status: context.res.status, body: JSON.parse(context.res.body) }
+  }
+  const action = body => call('POST', body, host)
+  const request = videoId => call('POST', { type: 'queue.request', deviceId: 'phone', requestedBy: 'Guest', videoId })
+  assert.equal((await request(videos[0])).status, 409)
+  await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: true })
+  await action({ type: 'mode.set', mode: 'pre-party' })
+  await action({ type: 'playlist.select', playlistId: 'seventies' })
+  assert.equal((await request('notinlist01')).status, 409)
+  for (const id of videos) assert.equal((await request(id)).status, 200)
+  const playing = (await action({ type: 'playback.startNext' })).body.state
+  assert.equal(playing.queue[0].videoId, videos[0])
+  const stage = await call('GET')
+  assert.equal(stage.body.state.queue[0].deviceId, undefined)
+  const finish = { type: 'playback.advance', playbackId: playing.playbackId }
+  assert.equal((await call('POST', { ...finish, viewerId: 'wrong_stage' })).status, 403)
+  const advance = () => call('POST', { ...finish, viewerId: 'leased_stage' })
+  const advanced = (await advance()).body.state
+  assert.equal(advanced.queue[0].videoId, videos[1])
+  assert.equal(advanced.nowPlayingId, advanced.queue[0].id)
+  assert.equal((await advance()).body.changed, false)
+  const disabled = (await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: false })).body.state
+  assert.equal(disabled.mode, 'karaoke')
+  assert.equal(disabled.playbackId, null)
+  assert.equal(disabled.queue.length, 1)
+  assert.equal((await call('GET', undefined, {}, { view: 'guest' })).body.open, false)
 })

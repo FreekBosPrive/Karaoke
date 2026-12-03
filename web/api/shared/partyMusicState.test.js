@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { createPartyMusicState, normalizePartyMusicState, changeMode, selectPlaylist, enqueuePartyVideo, startNextPartyVideo, finishPartyVideo, startSpotifyTakeover, resumeFromSpotify } = require('./partyMusicState')
+const { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify } = require('./partyMusicState')
 
 test('party state defaults to karaoke and normalizes legacy or malformed data', () => {
   assert.equal(createPartyMusicState().mode, 'karaoke')
@@ -12,7 +12,7 @@ test('party state defaults to karaoke and normalizes legacy or malformed data', 
 
 test('party queue remains independent and playlist changes clear only party queue', () => {
   const karaoke = { queue: [{ id: 'karaoke-1' }], score: 100 }
-  let state = changeMode(createPartyMusicState(), 'pre-party')
+  let state = changeMode(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'pre-party')
   state = selectPlaylist(state, 'seventies')
   state = enqueuePartyVideo(state, { id: 'party-1', videoId: 'youtube-1', requestedBy: 'Guest' })
   assert.equal(state.queue.length, 1)
@@ -24,7 +24,7 @@ test('party queue remains independent and playlist changes clear only party queu
 })
 
 test('spotify takeover skips interrupted video and resumes with next', () => {
-  let state = selectPlaylist(changeMode(createPartyMusicState(), 'after-party'), 'seventies')
+  let state = selectPlaylist(changeMode(setModeEnabled(createPartyMusicState(), 'after-party', true), 'after-party'), 'seventies')
   state = enqueuePartyVideo(state, { id: 'first', videoId: 'v1' })
   state = enqueuePartyVideo(state, { id: 'second', videoId: 'v2' })
   state = startNextPartyVideo(state)
@@ -32,8 +32,53 @@ test('spotify takeover skips interrupted video and resumes with next', () => {
   assert.equal(state.spotifyTakeover, true)
   assert.deepEqual(state.queue.map(x => x.id), ['second'])
   assert.equal(startNextPartyVideo(state), state)
-  state = startNextPartyVideo(resumeFromSpotify(state))
+  state = resumeFromSpotify(state)
   assert.equal(state.nowPlayingId, 'second')
   assert.equal(finishPartyVideo(state, 'wrong'), state)
   assert.deepEqual(finishPartyVideo(state, 'second').queue, [])
+})
+
+test('party switches default off and disabling the active mode preserves the queue and falls back to Karaoke', () => {
+  const defaults = createPartyMusicState()
+  assert.equal(changeMode(defaults, 'pre-party'), defaults)
+  assert.equal(changeMode(defaults, 'after-party'), defaults)
+  assert.deepEqual(normalizePartyMusicState({ mode: 'pre-party', nowPlayingId: 'legacy', spotifyTakeover: true }), defaults)
+  const enabled = setModeEnabled(defaults, 'pre-party', true)
+  assert.equal(enabled.mode, 'karaoke')
+  assert.equal(enabled.enabledModes['after-party'], false)
+  const playlist = selectPlaylist(changeMode(enabled, 'pre-party'), 'seventies')
+  const queued = enqueuePartyVideo(playlist, { id: 'song', videoId: 'abcdefghijk' })
+  const playing = startNextPartyVideo(queued)
+  const disabled = setModeEnabled(playing, 'pre-party', false)
+  assert.equal(disabled.mode, 'karaoke')
+  assert.equal(disabled.nowPlayingId, null)
+  assert.equal(disabled.playbackId, null)
+  assert.equal(disabled.queue, queued.queue)
+  assert.equal(advancePartyVideo(disabled, playing.playbackId), disabled)
+})
+
+test('completion advances exactly once, including after stopping and restarting the same entry', () => {
+  let state = selectPlaylist(changeMode(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'pre-party'), 'seventies')
+  state = enqueuePartyVideo(state, { id: 'first', videoId: 'abcdefghijk' })
+  state = enqueuePartyVideo(state, { id: 'second', videoId: 'bcdefghijkl' })
+  const first = startNextPartyVideo(state)
+  const restarted = startNextPartyVideo(stopPartyVideo(first))
+  assert.notEqual(first.playbackId, restarted.playbackId)
+  assert.equal(advancePartyVideo(restarted, first.playbackId), restarted)
+  const second = advancePartyVideo(restarted, restarted.playbackId)
+  assert.equal(second.nowPlayingId, 'second')
+  assert.equal(advancePartyVideo(second, restarted.playbackId), second)
+  assert.equal(advancePartyVideo(second, second.playbackId).nowPlayingId, null)
+})
+
+test('guest requests require the current pre-party playlist and limit duplicates and pending requests', () => {
+  const karaoke = selectPlaylist(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'seventies')
+  assert.equal(requestPartySong(karaoke, 'seventies', 'abcdefghijk', 'device', 'Guest'), karaoke)
+  const preParty = changeMode(karaoke, 'pre-party')
+  assert.equal(requestPartySong(preParty, 'eighties', 'abcdefghijk', 'device', 'Guest'), preParty)
+  const first = requestPartySong(preParty, 'seventies', 'abcdefghijk', 'device', 'Guest')
+  assert.equal(requestPartySong(first, 'seventies', 'abcdefghijk', 'other', 'Other'), first)
+  const second = requestPartySong(first, 'seventies', 'bcdefghijkl', 'device', 'Guest')
+  assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'device', 'Guest'), second)
+  assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'other', 'Other').queue.length, 3)
 })

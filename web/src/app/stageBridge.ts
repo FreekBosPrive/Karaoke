@@ -1,7 +1,7 @@
 import type { AudioLevels, PlaybackProgress } from '../state/types'
 
 export type StagePlaybackEvent = {
-  type: 'ready' | 'ended' | 'error'
+  type: 'ready' | 'ended' | 'error' | 'party.ready' | 'party.ended' | 'party.error'
   entryId: string
   message?: string
 } | ({ type: 'progress' } & PlaybackProgress)
@@ -11,7 +11,7 @@ export type StageIdleEvent = { type: 'idleTrack'; label: string | null }
 type StageSound = 'boom' | 'applause'
 
 type StageBridge = {
-  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'stop' } | { type: 'sound'; cue: StageSound; playing: boolean } | { type: 'audio'; levels: AudioLevels } | { type: 'idle'; enabled: boolean }): void
+  postMessage(message: { type: 'play'; entryId: string; youtubeId: string; reportTiming: true } | { type: 'party.play'; entryId: string; youtubeId: string } | { type: 'stop' | 'party.stop' } | { type: 'sound'; cue: StageSound; playing: boolean } | { type: 'audio'; levels: AudioLevels } | { type: 'idle'; enabled: boolean }): void
   addEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => void): void
   removeEventListener(type: 'message', handler: (event: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => void): void
 }

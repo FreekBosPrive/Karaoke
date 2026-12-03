@@ -1,8 +1,14 @@
 'use strict'
 
-const { getPartyMusicTable, readPartyMusic, changePartyMusic } = require('../shared/partyMusicTable')
-const { isPartyMode } = require('../shared/partyModes')
-const { changeMode, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo, finishPartyVideo, enqueuePartyVideo } = require('../shared/partyMusicState')
+const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
+const { MODES, isPartyMode } = require('../shared/partyModes')
+const { changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, requestPartySong } = require('../shared/partyMusicState')
+const { getPresenceTable } = require('../shared/presenceTable')
+const { isViewer } = require('../shared/partyTable')
+
+const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
+const guestOpen = state => state.mode === MODES.PRE_PARTY && state.playlistId === 'seventies'
+const publicState = state => ({ ...state, queue: state.queue.map(({ id, videoId }) => ({ id, videoId })) })
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
 
@@ -20,6 +26,9 @@ function transition(action) {
   switch (action.type) {
     case 'mode.set':
       return isPartyMode(action.mode) ? state => changeMode(state, action.mode) : null
+    case 'mode.setEnabled':
+      return (action.mode === MODES.PRE_PARTY || action.mode === MODES.AFTER_PARTY) && typeof action.enabled === 'boolean'
+        ? state => setModeEnabled(state, action.mode, action.enabled) : null
     case 'playlist.select':
       return typeof action.playlistId === 'string' && action.playlistId.trim() && action.playlistId.length <= 100
         ? state => selectPlaylist(state, action.playlistId) : null
@@ -30,6 +39,10 @@ function transition(action) {
         ? state => enqueuePartyVideo(state, { id: action.entryId, videoId: action.videoId, requestedBy: action.requestedBy || '' }) : null
     case 'playback.startNext':
       return state => startNextPartyVideo(state)
+    case 'playback.stop':
+      return state => stopPartyVideo(state)
+    case 'playback.advance':
+      return validId(action.viewerId) && validId(action.playbackId) ? state => advancePartyVideo(state, action.playbackId) : null
     case 'playback.finished':
       return typeof action.entryId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(action.entryId)
         ? state => finishPartyVideo(state, action.entryId) : null
@@ -42,7 +55,12 @@ function transition(action) {
   }
 }
 
-module.exports = async function (context, req) {
+async function handlePartyMusic(context, req, {
+  getTable = getPartyMusicTable,
+  listSongs = readPartySongs,
+  lookupSong = findPartySong,
+  ownsStage = async viewerId => isViewer(await getPresenceTable(), viewerId),
+} = {}) {
   const reply = (status, body) => {
     context.res = {
       status,
@@ -53,22 +71,50 @@ module.exports = async function (context, req) {
 
   try {
     if (req.method === 'GET') {
-      const { state, revision } = await readPartyMusic(await getPartyMusicTable())
-      reply(200, { state, revision })
+      if (req.query?.view === 'songs') {
+        if (!isHost(req)) { reply(403, { error: 'host_only' }); return }
+        reply(200, { songs: await listSongs(req.query.playlist) })
+        return
+      }
+      const { state, revision } = await readPartyMusic(await getTable())
+      if (req.query?.view === 'guest') {
+        const open = guestOpen(state)
+        reply(200, { open, songs: open ? await listSongs(state.playlistId) : [], queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [] })
+        return
+      }
+      if (req.query?.view === 'guest-status') { reply(200, { open: guestOpen(state) }); return }
+      reply(200, { state: isHost(req) ? state : publicState(state), revision })
       return
     }
     if (req.method !== 'POST') { reply(405, { error: 'method_not_allowed' }); return }
-    if (!isHost(req)) { reply(403, { error: 'host_only' }); return }
+    if (req.body?.type === 'queue.request') {
+      const { videoId, deviceId, requestedBy } = req.body
+      if (!validId(deviceId) || typeof videoId !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(videoId) ||
+          typeof requestedBy !== 'string' || !requestedBy.trim() || requestedBy.length > 80) { reply(400, { error: 'invalid_request' }); return }
+      const table = await getTable()
+      const { state } = await readPartyMusic(table)
+      if (!guestOpen(state) || !await lookupSong(state.playlistId, videoId)) { reply(409, { error: 'song_not_available' }); return }
+      const result = await changePartyMusic(table, current => requestPartySong(current, state.playlistId, videoId, deviceId, requestedBy.trim()))
+      if (!result) { reply(503, { error: 'party_music_busy' }); return }
+      if (!result.changed) { reply(409, { error: 'request_not_accepted' }); return }
+      reply(200, { queued: true })
+      return
+    }
+    const advance = req.body?.type === 'playback.advance'
+    if (!advance && !isHost(req)) { reply(403, { error: 'host_only' }); return }
     const apply = transition(req.body)
     if (!apply) { reply(400, { error: 'invalid_action' }); return }
-    const result = await changePartyMusic(await getPartyMusicTable(), apply)
+    if (advance && !await ownsStage(req.body.viewerId)) { reply(403, { error: 'stage_only' }); return }
+    const result = await changePartyMusic(await getTable(), apply)
     if (!result) { reply(503, { error: 'party_music_busy' }); return }
-    reply(200, { state: result.state, revision: result.revision, changed: result.changed })
+    reply(200, { state: advance ? publicState(result.state) : result.state, revision: result.revision, changed: result.changed })
   } catch (error) {
     context.log.error(error)
     reply(500, { error: 'party_music_unavailable' })
   }
 }
 
+module.exports = (context, req) => handlePartyMusic(context, req)
+module.exports.handlePartyMusic = handlePartyMusic
 module.exports.isHost = isHost
 module.exports.transition = transition

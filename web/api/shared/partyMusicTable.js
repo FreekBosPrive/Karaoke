@@ -7,6 +7,7 @@ const TABLE_NAME = process.env.KARAOKE_PARTY_MUSIC_TABLE || 'karaokepartymusic'
 const PARTITION_KEY = 'party-music'
 const ROW_KEY = 'state'
 let clientPromise
+let songsClientPromise
 
 function connectionString() {
   return process.env.KARAOKE_STORAGE_CONNECTION_STRING ||
@@ -14,11 +15,11 @@ function connectionString() {
     process.env.AzureWebJobsStorage
 }
 
-async function createClient() {
+async function createClient(tableName = TABLE_NAME, create = true) {
   let client
   if (process.env.KARAOKE_TABLE_ENDPOINT) {
     const { ManagedIdentityCredential } = require('@azure/identity')
-    client = new TableClient(process.env.KARAOKE_TABLE_ENDPOINT, TABLE_NAME,
+    client = new TableClient(process.env.KARAOKE_TABLE_ENDPOINT, tableName,
       new ManagedIdentityCredential({ clientId: process.env.AZURE_CLIENT_ID }))
   } else {
     const value = connectionString()
@@ -27,7 +28,8 @@ async function createClient() {
       error.code = 'storage_not_configured'
       throw error
     }
-    client = TableClient.fromConnectionString(value, TABLE_NAME)
+    client = TableClient.fromConnectionString(value, tableName)
+    if (!create) return client
     try {
       await client.createTable()
     } catch (error) {
@@ -35,6 +37,41 @@ async function createClient() {
     }
   }
   return client
+}
+
+function getSongsTable() {
+  songsClientPromise ??= createClient('KaraokePartySongs', false).catch(error => {
+    songsClientPromise = undefined
+    throw error
+  })
+  return songsClientPromise
+}
+
+function toPartySong(row) {
+  if (typeof row.rowKey !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(row.rowKey) || row.videoId !== row.rowKey ||
+      typeof row.title !== 'string' || !row.title.trim() || typeof row.artist !== 'string' || !row.artist.trim()) return null
+  return { videoId: row.rowKey, title: row.title.trim(), artist: row.artist.trim() }
+}
+
+async function findPartySong(playlistId, videoId) {
+  if (playlistId !== 'seventies' || typeof videoId !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null
+  try {
+    return toPartySong(await (await getSongsTable()).getEntity(playlistId, videoId))
+  } catch (error) {
+    if (error?.statusCode === 404 && error.code !== 'TableNotFound') return null
+    throw error
+  }
+}
+
+async function readPartySongs(playlistId) {
+  if (playlistId !== 'seventies') return []
+  const table = await getSongsTable()
+  const songs = []
+  for await (const row of table.listEntities({ queryOptions: { filter: "PartitionKey eq 'seventies'", select: ['RowKey', 'title', 'artist', 'videoId'] } })) {
+    const song = toPartySong(row)
+    if (song) songs.push(song)
+  }
+  return songs.sort((left, right) => left.artist.localeCompare(right.artist) || left.title.localeCompare(right.title))
 }
 
 function getPartyMusicTable() {
@@ -81,4 +118,4 @@ async function changePartyMusic(table, transition) {
   return null
 }
 
-module.exports = { TABLE_NAME, getPartyMusicTable, readPartyMusic, changePartyMusic }
+module.exports = { TABLE_NAME, getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong }

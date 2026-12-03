@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ArtistLeaderboard, ArtistNowPlaying, ArtistPage, ArtistQueue, ArtistSongs } from './pages/ArtistPage'
 import { HostPage } from './pages/HostPage'
 import { HostAudioPage } from './pages/HostAudioPage'
+import { GuestPartySongs } from './pages/GuestPartySongs'
 import { StageDisplay } from './pages/StageDisplay'
 import { ThemeApplier } from './theme/ThemeApplier'
 
@@ -21,6 +22,7 @@ const router = createBrowserRouter([
       { path: 'songs', element: <ArtistSongs /> },
       { path: 'queue', element: <ArtistQueue /> },
       { path: 'leaderboard', element: <ArtistLeaderboard /> },
+      { path: 'party-songs', element: <GuestPartySongs /> },
     ],
   },
   // Legacy compatibility

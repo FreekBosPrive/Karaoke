@@ -92,6 +92,11 @@ Audience: screen-only (viewer display).
 - The Windows stage opens fullscreen on the last chosen display. The right-click display menu updates the saved choice without restarting playback. If the saved display is disconnected, the stage uses a connected display without overwriting the preference.
 - The stage app outputs audio and reuses a signed-in YouTube profile across launches.
 - Between performances, the stage shuffles original recordings from Azure Table Storage and plays excerpts starting partway through each track. The host’s Audio page sets the preview length (5–60 seconds, default 10) and crossfade length (0–10 seconds, default 2, capped at half the preview length). Preview length includes the fade-out; a crossfade of zero switches tracks without a fade. Both settings save automatically. The projector shows the track name but not its video; the two YouTube players stay in a movable Windows window on the host display. Starting karaoke cuts idle music immediately. No karaoke track is used as a fallback for a missing original.
+
+## Optional party modes
+
+- The Host page has independent **Enable Pre-party** and **Enable After-party** switches. Both default to off for a new or legacy session. Enabling a switch makes that mode selectable but does not activate it. Karaoke is always selectable. Disabling the active optional mode returns to Karaoke, releases party playback, and preserves both the karaoke and party queues. A live Karaoke performance takes precedence over party music.
+- The party catalog is independent of KaraFun. The 1970s playlist uses partition `seventies` of `KaraokePartySongs`, with one row per YouTube ID. During an active Pre-party with that playlist selected, the existing QR landing page offers guest requests from that playlist only. A guest may have up to two pending requests; duplicate videos are not accepted.
 - The host page controls playback; the stage app does not offer playback controls.
 - A themed, beveled QR card stays in the bottom-right corner during idle and playback. It opens the public artist page at `https://karaoke.freekbos.de`. The frame follows the selected theme; the code stays black on white for scanning.
 - On natural completion, the stage reports the active queue entry to the backend for score finalization. On either natural completion or a host stop, it restores the welcome display.
