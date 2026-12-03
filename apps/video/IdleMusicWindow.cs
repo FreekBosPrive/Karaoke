@@ -12,7 +12,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -23,8 +22,6 @@ internal sealed class IdleMusicWindow : Window
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly Deck[] decks = [new(), new()];
     private readonly TextBlock status = new() { Margin = new Thickness(6), TextWrapping = TextWrapping.Wrap };
-    private readonly Button retry = new() { Content = "Retry idle music", IsEnabled = false, Margin = new Thickness(6) };
-    private readonly TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CoreWebView2Environment environment;
     private readonly Uri catalogUrl;
     private readonly Action<string?> reportTrack;
@@ -34,23 +31,19 @@ internal sealed class IdleMusicWindow : Window
     private CancellationTokenSource? active;
     private Task? running;
     private bool ready;
-    private bool minimizeAfterInitialization;
     private bool shuttingDown;
     public int Volume { get; set; } = 35;
     public (int PreviewSeconds, int FadeSeconds) Timing { get; set; } = (10, 2);
 
-    public IdleMusicWindow(CoreWebView2Environment environment, Uri stageUrl, Action<string?> reportTrack, bool startMinimized)
+    public IdleMusicWindow(CoreWebView2Environment environment, Uri stageUrl, Action<string?> reportTrack)
     {
         this.environment = environment;
         this.reportTrack = reportTrack;
         catalogUrl = new Uri(stageUrl, "/api/catalog?view=originals");
         Title = "Karaoke Stage · Idle music players";
-        Icon = BitmapFrame.Create(new Uri("pack://application:,,,/Icons/IdleCrossfade.ico"));
         Width = 1080;
         Height = 620;
         ShowActivated = false;
-        minimizeAfterInitialization = startMinimized;
-        if (startMinimized) Opacity = 0;
         status.Text = "Waiting for idle playback.";
         var players = new UniformGrid { Columns = 2 };
         foreach (var deck in decks)
@@ -61,33 +54,20 @@ internal sealed class IdleMusicWindow : Window
             panel.Children.Add(deck.View);
             players.Children.Add(panel);
         }
-        var controls = new DockPanel { Children = { retry, status } };
-        DockPanel.SetDock(retry, Dock.Right);
-        DockPanel.SetDock(controls, Dock.Top);
-        Content = new DockPanel { Children = { controls, players } };
-        Loaded += (_, _) => loaded.TrySetResult();
-        retry.Click += (_, _) => Start();
+        DockPanel.SetDock(status, Dock.Top);
+        Content = new DockPanel { Children = { status, players } };
         Closing += (_, args) =>
         {
             if (shuttingDown) return;
             args.Cancel = true;
-            if (!minimizeAfterInitialization) WindowState = WindowState.Minimized;
+            WindowState = WindowState.Minimized;
         };
         Closed += (_, _) => { foreach (var deck in decks) deck.View.Dispose(); };
-    }
-
-    public void RestorePlayers()
-    {
-        minimizeAfterInitialization = false;
-        WindowState = WindowState.Normal;
-        Opacity = 1;
-        Activate();
     }
 
     public void Start()
     {
         if (active is not null || shuttingDown) return;
-        retry.IsEnabled = false;
         var session = new CancellationTokenSource();
         active = session;
         running = RunAsync(running, session);
@@ -95,7 +75,6 @@ internal sealed class IdleMusicWindow : Window
 
     public void Stop()
     {
-        retry.IsEnabled = false;
         var session = active;
         if (session is null) return;
         active = null;
@@ -117,24 +96,28 @@ internal sealed class IdleMusicWindow : Window
         try
         {
             if (previous is not null) await previous;
-            await loaded.Task.WaitAsync(token);
-            if (!ready)
+            while (!token.IsCancellationRequested)
             {
-                foreach (var deck in decks)
+                try
                 {
-                    token.ThrowIfCancellationRequested();
-                    await deck.InitializeAsync(environment);
+                    if (!ready)
+                    {
+                        foreach (var deck in decks)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            await deck.InitializeAsync(environment);
+                        }
+                        ready = true;
+                    }
+                    await MixAsync(token);
                 }
-                ready = true;
+                catch (Exception error) when (!token.IsCancellationRequested)
+                {
+                    foreach (var deck in decks) deck.Mute();
+                    Publish(null, $"Idle music unavailable. Retrying in 15 seconds. {error.Message}");
+                    await Task.Delay(TimeSpan.FromSeconds(15), token);
+                }
             }
-            MinimizeOnStartup();
-            await MixAsync(token);
-        }
-        catch (Exception error) when (!token.IsCancellationRequested)
-        {
-            MinimizeOnStartup();
-            Publish(null, $"Idle music stopped. {error.Message}");
-            retry.IsEnabled = true;
         }
         catch (Exception error) when (token.IsCancellationRequested) { Debug.WriteLine(error.Message); }
         finally
@@ -145,20 +128,12 @@ internal sealed class IdleMusicWindow : Window
                 foreach (var deck in decks)
                 {
                     if (shuttingDown) break;
-                    try { deck.Unload(); }
+                    try { await deck.PauseAsync(CancellationToken.None); }
                     catch (Exception error) { Debug.WriteLine(error.Message); }
                 }
             }
             session.Dispose();
         }
-    }
-
-    private void MinimizeOnStartup()
-    {
-        if (!minimizeAfterInitialization) return;
-        minimizeAfterInitialization = false;
-        WindowState = WindowState.Minimized;
-        Opacity = 1;
     }
 
     private async Task MixAsync(CancellationToken token)
@@ -204,7 +179,7 @@ internal sealed class IdleMusicWindow : Window
             if (await deck.CueAsync(token)) return;
             if (attempt < 3) await LoadNextAsync(deck, token);
         }
-        throw new InvalidOperationException("Four recordings did not start. Check YouTube sign-in or try again.");
+        throw new InvalidOperationException("Check the player windows for YouTube sign-in or playback prompts.");
     }
 
     private async Task LoadNextAsync(Deck deck, CancellationToken token)
@@ -241,7 +216,7 @@ internal sealed class IdleMusicWindow : Window
     {
         private string? youtubeId;
         private CoreWebView2? Core => View.CoreWebView2;
-        public WebView2 View { get; } = new();
+        public WebView2CompositionControl View { get; } = new();
         public TextBlock Label { get; } = new() { Margin = new Thickness(2), FontWeight = FontWeights.Bold };
         public string Title => Label.Text;
 
@@ -264,14 +239,6 @@ internal sealed class IdleMusicWindow : Window
             try { if (Core is { } core) core.IsMuted = true; }
             catch (InvalidOperationException) { }
             catch (COMException) { }
-        }
-
-        public void Unload()
-        {
-            Mute();
-            youtubeId = null;
-            Label.Text = "";
-            Core?.Navigate("about:blank");
         }
 
         public async Task<bool> CueAsync(CancellationToken token)
