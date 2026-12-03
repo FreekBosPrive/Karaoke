@@ -28,8 +28,33 @@ test('playlist selection validates identifiers', () => {
 test('spotify actions are restricted to known transitions', () => {
   assert.equal(typeof handler.transition({ type: 'spotify.start' }), 'function')
   assert.equal(typeof handler.transition({ type: 'spotify.resume' }), 'function')
-  assert.equal(handler.transition({ type: 'party.reset' }), null)
+  assert.equal(handler.transition({ type: 'spotify.unknown' }), null)
   assert.equal(handler.transition(null), null)
+})
+
+test('party reset is host-only and clears playback while retaining configuration', async () => {
+  const action = { type: 'party.reset' }
+  const context = {}
+  await handler(context, { method: 'POST', headers: {}, body: action })
+  assert.equal(context.res.status, 403)
+
+  const defaults = createPartyMusicState()
+  const state = {
+    ...defaults,
+    mode: 'after-party',
+    enabledModes: { 'pre-party': true, 'after-party': true },
+    playlistId: 'seventies',
+    overlayInterval: 30,
+    queue: [{ id: 'song_123', videoId: 'abcdefghijk' }],
+    nowPlayingId: 'song_123',
+    playbackId: 'playing_123',
+  }
+  assert.deepEqual(handler.transition(action)(state), {
+    ...defaults,
+    enabledModes: state.enabledModes,
+    playlistId: state.playlistId,
+    overlayInterval: state.overlayInterval,
+  })
 })
 
 test('host authentication rejects absent or non-matching principal', () => {
