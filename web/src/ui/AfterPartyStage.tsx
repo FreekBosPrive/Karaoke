@@ -23,22 +23,30 @@ function RollingStandings({ standings, onComplete }: { standings: Standing[]; on
     let distance = -1
     let animation: Animation | undefined
     let stillTimer: number | undefined
+    // Every appearance starts from the top, even after an interrupted overlay.
+    list.style.transform = 'translateY(0)'
     const measure = () => {
       const overflow = Math.max(0, list.scrollHeight - viewport.clientHeight)
       if (overflow === distance) return
       distance = overflow
       window.clearTimeout(stillTimer)
       animation?.cancel()
+      animation = undefined
+      list.style.transform = 'translateY(0)'
       if (!overflow) {
         stillTimer = window.setTimeout(onComplete, leaderboardStillMs)
         return
       }
-      animation = list.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-overflow}px)` }], {
+      const nextAnimation = list.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-overflow}px)` }], {
         delay: leaderboardPauseMs,
         duration: overflow / leaderboardPixelsPerSecond * 1_000,
+        easing: 'linear',
         fill: 'both',
       })
-      void animation.finished.then(onComplete, () => undefined)
+      animation = nextAnimation
+      void nextAnimation.finished.then(() => {
+        if (animation === nextAnimation) onComplete()
+      }, () => undefined)
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -48,6 +56,7 @@ function RollingStandings({ standings, onComplete }: { standings: Standing[]; on
       observer.disconnect()
       window.clearTimeout(stillTimer)
       animation?.cancel()
+      list.style.transform = 'translateY(0)'
     }
   }, [onComplete])
 
