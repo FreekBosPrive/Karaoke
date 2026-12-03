@@ -140,22 +140,22 @@ internal sealed class IdleMusicWindow : Window
     {
         var outgoing = decks[0];
         var incoming = decks[1];
-        await LoadNextAsync(outgoing, token);
-        await PreparePlayableAsync(outgoing, token);
-        await outgoing.PlayPreparedAsync(token);
+        await StartNextAsync(outgoing, null, token);
         if (!await outgoing.SetGainAsync(Volume / 100d, token)) throw new InvalidOperationException("The original recording stopped after cueing.");
         Publish(outgoing.Title, outgoing.Title);
         var clock = Stopwatch.StartNew();
-        while (true)
+        async Task WaitForFadeAsync()
         {
-            await LoadNextAsync(incoming, token);
-            await PreparePlayableAsync(incoming, token);
             while (clock.Elapsed.TotalSeconds < Timing.PreviewSeconds - Timing.FadeSeconds)
             {
                 await Task.Delay(150, token);
                 if (!await outgoing.SetGainAsync(Volume / 100d, token)) break;
             }
-            await incoming.PlayPreparedAsync(token);
+        }
+
+        while (true)
+        {
+            await StartNextAsync(incoming, WaitForFadeAsync, token);
             Publish(incoming.Title, $"{outgoing.Title} → {incoming.Title}");
             var fadeSeconds = Timing.FadeSeconds;
             clock.Restart();
@@ -174,12 +174,17 @@ internal sealed class IdleMusicWindow : Window
         }
     }
 
-    private async Task PreparePlayableAsync(Deck deck, CancellationToken token)
+    private async Task StartNextAsync(Deck deck, Func<Task>? waitForFade, CancellationToken token)
     {
         for (var attempt = 0; attempt < 4; attempt++)
         {
-            if (await deck.PrepareAsync(token)) return;
-            if (attempt < 3) await LoadNextAsync(deck, token);
+            await LoadNextAsync(deck, token);
+            if (await deck.PrepareAsync(token))
+            {
+                if (waitForFade is not null) await waitForFade();
+                if (await deck.PlayPreparedAsync(token)) return;
+            }
+            status.Text = $"Skipping {deck.Title}: YouTube playback did not start.";
         }
         throw new InvalidOperationException("Check the player windows for YouTube sign-in or playback prompts.");
     }
@@ -255,29 +260,35 @@ internal sealed class IdleMusicWindow : Window
             }
             return !video.seeking && video.readyState >= 3 && Math.abs(video.currentTime - cuePosition) < 0.5
                 ? 'prepared' : 'loading';
-            """, false, "prepared", token);
+            """, false, "prepared", TimeSpan.FromSeconds(12), token);
 
-        public async Task PlayPreparedAsync(CancellationToken token)
-        {
-            if (!await WaitForStateAsync("""
-                video.volume = 0;
-                video.muted = false;
-                if (video.paused) video.play().catch(() => {});
-                """, true, "playing", token))
-                throw new InvalidOperationException("The prepared original recording did not start playing.");
-        }
-
-        private async Task<bool> WaitForStateAsync(string action, bool gesture, string expectedState, CancellationToken token)
-        {
-            var clock = Stopwatch.StartNew();
-            while (clock.Elapsed < TimeSpan.FromSeconds(12))
-            {
-                var state = await EvaluateAsync(action, gesture, token);
-                if (state == expectedState) return true;
-                if (state == "unavailable") break;
-                await Task.Delay(150, token);
+        public Task<bool> PlayPreparedAsync(CancellationToken token) => WaitForStateAsync("""
+            video.volume = 0;
+            video.muted = false;
+            if (!video.dataset.karaokeIdleCued || video.dataset.karaokeIdlePlayFailed) return 'unavailable';
+            if (video.dataset.karaokeIdleResumePosition === undefined) {
+                video.dataset.karaokeIdleResumePosition = String(video.currentTime);
+                if (video.paused) video.play().catch(() => { video.dataset.karaokeIdlePlayFailed = '1'; });
             }
-            return false;
+            if (video.currentTime - Number(video.dataset.karaokeIdleResumePosition) < 0.05) return 'loading';
+            """, true, "playing", TimeSpan.FromSeconds(3), token);
+
+        private async Task<bool> WaitForStateAsync(string action, bool gesture, string expectedState, TimeSpan timeout, CancellationToken token)
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(timeout);
+            try
+            {
+                while (true)
+                {
+                    var state = await EvaluateAsync(action, gesture, deadline.Token);
+                    if (state == expectedState) return true;
+                    if (state == "unavailable") return false;
+                    await Task.Delay(150, deadline.Token);
+                }
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested && deadline.IsCancellationRequested) { return false; }
+            catch (TimeoutException) { return false; }
         }
 
         public async Task<bool> SetGainAsync(double gain, CancellationToken token)
