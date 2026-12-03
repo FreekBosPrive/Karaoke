@@ -79,6 +79,19 @@ async function readPartySongs(playlistId, getTable = getSongsTable) {
   return songs.sort((left, right) => left.artist.localeCompare(right.artist) || left.title.localeCompare(right.title))
 }
 
+async function partySongsVersion(getTable = getSongsTable) {
+  try { return (await (await getTable()).getEntity('meta', 'revision')).version || '' }
+  catch (error) { if (error?.statusCode === 404) return ''; throw error }
+}
+
+async function addPartySong(videoId, title, artist, getTable = getSongsTable) {
+  const table = await getTable()
+  await table.createEntity({ partitionKey: 'seventies', rowKey: videoId, videoId, title, artist })
+  const version = require('node:crypto').randomUUID()
+  await table.upsertEntity({ partitionKey: 'meta', rowKey: 'revision', version }, 'Replace')
+  return version
+}
+
 function getPartyMusicTable() {
   if (!clientPromise) clientPromise = createClient().catch(error => {
     clientPromise = undefined
@@ -123,4 +136,4 @@ async function changePartyMusic(table, transition) {
   return null
 }
 
-module.exports = { TABLE_NAME, getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong }
+module.exports = { TABLE_NAME, getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong, partySongsVersion, addPartySong }
