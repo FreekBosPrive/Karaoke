@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SortableQueue } from '../ui/SortableQueue'
-import { HostModeStatus } from './PartyModeControls'
 import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
 import { SongProgress } from '../ui/SongProgress'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
@@ -38,7 +37,7 @@ export function HostPage() {
 
   return (
     <>
-        <HostModeStatus mode="karaoke" />
+        <h1 className="mb-4 text-xl font-semibold">Karaoke</h1>
         <section className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="text-xs uppercase tracking-widest text-white/50">Controls</div>

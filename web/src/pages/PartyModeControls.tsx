@@ -1,57 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import type { Encore, Mode, OptionalMode, useHostParty } from '../app/useHostParty'
+import type { Encore, OptionalMode, useHostParty } from '../app/useHostParty'
 import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
 import { SortableQueue } from '../ui/SortableQueue'
 import { SongProgress } from '../ui/SongProgress'
 import { PartySongPopularity, type PartySong } from '../ui/PartySongPopularity'
 
-const modeLabels: Record<Mode, string> = { 'pre-party': 'Pre-party', karaoke: 'Karaoke', 'after-party': 'After-party' }
-
 function useHostPartyContext() {
   return useOutletContext<ReturnType<typeof useHostParty>>()
 }
 
-export function HostModeStatus({ mode }: { mode: Mode }) {
-  const { data, error, unavailable, busy, send } = useHostPartyContext()
-  const { isPlaying } = useKaraokeState()
-  const label = modeLabels[mode]
-  const liveMode = data?.state.mode
-  const enabled = mode === 'karaoke' || data?.state.enabledModes?.[mode] === true
-
-  return (
-    <section aria-label={`${label} mode`} className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">{label}</h1>
-          <p role="status" className="mt-1 text-sm text-white/70">{unavailable ? 'Live mode unavailable. Karaoke controls are separate.' : liveMode ? `Live mode: ${modeLabels[liveMode]}` : 'Checking live mode…'}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {mode !== 'karaoke' && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={enabled} disabled={!data || unavailable || busy}
-                onChange={event => void send({ type: 'mode.setEnabled', mode, enabled: event.currentTarget.checked })} />
-              Enable {label}
-            </label>
-          )}
-          {liveMode && liveMode !== mode && (
-            <button type="button" className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
-              disabled={unavailable || busy || !enabled || (mode !== 'karaoke' && isPlaying)}
-              onClick={() => void send({ type: 'mode.set', mode })}>{mode === 'karaoke' ? 'Return to Karaoke' : `Activate ${label}`}</button>
-          )}
-        </div>
-      </div>
-      {mode !== 'karaoke' && liveMode && (
-        <p className="mt-2 text-sm text-white/60">{liveMode === mode ? 'Turning this mode off returns the event to Karaoke.' : isPlaying ? 'Finish the current Karaoke performance before activating this mode.' : `Enable and activate ${label} to use its playback controls. Opening this page does not change what is live.`}</p>
-      )}
-      {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
-    </section>
-  )
-}
-
 export function PartyModeControls({ mode }: { mode: OptionalMode }) {
-  const { data, busy, send } = useHostPartyContext()
+  const { data, busy, unavailable, send } = useHostPartyContext()
   const { isPlaying: karaokePlaying, lastPerformance } = useKaraokeState()
   const lastPerformanceId = lastPerformance?.id
   const [songs, setSongs] = useState<PartySong[]>([])
@@ -59,7 +20,8 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const [catalogStatus, setCatalogStatus] = useState('')
   const [encores, setEncores] = useState<Encore[]>([])
   const [encoreError, setEncoreError] = useState(false)
-  const active = data?.state.mode === mode
+  const label = mode === 'pre-party' ? 'Pre-party' : 'After-party'
+  const active = !unavailable && data?.state.mode === mode
   const afterParty = active && mode === 'after-party'
   const playlist = active ? data?.state.playlistId : null
   const queue = data?.state.queue ?? []
@@ -71,7 +33,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
     const song = songsById.get(videoId)
     return song ? `${song.artist} — ${song.title}` : videoId
   }
-  const reorder = useCallback((entryId: string, targetEntryId: string) => send({ type: 'queue.reorder', entryId, targetEntryId }), [send])
+  const reorder = useCallback(async (entryId: string, targetEntryId: string) => { await send({ type: 'queue.reorder', entryId, targetEntryId }) }, [send])
 
   useEffect(() => {
     if (playlist !== 'seventies') return
@@ -113,7 +75,8 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
 
   return (
     <>
-      <HostModeStatus mode={mode} />
+      <h1 className="mb-4 text-xl font-semibold">{label}</h1>
+      {data && !active && !unavailable && <p className="text-sm text-white/70">Select {label} under Live event mode to open its playback controls.</p>}
       {data && active && (
         <div className="space-y-4">
           <section aria-labelledby="party-queue-title" className="min-w-0 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">

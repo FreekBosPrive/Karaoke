@@ -43,7 +43,12 @@ export function useHostParty() {
       if (!response.ok) throw new Error('Party mode change rejected')
       const next = await response.json() as PartyMusicResponse
       setData(current => !current || next.revision >= current.revision ? next : current)
+      if (action.type === 'mode.set' && next.state.mode !== action.mode) {
+        setError('The live mode didn’t change. Check that the selected mode is enabled and try again.')
+        return
+      }
       setError(next.changed === false && ['encore.start', 'playback.startNext', 'playback.startEntry', 'playback.skip', 'queue.reorder', 'queue.remove'].includes(action.type) ? 'The queue has changed or the selection is no longer available.' : '')
+      return next.state
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Party mode change failed')
     } finally {
