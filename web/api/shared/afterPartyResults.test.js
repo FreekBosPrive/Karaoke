@@ -6,7 +6,7 @@ const { afterPartyResults } = require('./afterPartyResults')
 
 const performance = (id, singerName, singerDeviceId, score, finishedAt, extra) => ({
   id, singerName, singerDeviceId, score, finishedAt,
-  song: { artist: 'Original Artist', title: `Song ${id}`, youtubeId: 'abcdefghijk' }, ...extra,
+  song: { artist: 'Original Artist', title: `Song ${id}`, youtubeId: id.padEnd(11, '_').slice(0, 11) }, ...extra,
 })
 
 test('after-party standings keep every singer’s best performance and offer all the winner’s songs', () => {
@@ -53,4 +53,37 @@ test('ties favor the earlier performance and a missing video does not invalidate
   assert.deepEqual(results.standings.map(entry => entry.id), ['earlier', 'later'])
   assert.deepEqual(results.encore, [])
   assert.deepEqual(results.facts, [])
+})
+
+test('Mic Drop celebrates an unbeaten opener, a one-song win, a streak, shared songs, and steady scores', () => {
+  const sharedSong = { title: 'Dancing Queen', youtubeId: 'abcdefghijk' }
+  const history = [
+    performance('sixth', 'Maya', 'd2', 30, '2026-12-03T19:06:00Z', { song: sharedSong }),
+    performance('fifth', 'Sam', 'd3', 26, '2026-12-03T19:05:00Z'),
+    performance('fourth', 'MAYA', 'd2', 32, '2026-12-03T19:04:00Z', { song: sharedSong }),
+    performance('third', 'Maya', 'd2', 31, '2026-12-03T19:03:00Z'),
+    performance('second', 'Maya', 'd2', 30, '2026-12-03T19:02:00Z', { song: sharedSong }),
+    performance('first', 'Jo', 'd1', 42, '2026-12-03T19:01:00Z', { song: sharedSong }),
+  ]
+  const { facts } = afterPartyResults({ history })
+  for (const prefix of [
+    'Jo sang exactly one song and won.',
+    'Jo set the winning score on the very first song.',
+    'MAYA sang 3 songs back to back.',
+    '“Dancing Queen” got 2 different singers.',
+    'MAYA sang 4 times and scored within 2 points of each other.',
+  ]) assert.ok(facts.some(fact => fact.startsWith(prefix)), prefix)
+  assert.ok(facts.every(fact => fact.match(/\p{Extended_Pictographic}/gu)?.length === 1))
+})
+
+test('Mic Drop recognizes a top-score tie without calling it a solo win', () => {
+  const history = [
+    performance('fourth', 'Sam', 'd4', 15, '2026-12-03T19:04:00Z'),
+    performance('third', 'Nina', 'd3', 42, '2026-12-03T19:03:00Z'),
+    performance('second', 'Maya', 'd2', 42, '2026-12-03T19:02:00Z'),
+    performance('first', 'Jo', 'd1', 42, '2026-12-03T19:01:00Z'),
+  ]
+  const { facts } = afterPartyResults({ history })
+  assert.ok(facts.some(fact => fact.startsWith('Jo and Maya (plus 1 more) hit the same top score: 42.')))
+  assert.ok(!facts.some(fact => /exactly one song and won|set the winning score|different singers/.test(fact)))
 })
