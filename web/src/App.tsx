@@ -4,7 +4,6 @@ import { HostPage } from './pages/HostPage'
 import { HostAudioPage } from './pages/HostAudioPage'
 import { HostLayout } from './pages/HostLayout'
 import { PartyModeControls } from './pages/PartyModeControls'
-import { GuestPartySongs } from './pages/GuestPartySongs'
 import { StageDisplay } from './pages/StageDisplay'
 import { ThemeApplier } from './theme/ThemeApplier'
 
@@ -24,7 +23,7 @@ const router = createBrowserRouter([
       { path: 'songs', element: <ArtistSongs /> },
       { path: 'queue', element: <ArtistQueue /> },
       { path: 'leaderboard', element: <ArtistLeaderboard /> },
-      { path: 'party-songs', element: <GuestPartySongs /> },
+      { path: 'party-songs', element: <Navigate to="/" replace /> },
     ],
   },
   // Legacy compatibility

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity } from '../app/useDeviceIdentity'
+import { useGuestPartyStatus } from '../app/useGuestPartyStatus'
 import { getState, sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying, getQueueSong } from '../state/reducer'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
@@ -10,7 +11,7 @@ import { SongCatalog } from '../catalog/SongCatalog'
 import { readBurst, tapBurst, type ReactionBurst } from '../state/reactionBurst'
 import type { KaraokeState, ReactionEmoji } from '../state/types'
 import { ReactionBurstMeter } from '../ui/ReactionBurstMeter'
-import { GuestPartyLink } from './GuestPartySongs'
+import { GuestPartySongs } from './GuestPartySongs'
 
 const sections = [
   { path: '/', label: 'React' },
@@ -54,6 +55,10 @@ export function ArtistPage() {
   const { pathname } = useLocation()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
+  const partyStatus = useGuestPartyStatus()
+  const mode = state.isPlaying ? 'karaoke' : partyStatus?.mode ?? 'karaoke'
+  const karaoke = mode === 'karaoke'
+  const preParty = mode === 'pre-party'
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
   const [needsName, setNeedsName] = useState(!identity.displayName)
@@ -134,23 +139,22 @@ export function ArtistPage() {
   }, [identity.deviceId, identity.displayName])
 
   return (
-    <Shell title="Karaoke • Artists" showNav={false}>
-      <nav aria-label="Party sections" className="sticky top-[53px] z-[9] -mx-4 -mt-6 mb-4 grid grid-cols-4 gap-1.5 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur sm:gap-2">
+    <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}>
+      {karaoke && <nav aria-label="Karaoke sections" className="sticky top-[53px] z-[9] -mx-4 -mt-6 mb-4 grid grid-cols-4 gap-1.5 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur sm:gap-2">
         {sections.map(({ path, label }) => (
           <NavLink key={path} to={path} end className={({ isActive }) => `flex min-h-11 items-center justify-center rounded-xl border ${isActive ? 'border-transparent bg-[var(--accent-a)] font-semibold text-black' : 'border-white/15'}`}>
             {label}
           </NavLink>
         ))}
-      </nav>
-      {pathname === '/' && !state.isPlaying && <GuestPartyLink />}
-      {readyEntry && readyToken && (
+      </nav>}
+      {karaoke && readyEntry && readyToken && (
         <ReadyNotice
           key={readyToken}
           songTitle={getQueueSong(state, readyEntry)?.title}
           onDismiss={() => void dismissReady(readyEntry.id, readyToken)}
         />
       )}
-      {needsName ? (
+      {(karaoke || preParty) && (needsName ? (
         <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="text-sm text-white/70">Welcome! Pick a display name.</div>
           <div className="mt-3 flex gap-2">
@@ -173,7 +177,7 @@ export function ArtistPage() {
             </button>
           </div>
         </div>
-      ) : pathname === '/' && (
+      ) : (preParty || pathname === '/') && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="min-w-0 break-words">
             <div className="text-xs uppercase tracking-widest text-white/50">You</div>
@@ -186,9 +190,18 @@ export function ArtistPage() {
             Change name
           </button>
         </div>
-      )}
+      ))}
 
-      <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
+      {karaoke ? (
+        <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
+      ) : preParty ? (
+        partyStatus?.open ? <GuestPartySongs identity={identity} queuedVideoIds={partyStatus.queuedVideoIds} /> : <p role="status">Waiting for the host to open song requests.</p>
+      ) : (
+        <div className="space-y-3">
+          <h1 className="text-xl font-semibold">Tonight’s karaoke scores</h1>
+          <ArtistLeaderboard />
+        </div>
+      )}
     </Shell>
   )
 }
