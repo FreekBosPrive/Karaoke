@@ -20,10 +20,10 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const [catalogStatus, setCatalogStatus] = useState('')
   const [encores, setEncores] = useState<Encore[]>([])
   const [encoreError, setEncoreError] = useState(false)
-  const label = mode === 'pre-party' ? 'Pre-party' : 'After-party'
   const active = !unavailable && data?.state.mode === mode
+  const controlsLocked = busy || !active
   const afterParty = active && mode === 'after-party'
-  const playlist = active ? data?.state.playlistId : null
+  const playlist = data?.state.playlistId
   const queue = data?.state.queue ?? []
   const nowPlaying = queue.find(entry => entry.id === data?.state.nowPlayingId)
   const pending = queue.filter(entry => entry.id !== data?.state.nowPlayingId)
@@ -75,20 +75,18 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
 
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">{label}</h1>
-      {data && !active && !unavailable && <p className="text-sm text-white/70">Select {label} under Live event mode to open its playback controls.</p>}
-      {data && active && (
+      {data && (
         <div className="space-y-4">
           <section aria-labelledby="party-queue-title" className="min-w-0 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="party-queue-title" className="text-lg font-semibold">Party queue <span className="text-sm font-normal text-white/60">({pending.length} upcoming)</span></h2>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Party playback controls">
-                <button type="button" disabled={busy || karaokePlaying || !!playbackId || !pending.length}
+                <button type="button" disabled={controlsLocked || karaokePlaying || !!playbackId || !pending.length}
                   className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
                   onClick={() => void send({ type: 'playback.startNext' })}>Play</button>
-                <button type="button" disabled={busy || !playbackId} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
+                <button type="button" disabled={controlsLocked || !playbackId} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
                   onClick={() => void send({ type: 'playback.stop' })}>Stop</button>
-                <button type="button" disabled={busy || karaokePlaying || !playbackId || !pending.length} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
+                <button type="button" disabled={controlsLocked || karaokePlaying || !playbackId || !pending.length} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
                   onClick={() => { if (playbackId) void send({ type: 'playback.skip', playbackId }) }}>Skip</button>
               </div>
             </div>
@@ -97,7 +95,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
               <SongProgress entryId={playbackId} party />
             </div>}
             {pending.length === 0 ? <p className="text-white/60">No upcoming songs.</p> : (
-              <SortableQueue aria-labelledby="party-queue-title" queue={pending} onReorder={reorder} disabled={busy}
+              <SortableQueue aria-labelledby="party-queue-title" queue={pending} onReorder={reorder} disabled={controlsLocked}
                 getLabel={entry => songLabel(entry.videoId)}
                 renderRow={(entry, label) => <>
                   <div className="flex min-w-0 items-center gap-2">
@@ -106,7 +104,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                       <PartySongPopularity stars={songsById.get(entry.videoId)?.popularityStars} />
                       {entry.requestedBy && <div className="truncate text-xs text-white/60">Requested by {entry.requestedBy}</div>}
                     </div>
-                    <button type="button" aria-label={`Remove ${label}`} disabled={busy} className="min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-red-400 hover:text-red-300 disabled:opacity-40" onClick={() => {
+                    <button type="button" aria-label={`Remove ${label}`} disabled={controlsLocked} className="min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-red-400 hover:text-red-300 disabled:opacity-40" onClick={() => {
                       if (window.confirm(`Remove ${label} from the party queue?`)) void send({ type: 'queue.remove', entryId: entry.id })
                     }}>
                       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -114,7 +112,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                       </svg>
                     </button>
                   </div>
-                  <button type="button" aria-label={`Play ${label}`} disabled={busy || karaokePlaying} className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40"
+                  <button type="button" aria-label={`Play ${label}`} disabled={controlsLocked || karaokePlaying} className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40"
                     onClick={() => void send({ type: 'playback.startEntry', entryId: entry.id })}>Play</button>
                 </>} />
             )}
@@ -149,7 +147,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
           </section>}
           <section aria-label="Party song catalog" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 className="text-lg font-semibold">Party song catalog</h2>
-          <button type="button" disabled={busy || playlist === 'seventies'} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
+          <button type="button" disabled={controlsLocked || playlist === 'seventies'} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
             onClick={() => void send({ type: 'playlist.select', playlistId: 'seventies' })}>Select 1970s playlist</button>
           {playlist === 'seventies' && <>
             <label className="block">Search 1970s party songs
@@ -159,7 +157,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
             <ul className="max-h-56 space-y-1 overflow-y-auto">
               {songs.filter(song => `${song.artist} ${song.title}`.toLowerCase().includes(search.trim().toLowerCase())).map(song => <li key={song.videoId} className="flex items-center justify-between gap-2">
                 <span>{song.artist} — {song.title}</span>
-                <button type="button" disabled={busy || data.state.queue.some(entry => entry.videoId === song.videoId)} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
+                <button type="button" disabled={controlsLocked || data.state.queue.some(entry => entry.videoId === song.videoId)} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
                   onClick={() => void send({ type: 'queue.enqueue', entryId: uuid(), videoId: song.videoId })}>Queue</button>
               </li>)}
             </ul>

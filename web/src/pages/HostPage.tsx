@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import type { useHostParty } from '../app/useHostParty'
 import { SortableQueue } from '../ui/SortableQueue'
 import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
 import { SongProgress } from '../ui/SongProgress'
@@ -24,6 +26,8 @@ async function getAuthedUserEmail(): Promise<string | null> {
 export function HostPage() {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
+  const { data: party, busy, unavailable } = useOutletContext<ReturnType<typeof useHostParty>>()
+  const playbackLocked = busy || (!unavailable && !!party && party.state.mode !== 'karaoke')
   const [partyError, setPartyError] = useState('')
 
   const sendAction = useCallback(async (action: KaraokeAction) => {
@@ -37,7 +41,6 @@ export function HostPage() {
 
   return (
     <>
-        <h1 className="mb-4 text-xl font-semibold">Karaoke</h1>
         <section className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="text-xs uppercase tracking-widest text-white/50">Controls</div>
@@ -45,7 +48,7 @@ export function HostPage() {
               <button
                 className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
                 onClick={() => void sendAction({ type: 'playback.startNext' })}
-                disabled={state.isPlaying || !state.queue.some((q) => q.status === 'queued')}
+                disabled={playbackLocked || state.isPlaying || !state.queue.some((q) => q.status === 'queued')}
               >
                 Start next
               </button>
@@ -57,9 +60,10 @@ export function HostPage() {
                 Stop
               </button>
               <button
-                className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
+                className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40 disabled:opacity-40"
                 type="button"
                 aria-pressed={state.leaderboardVisible}
+                disabled={playbackLocked}
                 onClick={() => void sendAction({ type: 'leaderboard.setVisible', visible: !state.leaderboardVisible })}
               >
                 {state.leaderboardVisible ? 'Hide Leaderboard' : 'Show Leaderboard'}
@@ -108,7 +112,7 @@ export function HostPage() {
 
           <ActivePeopleCard />
 
-          <HostQueue state={state} sendAction={sendAction} />
+          <HostQueue state={state} sendAction={sendAction} playbackLocked={playbackLocked} />
           <HostSongCatalog />
           <HostHistory state={state} />
         </section>
@@ -118,7 +122,7 @@ export function HostPage() {
 
 const queueButton = 'min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-xs font-semibold text-white/80 hover:bg-black/40 disabled:opacity-40'
 
-function HostQueue({ state, sendAction }: { state: KaraokeState; sendAction: (action: KaraokeAction) => Promise<void> }) {
+function HostQueue({ state, sendAction, playbackLocked }: { state: KaraokeState; sendAction: (action: KaraokeAction) => Promise<void>; playbackLocked: boolean }) {
   const queue = state.queue.filter(entry => entry.status === 'queued')
   const reorder = useCallback((entryId: string, targetEntryId: string) => sendAction({ type: 'queue.reorder', entryId, targetEntryId }), [sendAction])
   return (
@@ -147,7 +151,7 @@ function HostQueue({ state, sendAction }: { state: KaraokeState; sendAction: (ac
                 </button>
               </div>
             </div>
-            <button type="button" className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40" aria-label={`Play ${label}`} disabled={!getQueueSong(state, entry)} onClick={() => void sendAction({ type: 'playback.startEntry', entryId: entry.id })}>Play</button>
+            <button type="button" className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40" aria-label={`Play ${label}`} disabled={playbackLocked || !getQueueSong(state, entry)} onClick={() => void sendAction({ type: 'playback.startEntry', entryId: entry.id })}>Play</button>
           </>} />
       )}
     </section>
