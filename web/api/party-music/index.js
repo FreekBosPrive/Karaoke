@@ -3,7 +3,7 @@
 const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
 const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
-  changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
+  resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
   finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, canRequestPartySongs, requestPartySong, setOverlay, startEncore,
   reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo,
 } = require('../shared/partyMusicState')
@@ -35,6 +35,8 @@ function isHost(req) {
 function transition(action) {
   if (!action || typeof action !== 'object') return null
   switch (action.type) {
+    case 'party.reset':
+      return state => resetPartyMusic(state)
     case 'mode.set':
       return isPartyMode(action.mode) ? state => changeMode(state, action.mode) : null
     case 'mode.setEnabled':
