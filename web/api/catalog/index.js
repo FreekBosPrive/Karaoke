@@ -37,6 +37,18 @@ module.exports = async function (context, req) {
       }
     }
     if (req.method !== 'GET') return reply(405, { error: 'method_not_allowed' })
+    if (req.query?.view === 'video') {
+      if (!isHost(req)) return reply(403, { error: 'host_only' })
+      const videoId = youtubeId(req.query?.url)
+      if (!videoId) return reply(400, { error: 'invalid_video' })
+      try {
+        const response = await fetch('https://www.youtube.com/oembed?format=json&url=' +
+          encodeURIComponent('https://www.youtube.com/watch?v=' + videoId), { signal: AbortSignal.timeout(3500) })
+        if (!response.ok) return reply(200, { videoId })
+        const data = await response.json()
+        return reply(200, { videoId, title: data.title || '', artist: data.author_name || '' })
+      } catch { return reply(200, { videoId }) }
+    }
     if (req.query?.view === 'versions') return reply(200, { karaoke: await catalogVersion(), seventies: await partySongsVersion() })
     const songs = req.query?.view === 'originals' ? await getOriginalRecordings() : await getCatalog()
     return reply(200, { songs })
