@@ -1,6 +1,6 @@
 'use strict'
 
-const singerKey = entry => entry.singerDeviceId || entry.singerName.trim().toLowerCase()
+const singerKey = ({ singerDeviceId, singerName }) => JSON.stringify([singerDeviceId || '', singerName.normalize('NFC').trim().toLowerCase()])
 
 function afterPartyResults(state) {
   const completed = (state.history || []).filter(entry => typeof entry.finishedAt === 'string' && Number.isFinite(entry.score) && entry.singerName?.trim())

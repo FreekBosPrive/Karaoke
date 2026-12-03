@@ -11,19 +11,28 @@ const performance = (id, singerName, singerDeviceId, score, finishedAt, extra) =
 
 test('after-party standings keep every singer’s best performance and offer all the winner’s songs', () => {
   const history = [
-    performance('second', 'Closer', 'd1', 18, '2026-12-03T19:04:00Z'),
-    performance('first', 'Renamed', 'd1', 42, '2026-12-03T19:03:00Z'),
+    performance('second', 'closer', 'd1', 18, '2026-12-03T19:04:00Z'),
+    performance('first', 'Closer', 'd1', 42, '2026-12-03T19:03:00Z'),
     performance('other', 'Star', 'd2', 41, '2026-12-03T19:02:00Z'),
     performance('unfinished', 'Excluded', 'd3', 99, undefined),
   ]
   const { standings, encore, facts } = afterPartyResults({ history, leaderboard: [] })
   assert.deepEqual(standings.map(entry => entry.id), ['first', 'other'])
   assert.deepEqual(encore.map(entry => entry.id), ['second', 'first'])
-  assert.ok(facts.includes('Renamed edged out Star by a single point!'))
-  assert.ok(facts.includes('Star opened the show, and Closer got the last word.'))
-  assert.ok(facts.includes('Renamed racked up 60 points across 2 songs.'))
+  assert.ok(facts.includes('Closer edged out Star by a single point!'))
+  assert.ok(facts.includes('Star opened the show, and closer got the last word.'))
+  assert.ok(facts.includes('Closer racked up 60 points across 2 songs.'))
   assert.ok(!JSON.stringify({ standings, encore, facts }).includes('singerDeviceId'))
   assert.equal(history.length, 4)
+})
+
+test('all ranked singers queued from the host browser remain visible, even beyond the Karaoke top 20', () => {
+  const finishedAt = '2026-12-03T19:00:00Z'
+  const history = Array.from({ length: 25 }, (_, index) => performance(`entry-${index}`, `Singer ${index + 1}`, 'host-browser', 25 - index, finishedAt))
+  history.push(performance('repeat', ' singer 1 ', 'host-browser', 1, finishedAt))
+  const { standings, encore } = afterPartyResults({ history, leaderboard: history.slice(0, 20) })
+  assert.deepEqual(standings.map(entry => entry.singerName), history.slice(0, 25).map(entry => entry.singerName))
+  assert.deepEqual(encore.map(entry => entry.id), ['entry-0', 'repeat'])
 })
 
 test('ties favor the earlier performance and a missing video does not invalidate the winner', () => {
