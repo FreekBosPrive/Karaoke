@@ -9,6 +9,11 @@ function createPartyMusicState() {
   return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false }
 }
 
+function resetPartyMusic(state) {
+  return { ...createPartyMusicState(), enabledModes: { ...state.enabledModes }, playlistId: state.playlistId,
+    ...(Number.isInteger(state.overlayInterval) ? { overlayInterval: state.overlayInterval } : {}) }
+}
+
 function normalizePartyMusicState(value) {
   const defaults = createPartyMusicState()
   if (!value || typeof value !== 'object') return defaults
@@ -157,4 +162,4 @@ function resumeFromSpotify(state) {
   return state.spotifyTakeover ? startNextPartyVideo({ ...state, spotifyTakeover: false }) : state
 }
 
-module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
+module.exports = { resetPartyMusic, createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
