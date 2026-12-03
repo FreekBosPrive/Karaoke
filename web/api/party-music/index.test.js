@@ -162,8 +162,9 @@ test('host, guest, and leased Stage share only party state and disabling returns
   const stageHeaders = { 'x-karaoke-viewer': 'leased_stage' }
   assert.equal((await call('GET', undefined, {}, results)).status, 403)
   assert.equal((await call('GET', undefined, stageHeaders, { ...results, session: 'old_session' })).status, 409)
-  const standings = (await call('GET', undefined, stageHeaders, results)).body.standings
+  const { performances, standings } = (await call('GET', undefined, stageHeaders, results)).body
   assert.deepEqual(standings, [{ id: 'performance_1', singerName: 'Winner', songTitle: 'Winner’s song', score: 42 }])
+  assert.deepEqual(performances, standings)
   assert.equal((await call('GET', undefined, {}, { view: 'encores' })).status, 403)
   assert.equal((await call('GET', undefined, host, { view: 'encores' })).body.encore.length, 1)
   assert.equal((await call('POST', { type: 'overlay.show', kind: 'fullscreen' })).status, 403)

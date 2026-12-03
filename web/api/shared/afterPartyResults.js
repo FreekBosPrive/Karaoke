@@ -5,6 +5,9 @@ const singerKey = ({ singerDeviceId, singerName }) => JSON.stringify([singerDevi
 function afterPartyResults(state) {
   const completed = (state.history || []).filter(entry => typeof entry.finishedAt === 'string' && Number.isFinite(entry.score) && entry.singerName?.trim())
   const ranked = [...completed].sort((left, right) => right.score - left.score || left.finishedAt.localeCompare(right.finishedAt))
+  const performances = ranked.map(({ id, singerName, score, song }) => ({
+    id, singerName, score, songTitle: [song?.artist, song?.title].filter(Boolean).join(' — '),
+  }))
   const best = new Map()
   for (const entry of ranked) if (!best.has(singerKey(entry))) best.set(singerKey(entry), entry)
   const standings = [...best.values()].map(({ id, singerName, score, song }) => ({ id, singerName, score, songTitle: song?.title || '' }))
@@ -53,7 +56,7 @@ function afterPartyResults(state) {
   if (biggestJump >= 10) facts.push(`${jumpSinger} scored ${biggestJump} points more than the previous song — the biggest jump all night. The scoreboard needed a seatbelt. 🚀`)
   const tightest = standings.length >= 4 ? standings[0].score - standings[2].score : Infinity
   if (tightest >= 2 && tightest <= 5) facts.push(`Only ${tightest} points covered the whole podium: ${standings[0].singerName}, ${standings[1].singerName}, and ${standings[2].singerName}. That's less breathing room than a group selfie. 📸`)
-  return { standings, encore, facts: [...new Set(facts)] }
+  return { performances, standings, encore, facts: [...new Set(facts)] }
 }
 
 module.exports = { afterPartyResults }

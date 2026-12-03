@@ -4,9 +4,10 @@ import type { PartyState } from '../app/useStagePartyMusic'
 import './after-party-stage.css'
 
 type Standing = { id: string; singerName: string; songTitle: string; score: number }
-type Results = { standings: Standing[]; facts: string[] }
+type Results = { performances: Standing[]; standings: Standing[]; facts: string[] }
 type Cue = { kind: 'leaderboard' | 'fullscreen' | 'podium' | 'fact'; text?: string; id?: string }
 const factStorageKey = 'karaoke.stage.afterPartyFacts'
+const overlayRotation = ['leaderboard', 'fact', 'podium', 'fact'] as const
 
 function RollingStandings({ standings, seconds }: { standings: Standing[]; seconds: number }) {
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -50,7 +51,7 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
   const seen = useRef<Set<string> | null>(null)
   const rotation = useRef(0)
   const commandId = useRef<string | null>(null)
-  const count = results?.standings.length ?? 0
+  const count = results?.performances?.length ?? 0
   const scrollSeconds = Math.max(12, count * 2 + 9)
 
   useEffect(() => {
@@ -93,15 +94,15 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
     }
     if (!count) return
     const timer = window.setTimeout(() => {
-      const turn = rotation.current++ % 6
       const played = seen.current ??= readSeen(session)
       const fact = results.facts.find(text => !played.has(text))
-      if (turn === 4 && count >= 2) setCue({ kind: 'podium' })
-      else if (turn % 2 && fact) {
+      let kind = overlayRotation[rotation.current++ % overlayRotation.length]
+      if (kind === 'fact' && !fact) kind = overlayRotation[rotation.current++ % overlayRotation.length]
+      if (kind === 'fact' && fact) {
         played.add(fact)
         try { localStorage.setItem(factStorageKey, JSON.stringify({ session, facts: [...played] })) } catch { /* Playback can run without storage. */ }
         setCue({ kind: 'fact', text: fact })
-      } else setCue({ kind: 'leaderboard' })
+      } else if (kind !== 'fact') setCue({ kind })
     }, interval * 1000 + (rotation.current ? 450 : 0))
     return () => window.clearTimeout(timer)
   }, [count, cue, interval, paused, results, scrollSeconds, session])
@@ -117,7 +118,7 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
         </motion.div>)}</div>
       </> : <>
         <h2>Tonight’s Leaderboard</h2>
-        {count ? <RollingStandings standings={results.standings} seconds={scrollSeconds} /> : <p>No completed performances yet.</p>}
+        {count ? <RollingStandings standings={results.performances} seconds={scrollSeconds} /> : <p>No completed performances yet.</p>}
       </>}
     </motion.section>}
   </AnimatePresence>

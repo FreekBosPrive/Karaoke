@@ -100,8 +100,8 @@ async function handlePartyMusic(context, req, {
         const viewerId = req.headers['x-karaoke-viewer']
         if (!validId(viewerId) || !await ownsStage(viewerId)) { reply(403, { error: 'stage_only' }); return }
         if (state.mode !== MODES.AFTER_PARTY || state.afterPartyId !== req.query.session) { reply(409, { error: 'after_party_inactive' }); return }
-        const { standings, facts } = afterPartyResults(await readKaraoke())
-        reply(200, { standings, facts })
+        const { performances, standings, facts } = afterPartyResults(await readKaraoke())
+        reply(200, { performances, standings, facts })
         return
       }
       if (req.query?.view === 'encores') {
