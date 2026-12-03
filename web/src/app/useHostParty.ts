@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export type Mode = 'pre-party' | 'karaoke' | 'after-party'
 export type OptionalMode = Exclude<Mode, 'karaoke'>
 export type Encore = { id: string; singerName: string; songTitle: string }
-type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; spotifyTakeover: boolean; nowPlayingId: string | null; overlayInterval?: number; encore?: Encore | null; queue: { id: string; videoId: string }[] }
+type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; nowPlayingId: string | null; playbackId: string | null; overlayInterval?: number; encore?: (Encore & { playbackId: string }) | null; queue: { id: string; videoId: string; requestedBy?: string }[] }
 type PartyMusicResponse = { state: PartyMusicState; revision: number; changed?: boolean }
 
 export function useHostParty() {
@@ -32,7 +32,7 @@ export function useHostParty() {
     return () => { controller.abort(); window.clearInterval(interval) }
   }, [])
 
-  const send = async (action: { type: string; [key: string]: unknown }) => {
+  const send = useCallback(async (action: { type: string; [key: string]: unknown }) => {
     setBusy(true)
     try {
       const response = await fetch('/api/party-music', {
@@ -43,13 +43,13 @@ export function useHostParty() {
       if (!response.ok) throw new Error('Party mode change rejected')
       const next = await response.json() as PartyMusicResponse
       setData(current => !current || next.revision >= current.revision ? next : current)
-      setError(next.changed === false && ['encore.start', 'playback.startNext'].includes(action.type) ? 'Playback is already active or the selection is no longer available.' : '')
+      setError(next.changed === false && ['encore.start', 'playback.startNext', 'playback.startEntry', 'playback.skip', 'queue.reorder', 'queue.remove'].includes(action.type) ? 'The queue has changed or the selection is no longer available.' : '')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Party mode change failed')
     } finally {
       setBusy(false)
     }
-  }
+  }, [])
 
   return { data, error, unavailable, busy, send }
 }

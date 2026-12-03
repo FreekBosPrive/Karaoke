@@ -2,10 +2,13 @@
 
 const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
 const { MODES, isPartyMode } = require('../shared/partyModes')
-const { changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, requestPartySong } = require('../shared/partyMusicState')
+const {
+  changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
+  finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, requestPartySong, setOverlay, startEncore,
+  reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo,
+} = require('../shared/partyMusicState')
 const { getPresenceTable } = require('../shared/presenceTable')
 const { isViewer, readParty } = require('../shared/partyTable')
-const { setOverlay, startEncore } = require('../shared/partyMusicState')
 const { afterPartyResults } = require('../shared/afterPartyResults')
 
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
@@ -41,6 +44,14 @@ function transition(action) {
         ? state => enqueuePartyVideo(state, { id: action.entryId, videoId: action.videoId, requestedBy: action.requestedBy || '' }) : null
     case 'playback.startNext':
       return state => startNextPartyVideo(state)
+    case 'queue.reorder':
+      return validId(action.entryId) && validId(action.targetEntryId) ? state => reorderPartyVideo(state, action.entryId, action.targetEntryId) : null
+    case 'queue.remove':
+      return validId(action.entryId) ? state => removePartyVideo(state, action.entryId) : null
+    case 'playback.startEntry':
+      return validId(action.entryId) ? state => startPartyEntry(state, action.entryId) : null
+    case 'playback.skip':
+      return validId(action.playbackId) ? state => skipPartyVideo(state, action.playbackId) : null
     case 'playback.stop':
       return state => stopPartyVideo(state)
     case 'playback.advance':

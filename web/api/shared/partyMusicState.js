@@ -25,6 +25,7 @@ function normalizePartyMusicState(value) {
     queue: Array.isArray(value.queue) ? value.queue.filter(entry => entry && typeof entry.id === 'string' && typeof entry.videoId === 'string') : [],
     nowPlayingId: playbackId ? value.nowPlayingId : null,
     playbackId,
+    ...(playbackId && typeof value.crossfadeFromId === 'string' ? { crossfadeFromId: value.crossfadeFromId } : {}),
     spotifyTakeover: mode !== MODES.KARAOKE && value.spotifyTakeover === true,
     ...(Number.isInteger(value.overlayInterval) ? { overlayInterval: value.overlayInterval } : {}),
     ...(mode === MODES.AFTER_PARTY ? { afterPartyId: value.afterPartyId || 'legacy', overlay: value.overlay || null, encore: value.encore || null } : {}),
@@ -44,9 +45,9 @@ function setOverlay(state, kind) {
 }
 
 function startEncore(state, performance) {
-  if (state.mode !== MODES.AFTER_PARTY || state.spotifyTakeover) return state
+  if (state.mode !== MODES.AFTER_PARTY) return state
   const queue = state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue
-  return { ...state, queue, nowPlayingId: null, playbackId: null, encore: { ...performance, playbackId: randomUUID() } }
+  return { ...state, queue, nowPlayingId: null, playbackId: null, spotifyTakeover: false, encore: { ...performance, playbackId: randomUUID() } }
 }
 
 function setModeEnabled(state, mode, enabled) {
@@ -75,9 +76,38 @@ function requestPartySong(state, playlistId, videoId, deviceId, requestedBy) {
 }
 
 function startNextPartyVideo(state) {
-  if (state.spotifyTakeover || state.encore || state.nowPlayingId || state.mode === MODES.KARAOKE) return state
+  if (state.encore || state.nowPlayingId || state.mode === MODES.KARAOKE) return state
   const next = state.queue[0]
-  return next ? { ...state, nowPlayingId: next.id, playbackId: randomUUID() } : state
+  return next ? startPartyEntry(state, next.id) : state
+}
+
+function reorderPartyVideo(state, entryId, targetEntryId) {
+  if (entryId === targetEntryId || entryId === state.nowPlayingId || targetEntryId === state.nowPlayingId) return state
+  const from = state.queue.findIndex(entry => entry.id === entryId)
+  const to = state.queue.findIndex(entry => entry.id === targetEntryId)
+  if (from < 0 || to < 0) return state
+  const queue = [...state.queue]
+  const [entry] = queue.splice(from, 1)
+  queue.splice(to, 0, entry)
+  return { ...state, queue }
+}
+
+function removePartyVideo(state, entryId) {
+  if (entryId === state.nowPlayingId || !state.queue.some(entry => entry.id === entryId)) return state
+  return { ...state, queue: state.queue.filter(entry => entry.id !== entryId) }
+}
+
+function startPartyEntry(state, entryId) {
+  if (state.mode === MODES.KARAOKE || entryId === state.nowPlayingId || !state.queue.some(entry => entry.id === entryId)) return state
+  return { ...state, queue: state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue,
+    nowPlayingId: entryId, playbackId: randomUUID(), crossfadeFromId: state.encore?.playbackId ?? state.playbackId ?? null,
+    encore: null, spotifyTakeover: false }
+}
+
+function skipPartyVideo(state, playbackId) {
+  if (playbackId !== (state.encore?.playbackId ?? state.playbackId)) return state
+  const next = state.queue.find(entry => entry.id !== state.nowPlayingId)
+  return next ? startPartyEntry(state, next.id) : state
 }
 
 function finishPartyVideo(state, entryId) {
@@ -92,8 +122,11 @@ function advancePartyVideo(state, playbackId) {
 }
 
 function stopPartyVideo(state) {
-  if (state.encore) return startNextPartyVideo({ ...state, encore: null })
-  return state.nowPlayingId ? { ...state, nowPlayingId: null, playbackId: null } : state
+  if (state.encore) return { ...state, encore: null }
+  const current = state.queue.find(entry => entry.id === state.nowPlayingId)
+  if (!state.nowPlayingId) return state
+  return { ...state, queue: current ? [current, ...state.queue.filter(entry => entry.id !== current.id)] : state.queue,
+    nowPlayingId: null, playbackId: null }
 }
 
 function startSpotifyTakeover(state) {
@@ -107,4 +140,4 @@ function resumeFromSpotify(state) {
   return state.spotifyTakeover ? startNextPartyVideo({ ...state, spotifyTakeover: false }) : state
 }
 
-module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
+module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }

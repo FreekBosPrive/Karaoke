@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { Encore, Mode, OptionalMode, useHostParty } from '../app/useHostParty'
 import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
+import { SortableQueue } from '../ui/SortableQueue'
 
 type Song = { videoId: string; title: string; artist: string }
 
@@ -61,6 +62,12 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const active = data?.state.mode === mode
   const afterParty = active && mode === 'after-party'
   const playlist = active ? data?.state.playlistId : null
+  const queue = data?.state.queue ?? []
+  const nowPlaying = queue.find(entry => entry.id === data?.state.nowPlayingId)
+  const pending = queue.filter(entry => entry.id !== data?.state.nowPlayingId)
+  const playbackId = data?.state.encore?.playbackId ?? data?.state.playbackId
+  const labels = new Map(songs.map(song => [song.videoId, `${song.artist} — ${song.title}`]))
+  const reorder = useCallback((entryId: string, targetEntryId: string) => send({ type: 'queue.reorder', entryId, targetEntryId }), [send])
 
   useEffect(() => {
     if (playlist !== 'seventies') return
@@ -104,68 +111,87 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
     <>
       <HostModeStatus mode={mode} />
       {data && active && (
-        <section aria-label={`${modeLabels[mode]} playback`} className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
-        <div className="flex flex-wrap gap-2">
+        <div className="space-y-4">
+          <section aria-labelledby="party-queue-title" className="min-w-0 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="party-queue-title" className="text-lg font-semibold">Party queue <span className="text-sm font-normal text-white/60">({pending.length} upcoming)</span></h2>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Party playback controls">
+                <button type="button" disabled={busy || karaokePlaying || !!playbackId || !pending.length}
+                  className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
+                  onClick={() => void send({ type: 'playback.startNext' })}>Play</button>
+                <button type="button" disabled={busy || !playbackId} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
+                  onClick={() => void send({ type: 'playback.stop' })}>Stop</button>
+                <button type="button" disabled={busy || karaokePlaying || !playbackId || !pending.length} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
+                  onClick={() => { if (playbackId) void send({ type: 'playback.skip', playbackId }) }}>Skip</button>
+              </div>
+            </div>
+            {nowPlaying && <p className="rounded-lg bg-emerald-400/10 px-3 py-2"><strong>Playing:</strong> {labels.get(nowPlaying.videoId) ?? nowPlaying.videoId}</p>}
+            {pending.length === 0 ? <p className="text-white/60">No upcoming songs.</p> : (
+              <SortableQueue aria-labelledby="party-queue-title" queue={pending} onReorder={reorder} disabled={busy}
+                getLabel={entry => labels.get(entry.videoId) ?? entry.videoId}
+                renderRow={(entry, label) => <>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="min-w-0 flex-1 touch-none select-none cursor-grab">
+                      <div className="truncate font-semibold">{label}</div>
+                      {entry.requestedBy && <div className="truncate text-xs text-white/60">Requested by {entry.requestedBy}</div>}
+                    </div>
+                    <button type="button" aria-label={`Remove ${label}`} disabled={busy} className="min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-red-400 hover:text-red-300 disabled:opacity-40" onClick={() => {
+                      if (window.confirm(`Remove ${label} from the party queue?`)) void send({ type: 'queue.remove', entryId: entry.id })
+                    }}>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                      </svg>
+                    </button>
+                  </div>
+                  <button type="button" aria-label={`Play ${label}`} disabled={busy || karaokePlaying} className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40"
+                    onClick={() => void send({ type: 'playback.startEntry', entryId: entry.id })}>Play</button>
+                </>} />
+            )}
+          </section>
+          {afterParty && <section aria-label="After-party Stage" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+            <h3 className="font-semibold">After-party Stage</h3>
+            <div className="flex flex-wrap gap-2">
+              {([['leaderboard', 'Show leaderboard'], ['fullscreen', 'Full-screen leaderboard'], ['hide', 'Hide overlay']] as const).map(([kind, label]) =>
+                <button key={kind} type="button" disabled={busy || karaokePlaying || !!data.state.encore} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
+                  onClick={() => void send({ type: 'overlay.show', kind })}>{label}</button>)}
+            </div>
+            <label className="block">Seconds between automatic overlays
+              <input key={data.state.overlayInterval} className="ml-2 w-24 rounded bg-black/40 px-2 py-1" type="number" min={15} max={600}
+                defaultValue={data.state.overlayInterval ?? 120} disabled={busy} onBlur={event => {
+                  const seconds = event.currentTarget.valueAsNumber
+                  if (event.currentTarget.validity.valid && Number.isInteger(seconds) && seconds !== (data.state.overlayInterval ?? 120)) void send({ type: 'overlay.interval', seconds })
+                  else event.currentTarget.value = String(data.state.overlayInterval ?? 120)
+                }} />
+            </label>
+            <h3 className="font-semibold">Winner’s encore (unscored)</h3>
+            {data.state.encore && <p>Playing: {data.state.encore.singerName} — {data.state.encore.songTitle}</p>}
+            {encoreError && <p role="status">Encore choices unavailable; retrying.</p>}
+            {!encoreError && encores.length === 0 && <p>No completed winner’s songs yet.</p>}
+            <div className="flex flex-wrap gap-2">
+              {encores.map(performance => <button key={performance.id} type="button" disabled={busy || karaokePlaying}
+                className="rounded-lg bg-amber-300 px-3 py-1 text-black disabled:opacity-40"
+                onClick={() => void send({ type: 'encore.start', performanceId: performance.id })}>{performance.singerName} — {performance.songTitle}</button>)}
+            </div>
+          </section>}
+          <section aria-label="Party song catalog" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+          <h2 className="text-lg font-semibold">Party song catalog</h2>
           <button type="button" disabled={busy || playlist === 'seventies'} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
             onClick={() => void send({ type: 'playlist.select', playlistId: 'seventies' })}>Select 1970s playlist</button>
-          <button type="button" disabled={busy || karaokePlaying || data.state.queue.length === 0 || data.state.spotifyTakeover || !!data.state.nowPlayingId || !!data.state.encore}
-            className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
-            onClick={() => void send({ type: 'playback.startNext' })}>Play party queue</button>
-          <button type="button" disabled={busy || (!data.state.nowPlayingId && !data.state.encore)} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
-            onClick={() => void send({ type: 'playback.stop' })}>{data.state.encore ? 'End encore' : 'Stop party video'}</button>
+          {playlist === 'seventies' && <>
+            <label className="block">Search 1970s party songs
+              <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="ml-2 rounded-lg bg-black/40 px-2 py-1" />
+            </label>
+            {(catalogStatus || !songs.length) && <p role="status">{catalogStatus || 'Loading party songs…'}</p>}
+            <ul className="max-h-56 space-y-1 overflow-y-auto">
+              {songs.filter(song => `${song.artist} ${song.title}`.toLowerCase().includes(search.trim().toLowerCase())).map(song => <li key={song.videoId} className="flex items-center justify-between gap-2">
+                <span>{song.artist} — {song.title}</span>
+                <button type="button" disabled={busy || data.state.queue.some(entry => entry.videoId === song.videoId)} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
+                  onClick={() => void send({ type: 'queue.enqueue', entryId: uuid(), videoId: song.videoId })}>Queue</button>
+              </li>)}
+            </ul>
+          </>}
+          </section>
         </div>
-        <button type="button" disabled={busy}
-          className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white disabled:opacity-40"
-          onClick={() => void send({ type: data.state.spotifyTakeover ? 'spotify.resume' : 'spotify.start' })}>
-          {data.state.spotifyTakeover ? 'Resume party videos' : 'Spotify takeover'}
-        </button>
-        {data.state.spotifyTakeover && <p role="status">Wait for Stage to fade out, then start Spotify manually. Stop Spotify before resuming the video queue.</p>}
-        {afterParty && <div className="space-y-3 rounded-xl border border-white/10 p-3">
-          <h3 className="font-semibold">After-party Stage</h3>
-          <div className="flex flex-wrap gap-2">
-            {([['leaderboard', 'Show leaderboard'], ['fullscreen', 'Full-screen leaderboard'], ['hide', 'Hide overlay']] as const).map(([kind, label]) =>
-              <button key={kind} type="button" disabled={busy || karaokePlaying || !!data.state.encore} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
-                onClick={() => void send({ type: 'overlay.show', kind })}>{label}</button>)}
-          </div>
-          <label className="block">Seconds between automatic overlays
-            <input key={data.state.overlayInterval} className="ml-2 w-24 rounded bg-black/40 px-2 py-1" type="number" min={15} max={600}
-              defaultValue={data.state.overlayInterval ?? 120} disabled={busy} onBlur={event => {
-                const seconds = event.currentTarget.valueAsNumber
-                if (event.currentTarget.validity.valid && Number.isInteger(seconds) && seconds !== (data.state.overlayInterval ?? 120)) void send({ type: 'overlay.interval', seconds })
-                else event.currentTarget.value = String(data.state.overlayInterval ?? 120)
-              }} />
-          </label>
-          <h3 className="font-semibold">Winner’s encore (unscored)</h3>
-          {data.state.encore && <p>Playing: {data.state.encore.singerName} — {data.state.encore.songTitle}</p>}
-          {encoreError && <p role="status">Encore choices unavailable; retrying.</p>}
-          {!encoreError && encores.length === 0 && <p>No completed winner’s songs yet.</p>}
-          <div className="flex flex-wrap gap-2">
-            {encores.map(performance => <button key={performance.id} type="button" disabled={busy || karaokePlaying || data.state.spotifyTakeover}
-              className="rounded-lg bg-amber-300 px-3 py-1 text-black disabled:opacity-40"
-              onClick={() => void send({ type: 'encore.start', performanceId: performance.id })}>{performance.singerName} — {performance.songTitle}</button>)}
-          </div>
-        </div>}
-        {playlist === 'seventies' && <>
-          <label className="block">Search 1970s party songs
-            <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="ml-2 rounded-lg bg-black/40 px-2 py-1" />
-          </label>
-          {(catalogStatus || !songs.length) && <p role="status">{catalogStatus || 'Loading party songs…'}</p>}
-          <ul className="max-h-56 space-y-1 overflow-y-auto">
-            {songs.filter(song => `${song.artist} ${song.title}`.toLowerCase().includes(search.trim().toLowerCase())).map(song => <li key={song.videoId} className="flex items-center justify-between gap-2">
-              <span>{song.artist} — {song.title}</span>
-              <button type="button" disabled={busy || data.state.queue.some(entry => entry.videoId === song.videoId)} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
-                onClick={() => void send({ type: 'queue.enqueue', entryId: uuid(), videoId: song.videoId })}>Queue</button>
-            </li>)}
-          </ul>
-        </>}
-        <p>Party queue: {data.state.queue.length}</p>
-        <ol className="max-h-48 list-decimal overflow-y-auto pl-6">
-          {data.state.queue.map(entry => {
-            const song = songs.find(candidate => candidate.videoId === entry.videoId)
-            return <li key={entry.id}>{entry.id === data.state.nowPlayingId && 'Playing: '}{song ? `${song.artist} — ${song.title}` : entry.videoId}</li>
-          })}
-        </ol>
-        </section>
       )}
     </>
   )

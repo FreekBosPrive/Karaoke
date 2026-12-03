@@ -53,6 +53,23 @@ test('anonymous clients cannot enable an optional party mode', async () => {
   assert.equal(context.res.status, 403)
 })
 
+test('party queue and transport edits are host-only and validate their IDs', async () => {
+  for (const action of [
+    { type: 'queue.reorder', entryId: 'item1', targetEntryId: 'item2' },
+    { type: 'queue.remove', entryId: 'item1' },
+    { type: 'playback.startEntry', entryId: 'item2' },
+    { type: 'playback.skip', playbackId: 'playing1' },
+    { type: 'playback.stop' },
+  ]) {
+    assert.equal(typeof handler.transition(action), 'function')
+    const context = {}
+    await handler(context, { method: 'POST', headers: {}, body: action })
+    assert.equal(context.res.status, 403)
+  }
+  assert.equal(handler.transition({ type: 'queue.reorder', entryId: 'item1', targetEntryId: '../bad' }), null)
+  assert.equal(handler.transition({ type: 'playback.skip' }), null)
+})
+
 test('host queue action accepts valid YouTube identifiers and rejects malformed input', () => {
   const action = { type: 'queue.enqueue', entryId: 'request_1', videoId: 'abcdefghijk', requestedBy: 'Guest' }
   const apply = handler.transition(action)

@@ -6,8 +6,8 @@ export type PartyState = {
   enabledModes: { 'pre-party': boolean; 'after-party': boolean }
   nowPlayingId: string | null
   playbackId: string | null
+  crossfadeFromId?: string | null
   queue: { id: string; videoId: string }[]
-  spotifyTakeover: boolean
   afterPartyId?: string
   overlayInterval?: number
   overlay?: { kind: 'leaderboard' | 'fullscreen' | 'hide'; id: string } | null
@@ -27,7 +27,7 @@ export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
   const queueId = active && !encore ? party.nowPlayingId ?? undefined : undefined
   const youtubeId = active ? encore?.youtubeId ?? party.queue.find(entry => entry.id === queueId)?.videoId : undefined
   const next = queueId ? party?.queue.find(entry => entry.id !== queueId) : undefined
-  const fade = active && party.spotifyTakeover && !karaokePlaying
+  const fade = active && !playbackId
 
   useEffect(() => {
     const lifetime = new AbortController()
@@ -97,9 +97,10 @@ export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
 
   const nextQueueId = next?.id
   const nextYoutubeId = next?.videoId
+  const canCue = !party?.crossfadeFromId || visible?.playbackId === playbackId
   useEffect(() => {
-    if (playbackId && youtubeId) getStageBridge()?.postMessage({ type: 'party.cue', entryId: playbackId, queueId: nextQueueId, youtubeId: nextYoutubeId })
-  }, [playbackId, youtubeId, nextQueueId, nextYoutubeId])
+    if (canCue && playbackId && youtubeId) getStageBridge()?.postMessage({ type: 'party.cue', entryId: playbackId, queueId: nextQueueId, youtubeId: nextYoutubeId })
+  }, [canCue, playbackId, youtubeId, nextQueueId, nextYoutubeId])
 
   useEffect(() => {
     if (!visible?.handoffId) return
@@ -114,6 +115,6 @@ export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
 
   const showingVideo = Boolean(playbackId && visible && (visible.handoffId
     ? visible.handoffId === queueId || (visible.playbackId === playbackId && visible.handoffId === nextQueueId)
-    : visible.playbackId === playbackId))
+    : visible.playbackId === playbackId || (Boolean(queueId) && visible.playbackId === party?.crossfadeFromId)))
   return { active, party, encore, showingVideo }
 }

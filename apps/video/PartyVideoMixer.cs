@@ -59,7 +59,7 @@ internal sealed class PartyVideoMixer
 
     public void Play(string playbackId, string youtubeId, string? queueId)
     {
-        if (current?.PlaybackId == playbackId && !stopping) return;
+        if (!stopping && (current?.PlaybackId == playbackId || next is { Replacement: true } pending && pending.PlaybackId == playbackId)) return;
         if (next is { HandedOff: true } incoming && incoming.QueueId == queueId && incoming.YouTubeId == youtubeId)
         {
             next = null;
@@ -67,6 +67,20 @@ internal sealed class PartyVideoMixer
             current = incoming;
             Report(incoming, "ready");
             if (incoming.Terminal is { } terminal) Report(incoming, terminal, incoming.Error);
+            return;
+        }
+
+        if (!stopping && alternate is not null && queueId is not null && current is { } outgoing && outgoing.Deck.Player.IsPlaying)
+        {
+            if (next is not { Terminal: null } ready || ready.QueueId != queueId || ready.YouTubeId != youtubeId)
+            {
+                DropCue();
+                ready = LoadCue(outgoing, queueId, youtubeId);
+            }
+            ready.PlaybackId = playbackId;
+            ready.Replacement = true;
+            ready.Started = true;
+            ready.Deck.Player.StartCued();
             return;
         }
 
@@ -81,11 +95,18 @@ internal sealed class PartyVideoMixer
         if (next is not null && next.QueueId == queueId && next.YouTubeId == youtubeId) return;
         DropCue();
         if (outgoing.Terminal is not null || queueId is null || youtubeId is null || queueId == outgoing.QueueId) return;
-        var deck = outgoing.Deck == main ? alternate : main;
-        next = new Track(deck, queueId, youtubeId, queueId);
+        LoadCue(outgoing, queueId, youtubeId);
+    }
+
+    private Track LoadCue(Track outgoing, string queueId, string youtubeId)
+    {
+        var deck = outgoing.Deck == main ? alternate! : main;
+        var incoming = new Track(deck, queueId, youtubeId, queueId);
+        next = incoming;
         Panel.SetZIndex(deck.Layer, 1);
         deck.Layer.Opacity = 0.001;
         deck.Player.Play(queueId, youtubeId, party: true, cue: true);
+        return incoming;
     }
 
     public void Stop()
@@ -103,13 +124,7 @@ internal sealed class PartyVideoMixer
     {
         if (stopping || current is not { } outgoing) return;
         stopping = true;
-        if (next is { HandedOff: true } incoming)
-        {
-            next = null;
-            current = outgoing = incoming;
-        }
-        DropCue();
-        await outgoing.Deck.Player.FadeOutAsync();
+        await Task.WhenAll(outgoing.Deck.Player.FadeOutAsync(), next?.Deck.Player.FadeOutAsync() ?? Task.CompletedTask);
         if (ReferenceEquals(current, outgoing) && stopping) Stop();
     }
 
@@ -132,12 +147,12 @@ internal sealed class PartyVideoMixer
             {
                 outgoing.Terminal = type;
                 outgoing.Error = message;
-                if (next is not { Mixing: true }) Report(outgoing, type, message);
+                if (next is not { Mixing: true } && next is not { Replacement: true }) Report(outgoing, type, message);
             }
         }
         else if (next is { } incoming && incoming.Deck == deck)
         {
-            if (type == "ready" && incoming.Started && outgoing.Terminal is null)
+            if (type == "ready" && incoming.Started && (outgoing.Terminal is null || incoming.Replacement))
             {
                 incoming.Mixing = true;
                 _ = CrossfadeAsync(outgoing, incoming);
@@ -146,19 +161,21 @@ internal sealed class PartyVideoMixer
             {
                 incoming.Terminal = type;
                 incoming.Error = message;
+                if (incoming.Replacement && !incoming.Mixing) PromoteReplacement(outgoing, incoming);
             }
         }
     }
 
     private async Task CrossfadeAsync(Track outgoing, Track incoming)
     {
-        var seconds = Math.Clamp(outgoing.Remaining, 0.1, FadeSeconds);
+        var seconds = incoming.Replacement ? FadeSeconds : Math.Clamp(outgoing.Remaining, 0.1, FadeSeconds);
         var clock = Stopwatch.StartNew();
         while (ReferenceEquals(current, outgoing) && ReferenceEquals(next, incoming) && !stopping)
         {
             if (incoming.Terminal is not null || !incoming.Deck.Player.IsPlaying)
             {
-                DropCue();
+                if (incoming.Replacement) PromoteReplacement(outgoing, incoming);
+                else DropCue();
                 break;
             }
 
@@ -168,6 +185,11 @@ internal sealed class PartyVideoMixer
             outgoing.Deck.Player.Gain = 1 - mix;
             if (mix >= 1)
             {
+                if (incoming.Replacement)
+                {
+                    PromoteReplacement(outgoing, incoming);
+                    return;
+                }
                 incoming.HandedOff = true;
                 outgoing.Deck.Player.Stop();
                 Show(incoming.Deck);
@@ -178,6 +200,17 @@ internal sealed class PartyVideoMixer
             }
             await Task.Delay(30);
         }
+    }
+
+    private void PromoteReplacement(Track outgoing, Track incoming)
+    {
+        outgoing.Deck.Player.Stop();
+        incoming.Deck.Player.Gain = 1;
+        next = null;
+        current = incoming;
+        Show(incoming.Deck);
+        if (incoming.Terminal is { } terminal) Report(incoming, terminal, incoming.Error);
+        else Report(incoming, "ready");
     }
 
     private void DropCue()
@@ -217,6 +250,7 @@ internal sealed class PartyVideoMixer
         public double Remaining { get; set; }
         public bool Started { get; set; }
         public bool Mixing { get; set; }
+        public bool Replacement { get; set; }
         public bool HandedOff { get; set; }
         public string? Terminal { get; set; }
         public string? Error { get; set; }
