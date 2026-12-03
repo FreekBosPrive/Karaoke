@@ -113,7 +113,7 @@ internal sealed class IdleMusicWindow : Window
                 }
                 catch (Exception error) when (!token.IsCancellationRequested)
                 {
-                    foreach (var deck in decks) deck.Mute();
+                    foreach (var deck in decks) deck.Unload();
                     Publish(null, $"Idle music unavailable. Retrying in 15 seconds. {error.Message}");
                     await Task.Delay(TimeSpan.FromSeconds(15), token);
                 }
@@ -153,28 +153,50 @@ internal sealed class IdleMusicWindow : Window
             }
         }
 
+        var failedFades = 0;
         while (true)
         {
-            await StartNextAsync(incoming, WaitForFadeAsync, token);
+            var fadeSeconds = await StartNextAsync(incoming, WaitForFadeAsync, token);
             Publish(incoming.Title, $"{outgoing.Title} → {incoming.Title}");
-            var fadeSeconds = Timing.FadeSeconds;
-            clock.Restart();
-            while (true)
+            var fadeClock = Stopwatch.StartNew();
+            if (!await TryCrossfadeAsync(outgoing, incoming, fadeSeconds, fadeClock, token))
             {
-                var progress = fadeSeconds == 0 ? 1 : Math.Clamp(clock.Elapsed.TotalSeconds / fadeSeconds, 0, 1);
-                var volume = Volume / 100d;
-                var playing = await Task.WhenAll(outgoing.SetGainAsync(volume * (1 - progress), token), incoming.SetGainAsync(volume * progress, token));
-                if (!playing[1]) throw new InvalidOperationException("The incoming recording stopped during the crossfade.");
-                if (progress >= 1) break;
-                await Task.Delay(35, token);
+                Skip(incoming, "Playback stalled during the crossfade.");
+                Publish(outgoing.Title, status.Text);
+                if (++failedFades >= 4) throw new InvalidOperationException("Four recordings stalled during the crossfade.");
+                continue;
             }
             await outgoing.PauseAsync(token);
             (outgoing, incoming) = (incoming, outgoing);
+            clock = fadeClock;
+            failedFades = 0;
             status.Text = outgoing.Title;
         }
     }
 
-    private async Task StartNextAsync(Deck deck, Func<Task>? waitForFade, CancellationToken token)
+    private async Task<bool> TryCrossfadeAsync(Deck outgoing, Deck incoming, int fadeSeconds, Stopwatch clock, CancellationToken token)
+    {
+        var recovered = false;
+        while (true)
+        {
+            var progress = fadeSeconds == 0 ? 1 : Math.Clamp(clock.Elapsed.TotalSeconds / fadeSeconds, 0, 1);
+            var volume = Volume / 100d;
+            if (!await incoming.SetGainAsync(volume * progress, token, monitorPlayback: true))
+            {
+                incoming.Mute();
+                await outgoing.SetGainAsync(Volume / 100d, token);
+                if (recovered || !await incoming.ConfirmPlaybackAsync(fadeSeconds + 1, recovering: true, token)) return false;
+                recovered = true;
+                clock.Restart();
+                continue;
+            }
+            await outgoing.SetGainAsync(volume * (1 - progress), token);
+            if (progress >= 1) return true;
+            await Task.Delay(35, token);
+        }
+    }
+
+    private async Task<int> StartNextAsync(Deck deck, Func<Task>? waitForFade, CancellationToken token)
     {
         for (var attempt = 0; attempt < 4; attempt++)
         {
@@ -182,11 +204,20 @@ internal sealed class IdleMusicWindow : Window
             if (await deck.PrepareAsync(token))
             {
                 if (waitForFade is not null) await waitForFade();
-                if (await deck.PlayPreparedAsync(token)) return;
+                var fadeSeconds = waitForFade is null ? 0 : Timing.FadeSeconds;
+                if (await deck.ConfirmPlaybackAsync(fadeSeconds + 1, recovering: false, token)) return fadeSeconds;
+                Skip(deck, "Playback did not advance with enough buffered audio and video.");
             }
-            status.Text = $"Skipping {deck.Title}: YouTube playback did not start.";
+            else Skip(deck, "YouTube did not finish cueing the recording.");
         }
         throw new InvalidOperationException("Check the player windows for YouTube sign-in or playback prompts.");
+    }
+
+    private void Skip(Deck deck, string reason)
+    {
+        status.Text = $"Skipping {deck.Title}: {reason}";
+        Trace.TraceWarning(status.Text);
+        deck.Unload();
     }
 
     private async Task LoadNextAsync(Deck deck, CancellationToken token)
@@ -248,6 +279,16 @@ internal sealed class IdleMusicWindow : Window
             catch (COMException) { }
         }
 
+        public void Unload()
+        {
+            Mute();
+            if (youtubeId is null) return;
+            youtubeId = null;
+            try { Core?.Navigate("about:blank"); }
+            catch (InvalidOperationException) { }
+            catch (COMException) { }
+        }
+
         public Task<bool> PrepareAsync(CancellationToken token) => WaitForStateAsync("""
             video.preload = 'auto';
             video.volume = 0;
@@ -262,16 +303,25 @@ internal sealed class IdleMusicWindow : Window
                 ? 'prepared' : 'loading';
             """, false, "prepared", TimeSpan.FromSeconds(12), token);
 
-        public Task<bool> PlayPreparedAsync(CancellationToken token) => WaitForStateAsync("""
+        public Task<bool> ConfirmPlaybackAsync(int bufferSeconds, bool recovering, CancellationToken token) => WaitForStateAsync($$"""
             video.volume = 0;
             video.muted = false;
             if (!video.dataset.karaokeIdleCued || video.dataset.karaokeIdlePlayFailed) return 'unavailable';
-            if (video.dataset.karaokeIdleResumePosition === undefined) {
-                video.dataset.karaokeIdleResumePosition = String(video.currentTime);
+            const positionKey = '{{(recovering ? "karaokeIdleRecoveryPosition" : "karaokeIdleResumePosition")}}';
+            if (video.dataset[positionKey] === undefined) {
+                video.dataset[positionKey] = String(video.currentTime);
+                delete video.dataset.karaokeIdleFadePosition;
                 if (video.paused) video.play().catch(() => { video.dataset.karaokeIdlePlayFailed = '1'; });
             }
-            if (video.currentTime - Number(video.dataset.karaokeIdleResumePosition) < 0.05) return 'loading';
-            """, true, "playing", TimeSpan.FromSeconds(3), token);
+            const position = video.currentTime;
+            if (position - Number(video.dataset[positionKey]) < 0.05) return 'loading';
+            for (let index = 0; index < video.buffered.length; index++) {
+                if (video.buffered.start(index) <= position && video.buffered.end(index) - position >= {{bufferSeconds}}) {
+                    return !video.paused && !video.ended && !video.seeking && video.readyState >= 3 ? 'playing' : 'loading';
+                }
+            }
+            return 'loading';
+            """, true, "playing", recovering ? TimeSpan.FromMilliseconds(750) : TimeSpan.FromSeconds(3), token);
 
         private async Task<bool> WaitForStateAsync(string action, bool gesture, string expectedState, TimeSpan timeout, CancellationToken token)
         {
@@ -291,9 +341,23 @@ internal sealed class IdleMusicWindow : Window
             catch (TimeoutException) { return false; }
         }
 
-        public async Task<bool> SetGainAsync(double gain, CancellationToken token)
+        public async Task<bool> SetGainAsync(double gain, CancellationToken token, bool monitorPlayback = false)
         {
-            var playing = await EvaluateAsync($"video.volume = {gain.ToString(CultureInfo.InvariantCulture)};", false, token) == "playing";
+            var action = $"video.volume = {gain.ToString(CultureInfo.InvariantCulture)};";
+            if (monitorPlayback)
+            {
+                action += """
+                    const now = performance.now();
+                    const lastPosition = video.dataset.karaokeIdleFadePosition;
+                    if (lastPosition === undefined || video.currentTime - Number(lastPosition) >= 0.02) {
+                        video.dataset.karaokeIdleFadePosition = String(video.currentTime);
+                        video.dataset.karaokeIdleFadeLastAdvance = String(now);
+                    } else if (now - Number(video.dataset.karaokeIdleFadeLastAdvance) > 350) {
+                        return 'loading';
+                    }
+                    """;
+            }
+            var playing = await EvaluateAsync(action, false, token) == "playing";
             token.ThrowIfCancellationRequested();
             if (Core is { } core) core.IsMuted = !playing || gain == 0;
             return playing;
