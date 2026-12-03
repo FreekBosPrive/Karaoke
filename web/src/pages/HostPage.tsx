@@ -46,7 +46,7 @@ export function HostPage() {
     <Shell title="Karaoke • Host">
       <HostGate>
         <section className="grid gap-4 md:grid-cols-2">
-          <PartyModeControls />
+          <PartyModeControls karaokePlaying={state.isPlaying} lastPerformanceId={state.lastPerformance?.id} />
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="text-xs uppercase tracking-widest text-white/50">Controls</div>
             <div className="mt-3 flex flex-wrap gap-2">

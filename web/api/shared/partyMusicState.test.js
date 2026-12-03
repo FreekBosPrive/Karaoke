@@ -82,3 +82,13 @@ test('guest requests require the current pre-party playlist and limit duplicates
   assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'device', 'Guest'), second)
   assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'other', 'Other').queue.length, 3)
 })
+
+test('switching directly between party modes does not interrupt an active music video', () => {
+  let state = setModeEnabled(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'after-party', true)
+  state = selectPlaylist(changeMode(state, 'pre-party'), 'seventies')
+  state = startNextPartyVideo(enqueuePartyVideo(state, { id: 'song', videoId: 'abcdefghijk' }))
+  const after = changeMode(state, 'after-party')
+  assert.equal(after.playbackId, state.playbackId)
+  assert.ok(after.afterPartyId)
+  assert.equal(changeMode(after, 'karaoke').playbackId, null)
+})

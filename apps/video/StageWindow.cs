@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -304,9 +305,16 @@ internal sealed class StageWindow : Window
         }
         if (type == "party.stop" && partyPlaybackId is not null)
         {
-            partyPlaybackId = null;
-            reportTiming = false;
-            player.Stop();
+            if (data.TryGetProperty("fade", out var fade) && fade.ValueKind == JsonValueKind.True)
+            {
+                _ = FadePartyPlaybackAsync(player, partyPlaybackId);
+            }
+            else
+            {
+                partyPlaybackId = null;
+                reportTiming = false;
+                player.Stop();
+            }
         }
         if (type == "stop")
         {
@@ -347,6 +355,12 @@ internal sealed class StageWindow : Window
         value = 0;
         return data.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.Number &&
             property.TryGetInt32(out value) && value is >= 0 and <= 100;
+    }
+
+    private async Task FadePartyPlaybackAsync(YouTubePlayer player, string entryId)
+    {
+        await player.FadeOutAsync();
+        if (partyPlaybackId == entryId) partyPlaybackId = null;
     }
 
     private void ReportPlayback(string type, string entryId, string? message)

@@ -219,3 +219,12 @@ The host selects from a fixed list of themes (e.g., 70s, Christmas, New-year). T
 - CI/CD required.
 - Deploy on push to `main` (production only).
 
+## 13) Optional party modes
+
+- Karaoke is the default. Pre-party and After-party are separately enabled in Host → Event mode. Disabling the active mode immediately selects Karaoke on the host and stops party playback as Stage receives the update. A live karaoke performance always takes precedence on Stage.
+- Pre-party uses the selected curated playlist. Guests can request the original music videos from their phones without signing in. The server verifies each selection, rejects duplicate pending tracks, and allows up to two pending requests per browser identity.
+- The host starts the party queue on Windows Stage. Videos advance in order; an unavailable video is skipped. A direct switch between party modes continues the current party track. The host can fade out the current video for manual Spotify playback; resuming starts the next queued video, not the interrupted one.
+- After-party displays the full standings (each singer’s best score, earliest performance wins a tie), gold/silver/bronze podium and one-time facts from the karaoke session. Overlays leave playback running. The host can display or hide a regular or full-screen leaderboard manually and set the automatic interval, measured after the preceding overlay (120 seconds by default).
+- The host may replay any playable song from the winning singer’s performance history as an unscored encore. Stage highlights the performer with gold lighting, spotlights and fireworks around the edges so the lyrics remain readable. The encore changes neither the score nor the history; when it ends, the next party track plays if one is queued.
+- The curated catalog uses `KaraokePartySongs`; party settings and its queue use `karaokepartymusic`. Party music does not write to the karaoke catalog or change karaoke scoring, history, or queue state.
+

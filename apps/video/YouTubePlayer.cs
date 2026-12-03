@@ -14,6 +14,7 @@ internal sealed class YouTubePlayer
     private readonly Action<string, double, double> reportProgress;
     private CancellationTokenSource? active;
     private string? activeEntryId;
+    private Stopwatch? fadeClock;
 
     public int Volume { get; set; } = 80;
 
@@ -39,12 +40,21 @@ internal sealed class YouTubePlayer
 
     public void Stop()
     {
+        fadeClock = null;
         if (active is null) return;
         active.Cancel();
         active = null;
         activeEntryId = null;
         core.IsMuted = true;
         _ = PauseAsync();
+    }
+
+    public async Task FadeOutAsync()
+    {
+        if (active is not { } playback) return;
+        var clock = fadeClock = Stopwatch.StartNew();
+        await Task.Delay(900);
+        if (ReferenceEquals(active, playback) && ReferenceEquals(fadeClock, clock)) Stop();
     }
 
     private async Task PauseAsync()
@@ -66,9 +76,11 @@ internal sealed class YouTubePlayer
             while (true)
             {
                 token.ThrowIfCancellationRequested();
+                var clockFade = fadeClock;
+                var volume = clockFade is null ? Volume : (int)(Volume * Math.Max(0, 1 - clockFade.Elapsed.TotalMilliseconds / 900));
                 var response = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", JsonSerializer.Serialize(new
                 {
-                    expression = PlayerScript(youtubeId, Volume),
+                    expression = PlayerScript(youtubeId, volume),
                     userGesture = !ready,
                     returnByValue = true,
                 })).WaitAsync(TimeSpan.FromSeconds(8), token);

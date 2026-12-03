@@ -85,6 +85,8 @@ test('host, guest, and leased Stage share only party state and disabling returns
     listSongs: async partition => partition === 'seventies' ? videos : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
     ownsStage: async id => id === 'leased_stage',
+    readKaraoke: async () => ({ history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
+      finishedAt: '2026-12-03T20:00:00Z', song: { title: 'Winner’s song', youtubeId: 'cdefghijklm' } }] }),
   }
   const host = { 'x-ms-client-principal': Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails: process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de' })).toString('base64') }
   const call = async (method, body, headers = {}, query) => {
@@ -116,4 +118,24 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal(disabled.playbackId, null)
   assert.equal(disabled.queue.length, 1)
   assert.equal((await call('GET', undefined, {}, { view: 'guest' })).body.open, false)
+  await action({ type: 'mode.setEnabled', mode: 'after-party', enabled: true })
+  const after = (await action({ type: 'mode.set', mode: 'after-party' })).body.state
+  const results = { view: 'results', session: after.afterPartyId }
+  const stageHeaders = { 'x-karaoke-viewer': 'leased_stage' }
+  assert.equal((await call('GET', undefined, {}, results)).status, 403)
+  assert.equal((await call('GET', undefined, stageHeaders, { ...results, session: 'old_session' })).status, 409)
+  const standings = (await call('GET', undefined, stageHeaders, results)).body.standings
+  assert.deepEqual(standings, [{ id: 'performance_1', singerName: 'Winner', songTitle: 'Winner’s song', score: 42 }])
+  assert.equal((await call('GET', undefined, {}, { view: 'encores' })).status, 403)
+  assert.equal((await call('GET', undefined, host, { view: 'encores' })).body.encore.length, 1)
+  assert.equal((await call('POST', { type: 'overlay.show', kind: 'fullscreen' })).status, 403)
+  assert.equal((await action({ type: 'overlay.show', kind: 'fullscreen' })).body.state.overlay.kind, 'fullscreen')
+  assert.equal((await action({ type: 'overlay.interval', seconds: 1 })).status, 400)
+  assert.equal((await action({ type: 'encore.start', performanceId: 'not_the_winner' })).status, 409)
+  const encore = (await action({ type: 'encore.start', performanceId: 'performance_1' })).body.state.encore
+  assert.equal(encore.youtubeId, 'cdefghijklm')
+  const resume = await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })
+  assert.equal(resume.body.state.encore, null)
+  assert.equal(resume.body.state.nowPlayingId, disabled.queue[0].id)
+  assert.equal((await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })).body.changed, false)
 })

@@ -142,7 +142,7 @@ export function ArtistPage() {
           </NavLink>
         ))}
       </nav>
-      {pathname === '/' && <GuestPartyLink />}
+      {pathname === '/' && !state.isPlaying && <GuestPartyLink />}
       {readyEntry && readyToken && (
         <ReadyNotice
           key={readyToken}

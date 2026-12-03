@@ -3,8 +3,9 @@ import { uuid } from '../state/util'
 
 type Mode = 'pre-party' | 'karaoke' | 'after-party'
 type OptionalMode = Exclude<Mode, 'karaoke'>
-type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; spotifyTakeover: boolean; nowPlayingId: string | null; queue: { id: string; videoId: string }[] }
-type PartyMusicResponse = { state: PartyMusicState; revision: number }
+type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; spotifyTakeover: boolean; nowPlayingId: string | null; overlayInterval?: number; encore?: Encore | null; queue: { id: string; videoId: string }[] }
+type Encore = { id: string; singerName: string; songTitle: string }
+type PartyMusicResponse = { state: PartyMusicState; revision: number; changed?: boolean }
 type Song = { videoId: string; title: string; artist: string }
 
 const modes: { value: Mode; label: string }[] = [
@@ -13,7 +14,7 @@ const modes: { value: Mode; label: string }[] = [
   { value: 'after-party', label: 'After-party' },
 ]
 
-export function PartyModeControls() {
+export function PartyModeControls({ karaokePlaying, lastPerformanceId }: { karaokePlaying: boolean; lastPerformanceId?: string }) {
   const [data, setData] = useState<PartyMusicResponse | null>(null)
   const [error, setError] = useState('')
   const [unavailable, setUnavailable] = useState(false)
@@ -21,6 +22,9 @@ export function PartyModeControls() {
   const [songs, setSongs] = useState<Song[]>([])
   const [search, setSearch] = useState('')
   const [catalogStatus, setCatalogStatus] = useState('')
+  const [encores, setEncores] = useState<Encore[]>([])
+  const [encoreError, setEncoreError] = useState(false)
+  const afterParty = data?.state.mode === 'after-party'
   const playlist = data?.state.mode !== 'karaoke' ? data?.state.playlistId : null
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -63,7 +67,26 @@ export function PartyModeControls() {
     return () => { lifetime.abort(); window.clearInterval(timer) }
   }, [playlist])
 
-  const send = async (action: object) => {
+  useEffect(() => {
+    if (!afterParty || karaokePlaying) return
+    const lifetime = new AbortController()
+    const load = async () => {
+      try {
+        const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(8000)])
+        const response = await fetch('/api/party-music?view=encores', { cache: 'no-store', signal })
+        if (!response.ok) throw new Error('Encore choices unavailable')
+        const { encore } = await response.json() as { encore: Encore[] }
+        if (!lifetime.signal.aborted) { setEncores(encore); setEncoreError(false) }
+      } catch {
+        if (!lifetime.signal.aborted) { setEncores([]); setEncoreError(true) }
+      }
+    }
+    void load()
+    const timer = window.setInterval(() => void load(), 15_000)
+    return () => { lifetime.abort(); window.clearInterval(timer) }
+  }, [afterParty, karaokePlaying, lastPerformanceId])
+
+  const send = async (action: { type: string; [key: string]: unknown }) => {
     setBusy(true)
     try {
       const response = await fetch('/api/party-music', {
@@ -74,7 +97,7 @@ export function PartyModeControls() {
       if (!response.ok) throw new Error('Party mode change rejected')
       const next = await response.json() as PartyMusicResponse
       setData(current => !current || next.revision >= current.revision ? next : current)
-      setError('')
+      setError(next.changed === false && ['encore.start', 'playback.startNext'].includes(action.type) ? 'Playback is already active or the selection is no longer available.' : '')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Party mode change failed')
     } finally {
@@ -103,7 +126,7 @@ export function PartyModeControls() {
           <button key={mode.value} type="button"
             className={`rounded-xl border px-4 py-2 font-semibold disabled:opacity-40 ${data?.state.mode === mode.value ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/10 bg-black/30 text-white'}`}
             aria-pressed={data?.state.mode === mode.value}
-            disabled={!data || busy || (mode.value !== 'karaoke' && !data.state.enabledModes?.[mode.value])}
+            disabled={!data || busy || (mode.value !== 'karaoke' && (karaokePlaying || !data.state.enabledModes?.[mode.value]))}
             onClick={() => void send({ type: 'mode.set', mode: mode.value })}>
             {mode.label}
           </button>
@@ -115,17 +138,43 @@ export function PartyModeControls() {
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || playlist === 'seventies'} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
             onClick={() => void send({ type: 'playlist.select', playlistId: 'seventies' })}>Select 1970s playlist</button>
-          <button type="button" disabled={busy || data.state.queue.length === 0 || data.state.spotifyTakeover || !!data.state.nowPlayingId}
+          <button type="button" disabled={busy || karaokePlaying || data.state.queue.length === 0 || data.state.spotifyTakeover || !!data.state.nowPlayingId || !!data.state.encore}
             className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
             onClick={() => void send({ type: 'playback.startNext' })}>Play party queue</button>
-          <button type="button" disabled={busy || !data.state.nowPlayingId} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
-            onClick={() => void send({ type: 'playback.stop' })}>Stop party video</button>
+          <button type="button" disabled={busy || (!data.state.nowPlayingId && !data.state.encore)} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
+            onClick={() => void send({ type: 'playback.stop' })}>{data.state.encore ? 'End encore' : 'Stop party video'}</button>
         </div>
         <button type="button" disabled={busy}
           className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white disabled:opacity-40"
           onClick={() => void send({ type: data.state.spotifyTakeover ? 'spotify.resume' : 'spotify.start' })}>
           {data.state.spotifyTakeover ? 'Resume party videos' : 'Spotify takeover'}
         </button>
+        {data.state.spotifyTakeover && <p role="status">Wait for Stage to fade out, then start Spotify manually. Stop Spotify before resuming the video queue.</p>}
+        {afterParty && <div className="space-y-3 rounded-xl border border-white/10 p-3">
+          <h3 className="font-semibold">After-party Stage</h3>
+          <div className="flex flex-wrap gap-2">
+            {([['leaderboard', 'Show leaderboard'], ['fullscreen', 'Full-screen leaderboard'], ['hide', 'Hide overlay']] as const).map(([kind, label]) =>
+              <button key={kind} type="button" disabled={busy || karaokePlaying || !!data.state.encore} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
+                onClick={() => void send({ type: 'overlay.show', kind })}>{label}</button>)}
+          </div>
+          <label className="block">Seconds between automatic overlays
+            <input key={data.state.overlayInterval} className="ml-2 w-24 rounded bg-black/40 px-2 py-1" type="number" min={15} max={600}
+              defaultValue={data.state.overlayInterval ?? 120} disabled={busy} onBlur={event => {
+                const seconds = event.currentTarget.valueAsNumber
+                if (event.currentTarget.validity.valid && Number.isInteger(seconds) && seconds !== (data.state.overlayInterval ?? 120)) void send({ type: 'overlay.interval', seconds })
+                else event.currentTarget.value = String(data.state.overlayInterval ?? 120)
+              }} />
+          </label>
+          <h3 className="font-semibold">Winner’s encore (unscored)</h3>
+          {data.state.encore && <p>Playing: {data.state.encore.singerName} — {data.state.encore.songTitle}</p>}
+          {encoreError && <p role="status">Encore choices unavailable; retrying.</p>}
+          {!encoreError && encores.length === 0 && <p>No completed winner’s songs yet.</p>}
+          <div className="flex flex-wrap gap-2">
+            {encores.map(performance => <button key={performance.id} type="button" disabled={busy || karaokePlaying || data.state.spotifyTakeover}
+              className="rounded-lg bg-amber-300 px-3 py-1 text-black disabled:opacity-40"
+              onClick={() => void send({ type: 'encore.start', performanceId: performance.id })}>{performance.singerName} — {performance.songTitle}</button>)}
+          </div>
+        </div>}
         {playlist === 'seventies' && <>
           <label className="block">Search 1970s party songs
             <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="ml-2 rounded-lg bg-black/40 px-2 py-1" />
