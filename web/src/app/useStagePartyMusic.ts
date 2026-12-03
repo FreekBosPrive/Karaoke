@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getStageBridge, type StageIdleEvent, type StagePlaybackEvent } from './stageBridge'
+import { sendPlaybackProgress } from '../state/store'
 
 export type PartyState = {
   mode: 'karaoke' | 'pre-party' | 'after-party'
@@ -79,6 +80,7 @@ export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
     }
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
       if (!data || !('entryId' in data) || data.entryId !== playbackId) return
+      if (data.type === 'party.progress' && !finished) sendPlaybackProgress(data, viewerId, 'party.progress')
       if (data.type === 'party.ready') setVisible({ playbackId })
       if ((data.type === 'party.ended' || data.type === 'party.error') && !finished) {
         finished = true

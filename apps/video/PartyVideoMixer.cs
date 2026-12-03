@@ -12,6 +12,7 @@ internal sealed class PartyVideoMixer
     private readonly Deck main;
     private readonly Deck? alternate;
     private readonly Action<string, string, string?, string?> reportParty;
+    private readonly Action<string, double, double> reportPartyProgress;
     private Track? current;
     private Track? next;
     private bool stopping;
@@ -30,9 +31,10 @@ internal sealed class PartyVideoMixer
 
     public PartyVideoMixer(Border mainLayer, CoreWebView2 mainCore, Border otherLayer, CoreWebView2? otherCore,
         Action<string, string, string?> reportKaraoke, Action<string, double, double> reportKaraokeProgress,
-        Action<string, string, string?, string?> reportParty)
+        Action<string, string, string?, string?> reportParty, Action<string, double, double> reportPartyProgress)
     {
         this.reportParty = reportParty;
+        this.reportPartyProgress = reportPartyProgress;
         main = CreateDeck(mainLayer, mainCore, reportKaraoke, reportKaraokeProgress);
         if (otherCore is not null) alternate = CreateDeck(otherLayer, otherCore, null, null);
         Show(main);
@@ -51,7 +53,7 @@ internal sealed class PartyVideoMixer
             (entryId, position, duration) =>
             {
                 if (current is null) reportKaraokeProgress?.Invoke(entryId, position, duration);
-                else OnProgress(deck, duration - position);
+                else OnProgress(deck, position, duration);
             });
         deck = new Deck(layer, player);
         return deck;
@@ -128,9 +130,17 @@ internal sealed class PartyVideoMixer
         if (ReferenceEquals(current, outgoing) && stopping) Stop();
     }
 
-    private void OnProgress(Deck deck, double remaining)
+    private void OnProgress(Deck deck, double position, double duration)
     {
-        if (stopping || current is not { } outgoing || outgoing.Deck != deck || outgoing.Terminal is not null) return;
+        if (stopping || current is not { } outgoing) return;
+        var target = next is { Replacement: true } replacement ? replacement : outgoing;
+        if (target.Deck == deck && target.Terminal is null && Stopwatch.GetTimestamp() >= target.NextProgressAt)
+        {
+            target.NextProgressAt = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * 0.85);
+            reportPartyProgress(target.PlaybackId, position, duration);
+        }
+        if (outgoing.Deck != deck || outgoing.Terminal is not null) return;
+        var remaining = duration - position;
         outgoing.Remaining = remaining;
         if (remaining > FadeSeconds + 0.35 || remaining < 0.15 || next is not { Started: false, Terminal: null } incoming || !incoming.Deck.Player.IsCued) return;
         incoming.Started = true;
@@ -248,6 +258,7 @@ internal sealed class PartyVideoMixer
         public string YouTubeId { get; } = youtubeId;
         public string? QueueId { get; } = queueId;
         public double Remaining { get; set; }
+        public long NextProgressAt { get; set; }
         public bool Started { get; set; }
         public bool Mixing { get; set; }
         public bool Replacement { get; set; }

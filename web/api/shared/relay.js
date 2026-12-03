@@ -196,9 +196,12 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
         return
       }
       if (message.type === 'probe') { send(socket, { type: 'pong' }); return }
-      if (message.type === 'progress') {
-        const { entryId, position, duration, viewerId } = message
-        if (socket.identity.role !== 'video' || !validId(viewerId) || !latest?.state.isPlaying || latest.state.nowPlayingEntryId !== entryId ||
+      if (message.type === 'progress' || message.type === 'party.progress') {
+        const { type, entryId, position, duration, viewerId } = message
+        const matchesPlayback = () => type === 'party.progress'
+          ? latest?.state.isPlaying === false
+          : latest?.state.isPlaying && latest.state.nowPlayingEntryId === entryId
+        if (socket.identity.role !== 'video' || !validId(viewerId) || !validId(entryId) || !matchesPlayback() ||
             !Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0 || position < 0 || position > duration) return
         const now = Date.now()
         if (now - lastProgressAt < 500) return
@@ -206,10 +209,9 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
         if (!viewerCheck || viewerCheck.viewerId !== viewerId || viewerCheck.expiresAt <= now) {
           viewerCheck = { viewerId, expiresAt: now + 8000, allowed: getTable().then(table => isViewer(table, viewerId)).catch(() => false) }
         }
-        if (!(await viewerCheck.allowed) || lastProgressAt !== now || socket.readyState !== WebSocket.OPEN ||
-            !latest.state.isPlaying || latest.state.nowPlayingEntryId !== entryId) return
+        if (!(await viewerCheck.allowed) || lastProgressAt !== now || socket.readyState !== WebSocket.OPEN || !matchesPlayback()) return
         for (const host of sockets.clients) {
-          if (host.identity?.role === 'host') send(host, { type: 'progress', entryId, position, duration })
+          if (host.identity?.role === 'host') send(host, { type, entryId, position, duration })
         }
         return
       }

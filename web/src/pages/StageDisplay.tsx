@@ -311,13 +311,13 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       setIdleLabel(null)
     }
   }, [bridge, idleEnabled])
-  const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' }>>()
+  const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' | 'party.progress' }>>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
 
   useEffect(() => {
     if (!entryId || !youtubeId) return
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
-      if (!data || data.type === 'idleTrack' || data.entryId !== entryId) return
+      if (!data || data.type === 'idleTrack' || data.type === 'party.progress' || data.entryId !== entryId) return
       if (data.type === 'progress') sendPlaybackProgress(data, viewerId)
       else setEvent(data)
     }

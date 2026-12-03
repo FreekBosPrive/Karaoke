@@ -281,11 +281,12 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
 
   assert.equal(await changeViewer(table, 'stage-lease', false), true)
   const timing = { type: 'progress', entryId: secondId, viewerId: 'stage-lease', position: 11.5, duration: 180 }
+  const partyTiming = { ...timing, type: 'party.progress', entryId: 'party-playback' }
   const hostTiming = []
   const publicTiming = []
   const collectTiming = target => bytes => {
     const message = JSON.parse(bytes)
-    if (message.type === 'progress') target.push(message)
+    if (message.type === 'progress' || message.type === 'party.progress') target.push(message)
   }
   host.client.on('message', collectTiming(hostTiming))
   artists[0].client.on('message', collectTiming(publicTiming))
@@ -298,6 +299,7 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   const delivered = receive(host.client, message => message.type === 'progress')
   video.client.send(JSON.stringify({ ...timing, entryId: first }))
   video.client.send(JSON.stringify({ ...timing, duration: 0 }))
+  video.client.send(JSON.stringify(partyTiming))
   video.client.send(JSON.stringify(timing))
   assert.deepEqual(await delivered, expectedTiming)
   assert.equal(writes, beforeTiming)
@@ -313,6 +315,15 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   video.client.send(JSON.stringify({ type: 'probe' }))
   await pong
   assert.deepEqual(hostTiming, [expectedTiming])
+  const beforePartyTiming = writes
+  const deliveredPartyTiming = receive(host.client, message => message.type === 'party.progress')
+  artists[0].client.send(JSON.stringify(partyTiming))
+  video.client.send(JSON.stringify({ ...partyTiming, position: 181 }))
+  video.client.send(JSON.stringify(partyTiming))
+  const expectedPartyTiming = { ...expectedTiming, type: 'party.progress', entryId: partyTiming.entryId }
+  assert.deepEqual(await deliveredPartyTiming, expectedPartyTiming)
+  assert.deepEqual(hostTiming, [expectedTiming, expectedPartyTiming])
+  assert.equal(writes, beforePartyTiming)
   assert.deepEqual(publicTiming, [])
   assert.ok(performance.now() - presenceStarted >= 5900, 'artists stay listed until two heartbeats are missed')
 })

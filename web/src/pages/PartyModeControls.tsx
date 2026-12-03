@@ -4,6 +4,7 @@ import type { Encore, Mode, OptionalMode, useHostParty } from '../app/useHostPar
 import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
 import { SortableQueue } from '../ui/SortableQueue'
+import { SongProgress } from '../ui/SongProgress'
 
 type Song = { videoId: string; title: string; artist: string }
 
@@ -125,7 +126,10 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                   onClick={() => { if (playbackId) void send({ type: 'playback.skip', playbackId }) }}>Skip</button>
               </div>
             </div>
-            {nowPlaying && <p className="rounded-lg bg-emerald-400/10 px-3 py-2"><strong>Playing:</strong> {labels.get(nowPlaying.videoId) ?? nowPlaying.videoId}</p>}
+            {nowPlaying && playbackId && <div className="rounded-lg bg-emerald-400/10 px-3 py-2">
+              <p><strong>Playing:</strong> {labels.get(nowPlaying.videoId) ?? nowPlaying.videoId}</p>
+              <SongProgress entryId={playbackId} party />
+            </div>}
             {pending.length === 0 ? <p className="text-white/60">No upcoming songs.</p> : (
               <SortableQueue aria-labelledby="party-queue-title" queue={pending} onReorder={reorder} disabled={busy}
                 getLabel={entry => labels.get(entry.videoId) ?? entry.videoId}
@@ -164,7 +168,10 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                 }} />
             </label>
             <h3 className="font-semibold">Winner’s encore (unscored)</h3>
-            {data.state.encore && <p>Playing: {data.state.encore.singerName} — {data.state.encore.songTitle}</p>}
+            {data.state.encore && <div>
+              <p>Playing: {data.state.encore.singerName} — {data.state.encore.songTitle}</p>
+              <SongProgress entryId={data.state.encore.playbackId} party />
+            </div>}
             {encoreError && <p role="status">Encore choices unavailable; retrying.</p>}
             {!encoreError && encores.length === 0 && <p>No completed winner’s songs yet.</p>}
             <div className="flex flex-wrap gap-2">

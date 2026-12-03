@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SortableQueue } from '../ui/SortableQueue'
 import { HostModeStatus } from './PartyModeControls'
-import { useKaraokeActions, useKaraokeState, usePlaybackProgress, useRealtimePresence } from '../state/store'
+import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
+import { SongProgress } from '../ui/SongProgress'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
 import { THEMES } from '../theme/themes'
 import type { KaraokeAction, KaraokeState } from '../state/types'
@@ -113,20 +114,6 @@ export function HostPage() {
           <HostHistory state={state} />
         </section>
     </>
-  )
-}
-
-function SongProgress({ entryId }: { entryId?: string }) {
-  const progress = usePlaybackProgress()
-  const timing = entryId && progress?.entryId === entryId ? progress : undefined
-  const seconds = timing ? Math.ceil(timing.duration - timing.position) : 0
-  const time = entryId && !timing ? '--:--' : `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-
-  return (
-    <div className="mt-3 flex items-center gap-3">
-      <progress aria-label="Song playback progress" className="h-2 min-w-0 flex-1 accent-[var(--accent-a)]" max={timing?.duration ?? 1} value={timing?.position ?? 0} />
-      <span className="font-mono text-sm tabular-nums text-white/80" aria-label={entryId && !timing ? 'Waiting for playback time from Karaoke Stage' : `${time} remaining`}>{time}</span>
-    </div>
   )
 }
 

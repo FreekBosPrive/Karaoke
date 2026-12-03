@@ -100,7 +100,7 @@ internal sealed class StageWindow : Window
                 catch (Exception error) { System.Diagnostics.Trace.TraceWarning($"Party video crossfade unavailable: {error.Message}"); }
                 if (closed) return;
                 partyMixer = new PartyVideoMixer(videoLayer, video.CoreWebView2, alternateLayer, alternateVideo.CoreWebView2,
-                    ReportPlayback, ReportPlaybackProgress, ReportPartyPlayback);
+                    ReportPlayback, ReportPlaybackProgress, ReportPartyPlayback, ReportPartyProgress);
                 browserEnvironment = environment;
                 boom = OpenCue("Boom.mp3");
                 applause = OpenCue("Applause.mp3");
@@ -391,5 +391,11 @@ internal sealed class StageWindow : Window
     {
         if (reportTiming && !closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
             core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "progress", entryId, position, duration }));
+    }
+
+    private void ReportPartyProgress(string entryId, double position, double duration)
+    {
+        if (!closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "party.progress", entryId, position, duration }));
     }
 }

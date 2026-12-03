@@ -17,10 +17,12 @@ const listeners = new Set<() => void>()
 const presenceListeners = new Set<() => void>()
 const progressListeners = new Set<() => void>()
 let progress: PlaybackProgress | undefined
+let partyProgress: PlaybackProgress | undefined
 type PartySnapshot = { revision: number; serverTime?: number; state: Omit<KaraokeState, 'catalog'> }
 type Person = { deviceId: string; displayName: string }
 type RealtimeStatus = 'connecting' | 'live' | 'offline' | 'legacy'
-type LiveMessage = ({ type: 'state' } & PartySnapshot) | ({ type: 'progress' } & PlaybackProgress) | { type: 'presence'; people: Person[] } | { type: 'pong' }
+type ProgressMessageType = 'progress' | 'party.progress'
+type LiveMessage = ({ type: 'state' } & PartySnapshot) | ({ type: ProgressMessageType } & PlaybackProgress) | { type: 'presence'; people: Person[] } | { type: 'pong' }
 let realtime = { status: (useServer ? 'connecting' : 'legacy') as RealtimeStatus, people: [] as Person[] }
 let socket: WebSocket | undefined
 let connecting = false
@@ -45,9 +47,10 @@ export function useRealtimePresence() {
   return useSyncExternalStore(subscribePresence, getRealtime)
 }
 
-function setPlaybackProgress(next?: PlaybackProgress) {
-  if (progress === next) return
-  progress = next
+function setPlaybackProgress(next?: PlaybackProgress, type: ProgressMessageType = 'progress') {
+  if ((type === 'party.progress' ? partyProgress : progress) === next) return
+  if (type === 'party.progress') partyProgress = next
+  else progress = next
   for (const listener of progressListeners) listener()
 }
 
@@ -56,13 +59,13 @@ function subscribePlaybackProgress(listener: () => void) {
   return () => progressListeners.delete(listener)
 }
 
-export function usePlaybackProgress() {
-  return useSyncExternalStore(subscribePlaybackProgress, () => progress)
+export function usePlaybackProgress(type: ProgressMessageType = 'progress') {
+  return useSyncExternalStore(subscribePlaybackProgress, () => type === 'party.progress' ? partyProgress : progress)
 }
 
-export function sendPlaybackProgress({ entryId, position, duration }: PlaybackProgress, viewerId: string) {
+export function sendPlaybackProgress({ entryId, position, duration }: PlaybackProgress, viewerId: string, type: ProgressMessageType = 'progress') {
   if (realtime.status === 'live' && socket?.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ type: 'progress', entryId, position, duration, viewerId }))
+    socket.send(JSON.stringify({ type, entryId, position, duration, viewerId }))
   }
 }
 
@@ -185,6 +188,8 @@ async function connectRealtime() {
         updateRealtime(realtime.status, message.people)
       } else if (message.type === 'progress') {
         if (state.isPlaying && state.nowPlayingEntryId === message.entryId) setPlaybackProgress(message)
+      } else if (message.type === 'party.progress') {
+        setPlaybackProgress(message, message.type)
       } else if (message.type === 'pong') {
         window.clearTimeout(probeTimer)
       }
@@ -196,6 +201,7 @@ async function connectRealtime() {
       window.clearTimeout(probeTimer)
       socket = undefined
       setPlaybackProgress()
+      setPlaybackProgress(undefined, 'party.progress')
       retryRealtime()
     })
   } catch {

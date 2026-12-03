@@ -5,7 +5,7 @@ export type StagePlaybackEvent = {
   entryId: string
   message?: string
   handoffId?: string | null
-} | ({ type: 'progress' } & PlaybackProgress)
+} | ({ type: 'progress' } & PlaybackProgress) | ({ type: 'party.progress' } & PlaybackProgress)
 
 export type StageIdleEvent = { type: 'idleTrack'; label: string | null }
 
