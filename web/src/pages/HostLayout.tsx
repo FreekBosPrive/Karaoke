@@ -108,6 +108,20 @@ function AddYouTubeVideo() {
   const [destination, setDestination] = useState('karaoke')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  async function lookup() {
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/catalog?view=video&url=' + encodeURIComponent(url), { credentials: 'include', cache: 'no-store' })
+      if (!response.ok) throw new Error('Could not read YouTube metadata.')
+      const data = await response.json() as { title?: string; artist?: string }
+      if (data.title) setTitle(data.title.slice(0, 200))
+      if (data.artist) setArtist(data.artist.slice(0, 200))
+      if (!data.title) setMessage('Metadata unavailable. Enter title and artist manually.')
+      else setMessage('Title and channel loaded. Check the artist before saving.')
+    } catch { setMessage('Metadata unavailable. Enter title and artist manually.') }
+    finally { setBusy(false) }
+  }
   async function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
@@ -130,6 +144,7 @@ function AddYouTubeVideo() {
     <summary className="cursor-pointer font-semibold">Add YouTube video</summary>
     <form onSubmit={event => void add(event)} className="mt-3 grid gap-3">
       <label>YouTube URL<input type="url" required value={url} onChange={event => setUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="mt-1 w-full rounded-lg bg-black/40 p-2" /></label>
+      <button type="button" disabled={busy || !url} onClick={() => void lookup()} className="rounded-lg border border-white/20 p-2 disabled:opacity-40">Auto-fill title and channel</button>
       <label>Title<input required maxLength={200} value={title} onChange={event => setTitle(event.target.value)} className="mt-1 w-full rounded-lg bg-black/40 p-2" /></label>
       <label>Artist<input required maxLength={200} value={artist} onChange={event => setArtist(event.target.value)} className="mt-1 w-full rounded-lg bg-black/40 p-2" /></label>
       <label>Catalog<select value={destination} onChange={event => setDestination(event.target.value)} className="mt-1 w-full rounded-lg bg-black/40 p-2"><option value="karaoke">Karaoke</option><option value="seventies">1970s party playlist</option></select></label>
