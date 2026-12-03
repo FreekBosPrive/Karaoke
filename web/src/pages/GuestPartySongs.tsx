@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DeviceIdentity } from '../app/useDeviceIdentity'
 import { partyEndpoint, partyFetch } from '../app/useGuestPartyStatus'
+import { startSiteMutation } from '../app/siteRelease'
 import { PartySongPopularity, type PartySong } from '../ui/PartySongPopularity'
 
 type Playlist = { open: boolean; songs: PartySong[] }
@@ -35,6 +36,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
   const request = async (videoId: string) => {
     const requestedBy = displayName.trim().slice(0, 80)
     if (!requestedBy) { setMessage('Set your display name before requesting a track.'); return }
+    const done = startSiteMutation()
     setBusy(true)
     try {
       await partyFetch(partyEndpoint, {
@@ -44,7 +46,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
       setSubmitted(videoId)
       setMessage('Added to the party queue.')
     } catch { setMessage('Couldn’t add that song. It may already be queued, requests may be closed, or you may have two requests waiting.') }
-    finally { setBusy(false) }
+    finally { done(); setBusy(false) }
   }
 
   const songsById = new Map(playlist?.songs.map(song => [song.videoId, song]))

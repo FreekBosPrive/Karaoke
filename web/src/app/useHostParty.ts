@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
+import { getState } from '../state/store'
+import { partyEndpoint, partyFetch } from './useGuestPartyStatus'
+import { refreshForRelease, startSiteMutation, withReleaseCheck, type ReleaseStatus } from './siteRelease'
 
 export type Mode = 'pre-party' | 'karaoke' | 'after-party'
 export type OptionalMode = Exclude<Mode, 'karaoke'>
 export type Encore = { id: string; singerName: string; songTitle: string }
 type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; nowPlayingId: string | null; playbackId: string | null; overlayInterval?: number; encore?: (Encore & { playbackId: string }) | null; queue: { id: string; videoId: string; requestedBy?: string }[] }
-type PartyMusicResponse = { state: PartyMusicState; revision: number; changed?: boolean }
+type PartyMusicResponse = { state: PartyMusicState; revision: number; changed?: boolean } & ReleaseStatus
 
 export function useHostParty() {
   const [data, setData] = useState<PartyMusicResponse | null>(null)
@@ -14,28 +17,42 @@ export function useHostParty() {
 
   useEffect(() => {
     const controller = new AbortController()
+    let pending = false
     const refresh = async () => {
+      if (document.hidden || pending) return
+      pending = true
       try {
-        const response = await fetch('/api/party-music', { credentials: 'include', cache: 'no-store', signal: controller.signal })
-        if (!response.ok) throw new Error('Party mode service unavailable')
-        const next = await response.json() as PartyMusicResponse
+        const next = await partyFetch(withReleaseCheck(partyEndpoint), { credentials: 'include', cache: 'no-store' }, controller.signal) as PartyMusicResponse
         if (!controller.signal.aborted) {
           setData(current => !current || next.revision >= current.revision ? next : current)
           setUnavailable(false)
+          refreshForRelease(next, getState().isPlaying)
         }
       } catch {
         if (!controller.signal.aborted) setUnavailable(true)
+      } finally {
+        pending = false
       }
     }
     void refresh()
     const interval = window.setInterval(() => void refresh(), 5000)
-    return () => { controller.abort(); window.clearInterval(interval) }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('online', refresh)
+    return () => {
+      controller.abort()
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('online', refresh)
+    }
   }, [])
 
   const send = useCallback(async (action: { type: string; [key: string]: unknown }) => {
+    const done = startSiteMutation()
     setBusy(true)
     try {
-      const response = await fetch('/api/party-music', {
+      const response = await fetch(partyEndpoint, {
         method: 'POST', credentials: 'include',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(action),
@@ -52,6 +69,7 @@ export function useHostParty() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Party mode change failed')
     } finally {
+      done()
       setBusy(false)
     }
   }, [])

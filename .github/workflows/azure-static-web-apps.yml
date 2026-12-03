@@ -55,12 +55,16 @@ jobs:
 
       - name: Build
         working-directory: web
-        run: npm run build
+        env:
+          VITE_KARAOKE_RELEASE: ${{ github.sha }}
+        run: |
+          npm run build
+          jq -n --arg release "$VITE_KARAOKE_RELEASE" '{release: $release}' > api/generated/release.json
 
-      - name: Verify the catalog and realtime relay
+      - name: Verify the catalog, realtime relay, and party status
         run: |
           npm ci --omit=dev --prefix web/api
-          node --test web/api/shared/catalogTable.test.js web/api/shared/relay.test.js
+          node --test web/api/shared/catalogTable.test.js web/api/shared/relay.test.js web/api/party-music/index.test.js
 
       - name: Sign in to Azure for realtime deployment
         if: vars.KARAOKE_REALTIME_DEPLOY == 'true'
@@ -125,4 +129,15 @@ jobs:
             https://karaoke.freekbos.de/api/catalog | jq -e '.songs | type == "array"'
           curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 --max-time 15 \
             'https://karaoke.freekbos.de/api/catalog?view=originals' | jq -e '.songs | length >= 2 and all(.[]; .youtubeId and .title and .artist and (has("id") | not))'
+
+      - name: Verify the production release marker
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error --max-time 10 \
+              'https://karaoke.freekbos.de/api/party-music?view=guest-status' | jq -e --arg release "$GITHUB_SHA" '.release == $release'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
 

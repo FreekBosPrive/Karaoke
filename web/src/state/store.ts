@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { getDeviceId } from '../app/useDeviceIdentity'
 import { getStageBridge } from '../app/stageBridge'
+import { startSiteMutation } from '../app/siteRelease'
 import type { KaraokeAction, KaraokeState, PlaybackProgress, Song } from './types'
 import { sendPresenceHeartbeat, type PresenceHeartbeatPayload } from '../app/presence'
 import { createDefaultState, loadState, reduce, saveState, STORAGE_KEY } from './reducer'
@@ -249,6 +250,7 @@ export async function dispatch(action: KaraokeAction): Promise<boolean> {
     return !['reaction.send', 'playback.startEntry'].includes(action.type) || state !== previous
   }
 
+  const done = startSiteMutation()
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -264,6 +266,8 @@ export async function dispatch(action: KaraokeAction): Promise<boolean> {
     return res.ok
   } catch {
     return false
+  } finally {
+    done()
   }
 }
 

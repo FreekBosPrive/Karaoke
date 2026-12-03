@@ -17,6 +17,7 @@ This document defines how the project is expected to be managed in GitHub.
 
 - Workflows live in `.github/workflows/`.
 - The workflows implement production deployment on push to `main`.
+- The production workflow embeds the commit SHA in the website and its status API, and verifies the API reports the expected SHA after deployment. Artist and host pages detect a different SHA in their existing status checks and reload the current URL when visible, online, and idle from karaoke scoring and pending writes. The Windows Stage does not auto-refresh. Tabs running a build without release detection need one manual reload.
 
 ## Secrets/variables
 

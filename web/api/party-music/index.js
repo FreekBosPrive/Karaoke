@@ -11,7 +11,13 @@ const { getPresenceTable } = require('../shared/presenceTable')
 const { isViewer, readParty } = require('../shared/partyTable')
 const { afterPartyResults } = require('../shared/afterPartyResults')
 
+let deployedRelease
+try { deployedRelease = require('../generated/release.json').release } catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND') throw error
+}
+
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
+const validRelease = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)
 const guestOpen = state => canRequestPartySongs(state, 'seventies')
 const publicState = state => ({ ...state, queue: state.queue.map(({ id, videoId }) => ({ id, videoId })) })
 
@@ -79,6 +85,7 @@ async function handlePartyMusic(context, req, {
   lookupSong = findPartySong,
   ownsStage = async viewerId => isViewer(await getPresenceTable(), viewerId),
   readKaraoke = async () => (await readParty(await getPresenceTable())).state,
+  release = deployedRelease,
 } = {}) {
   const reply = (status, body) => {
     context.res = {
@@ -86,6 +93,13 @@ async function handlePartyMusic(context, req, {
       headers: { 'cache-control': 'no-store', 'content-type': 'application/json' },
       body: JSON.stringify(body),
     }
+  }
+  const releaseStatus = async () => {
+    if (!validRelease(release)) return {}
+    const installed = req.query?.release
+    if (!validRelease(installed) || installed === release) return { release }
+    try { return { release, refreshReady: (await readKaraoke()).isPlaying === false } }
+    catch { return { release, refreshReady: false } }
   }
 
   try {
@@ -118,10 +132,11 @@ async function handlePartyMusic(context, req, {
       if (req.query?.view === 'guest-status') {
         const open = guestOpen(state)
         const nowPlayingVideoId = open ? state.queue.find(entry => entry.id === state.nowPlayingId)?.videoId ?? null : null
-        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [], nowPlayingVideoId })
+        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [], nowPlayingVideoId, ...await releaseStatus() })
         return
       }
-      reply(200, { state: isHost(req) ? state : publicState(state), revision })
+      const host = isHost(req)
+      reply(200, { state: host ? state : publicState(state), revision, ...(host ? await releaseStatus() : {}) })
       return
     }
     if (req.method !== 'POST') { reply(405, { error: 'method_not_allowed' }); return }

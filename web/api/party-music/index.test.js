@@ -81,6 +81,41 @@ test('host queue action accepts valid YouTube identifiers and rejects malformed 
   assert.equal(handler.transition({ ...action, requestedBy: 'x'.repeat(81) }), null)
 })
 
+test('only an outdated artist or host status request checks whether Karaoke is idle', async () => {
+  const release = 'a'.repeat(40)
+  const old = 'b'.repeat(40)
+  const host = { 'x-ms-client-principal': Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails: process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de' })).toString('base64') }
+  let playing = true
+  let unavailable = false
+  let reads = 0
+  const deps = {
+    release,
+    getTable: async () => ({ getEntity: async () => { throw Object.assign(new Error('not found'), { statusCode: 404 }) } }),
+    readKaraoke: async () => {
+      reads++
+      if (unavailable) throw new Error('Karaoke unavailable')
+      return { isPlaying: playing }
+    },
+  }
+  const status = async (query, headers = {}) => {
+    const context = {}
+    await handler.handlePartyMusic(context, { method: 'GET', headers, query }, deps)
+    assert.equal(context.res.status, 200)
+    assert.equal(context.res.headers['cache-control'], 'no-store')
+    return JSON.parse(context.res.body)
+  }
+  assert.equal((await status({ view: 'guest-status' })).release, release)
+  assert.equal((await status({ view: 'guest-status', release })).refreshReady, undefined)
+  assert.equal((await status({ release: old })).release, undefined)
+  assert.equal(reads, 0)
+  assert.equal((await status({ view: 'guest-status', release: old })).refreshReady, false)
+  playing = false
+  assert.equal((await status({ release: old }, host)).refreshReady, true)
+  unavailable = true
+  assert.equal((await status({ view: 'guest-status', release: old })).refreshReady, false)
+  assert.equal(reads, 3)
+})
+
 test('host, guest, and leased Stage share only party state and disabling returns to Karaoke', async () => {
   let row
   const table = {
@@ -99,6 +134,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   const videos = ['abcdefghijk', 'bcdefghijkl']
   let karaokePlaying = false
   const deps = {
+    release: null,
     getTable: async () => table,
     listSongs: async partition => partition === 'seventies' ? videos.map(videoId => ({ videoId })) : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
