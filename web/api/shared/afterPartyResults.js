@@ -24,22 +24,22 @@ function afterPartyResults(state) {
     counts.set(key, tally)
   }
   const [busiest, runnerUp] = [...counts.values()].sort((left, right) => right.count - left.count)
-  if (busiest?.count >= 2 && busiest.count > (runnerUp?.count ?? 0)) facts.push(`${busiest.name} took the mic ${busiest.count} times, more than anyone else.`)
+  if (busiest?.count >= 2 && busiest.count > (runnerUp?.count ?? 0)) facts.push(`${busiest.name} took the mic ${busiest.count} times — more than anyone else. At this point, just give them a key. 🎤`)
   if (completed.length >= 3) {
     const opener = consecutive[0]
     const closer = consecutive.at(-1)
     facts.push(singerKey(opener) === singerKey(closer)
-      ? `${closer.singerName} opened the show and came back for the final song.`
-      : `${opener.singerName} opened the show, and ${closer.singerName} got the last word.`)
+      ? `${closer.singerName} sang first AND last. Apparently the mic was a round-trip ticket. 🎟️`
+      : `${opener.singerName} opened the show. ${closer.singerName} closed it. The mic would like to thank both of its parents. 🎤`)
   }
   if (standings.length > 1 && standings[0].score - standings[1].score === 1)
-    facts.push(`${standings[0].singerName} edged out ${standings[1].singerName} by a single point!`)
+    facts.push(`${standings[0].singerName} beat ${standings[1].singerName} by ONE point. Even the scoreboard was sweating. 😅`)
   const [biggestTotal] = [...counts.values()].sort((left, right) => right.points - left.points)
   if (biggestTotal?.count >= 2 && biggestTotal.points > 0)
-    facts.push(`${biggestTotal.name} racked up ${biggestTotal.points.toLocaleString('en-US')} points across ${biggestTotal.count} songs.`)
+    facts.push(`${biggestTotal.name} banked ${biggestTotal.points.toLocaleString('en-US')} points across ${biggestTotal.count} songs. Unfortunately, the bar does not accept karaoke points. 🍹`)
   for (const [key, top] of best) {
     const earliest = first.get(key)
-    if (earliest && earliest.id !== top.id && top.score - earliest.score >= 5) facts.push(`${top.singerName} improved on their first performance by ${top.score - earliest.score} points.`)
+    if (earliest && earliest.id !== top.id && top.score - earliest.score >= 5) facts.push(`${top.singerName} beat their first score by ${top.score - earliest.score} points. The first song was clearly the soundcheck. 🔊`)
   }
   let biggestJump = 0
   let jumpSinger
@@ -50,9 +50,9 @@ function afterPartyResults(state) {
       jumpSinger = consecutive[index].singerName
     }
   }
-  if (biggestJump >= 10) facts.push(`${jumpSinger} made the biggest leap of the night: ${biggestJump} points above the previous song.`)
+  if (biggestJump >= 10) facts.push(`${jumpSinger} scored ${biggestJump} points more than the previous song — the biggest jump all night. The scoreboard needed a seatbelt. 🚀`)
   const tightest = standings.length >= 4 ? standings[0].score - standings[2].score : Infinity
-  if (tightest >= 2 && tightest <= 5) facts.push(`Just ${tightest} points separated ${standings[0].singerName}, ${standings[1].singerName}, and ${standings[2].singerName} on the podium.`)
+  if (tightest >= 2 && tightest <= 5) facts.push(`Only ${tightest} points covered the whole podium: ${standings[0].singerName}, ${standings[1].singerName}, and ${standings[2].singerName}. That's less breathing room than a group selfie. 📸`)
   return { standings, encore, facts: [...new Set(facts)] }
 }
 
