@@ -196,8 +196,7 @@ internal sealed class StageWindow : Window
         {
             var window = GetIdleMusicWindow(startMinimized: false);
             if (window is null) return;
-            window.WindowState = WindowState.Normal;
-            window.Activate();
+            window.RestorePlayers();
         };
         menu.Items.Add(players);
         var exit = new MenuItem { Header = "Exit" };
@@ -245,7 +244,7 @@ internal sealed class StageWindow : Window
     {
         if (idleMusic is not null) return idleMusic;
         if (browserEnvironment is null || closed) return null;
-        var window = new IdleMusicWindow(browserEnvironment, stageUrl, ReportIdleTrack) { Volume = idleVolume, Timing = idleTiming };
+        var window = new IdleMusicWindow(browserEnvironment, stageUrl, ReportIdleTrack, startMinimized) { Volume = idleVolume, Timing = idleTiming };
         idleMusic = window;
         var stageDisplay = Screen.FromHandle(new WindowInteropHelper(this).Handle);
         var hostDisplay = Screen.AllScreens.FirstOrDefault(display => display.Primary && !SameDisplay(display.DeviceName, stageDisplay.DeviceName))
@@ -254,7 +253,6 @@ internal sealed class StageWindow : Window
         const uint noResizeOrZOrderOrActivate = 0x0015;
         var handle = new WindowInteropHelper(window).EnsureHandle();
         SetWindowPos(handle, 0, area.Left + 24, area.Top + 24, 0, 0, noResizeOrZOrderOrActivate);
-        if (startMinimized) window.WindowState = WindowState.Minimized;
         window.Show();
         return window;
     }

@@ -32,11 +32,12 @@ internal sealed class IdleMusicWindow : Window
     private CancellationTokenSource? active;
     private Task? running;
     private bool ready;
+    private bool minimizeAfterInitialization;
     private bool shuttingDown;
     public int Volume { get; set; } = 35;
     public (int PreviewSeconds, int FadeSeconds) Timing { get; set; } = (10, 2);
 
-    public IdleMusicWindow(CoreWebView2Environment environment, Uri stageUrl, Action<string?> reportTrack)
+    public IdleMusicWindow(CoreWebView2Environment environment, Uri stageUrl, Action<string?> reportTrack, bool startMinimized)
     {
         this.environment = environment;
         this.reportTrack = reportTrack;
@@ -46,6 +47,8 @@ internal sealed class IdleMusicWindow : Window
         Width = 1080;
         Height = 620;
         ShowActivated = false;
+        minimizeAfterInitialization = startMinimized;
+        if (startMinimized) Opacity = 0;
         status.Text = "Waiting for idle playback.";
         var players = new UniformGrid { Columns = 2 };
         foreach (var deck in decks)
@@ -62,9 +65,17 @@ internal sealed class IdleMusicWindow : Window
         {
             if (shuttingDown) return;
             args.Cancel = true;
-            WindowState = WindowState.Minimized;
+            if (!minimizeAfterInitialization) WindowState = WindowState.Minimized;
         };
         Closed += (_, _) => { foreach (var deck in decks) deck.View.Dispose(); };
+    }
+
+    public void RestorePlayers()
+    {
+        minimizeAfterInitialization = false;
+        WindowState = WindowState.Normal;
+        Opacity = 1;
+        Activate();
     }
 
     public void Start()
@@ -110,6 +121,12 @@ internal sealed class IdleMusicWindow : Window
                             await deck.InitializeAsync(environment);
                         }
                         ready = true;
+                        if (minimizeAfterInitialization)
+                        {
+                            minimizeAfterInitialization = false;
+                            WindowState = WindowState.Minimized;
+                            Opacity = 1;
+                        }
                     }
                     await MixAsync(token);
                 }
