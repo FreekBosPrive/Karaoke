@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'react'
+import { getStageBridge, type StageIdleEvent, type StagePlaybackEvent } from './stageBridge'
+
+export type PartyState = {
+  mode: 'karaoke' | 'pre-party' | 'after-party'
+  enabledModes: { 'pre-party': boolean; 'after-party': boolean }
+  nowPlayingId: string | null
+  playbackId: string | null
+  queue: { id: string; videoId: string }[]
+  spotifyTakeover: boolean
+  afterPartyId?: string
+  overlayInterval?: number
+  overlay?: { kind: 'leaderboard' | 'fullscreen' | 'hide'; id: string } | null
+  encore?: { playbackId: string; youtubeId: string; singerName: string; songTitle: string } | null
+}
+
+type PartyResponse = { state: PartyState; revision: number }
+
+export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
+  const [snapshot, setSnapshot] = useState<PartyResponse | null>(null)
+  const [readyId, setReadyId] = useState<string | null>(null)
+  const party = snapshot?.state ?? null
+  const mode = party?.mode
+  const active = party !== null && !karaokePlaying && (mode === 'pre-party' || mode === 'after-party') && party.enabledModes?.[mode] === true
+  const encore = active ? party.encore ?? null : null
+  const playbackId = active ? encore?.playbackId ?? party.playbackId : null
+  const youtubeId = active ? encore?.youtubeId ?? party.queue.find(entry => entry.id === party.nowPlayingId)?.videoId : undefined
+  const fade = active && party.spotifyTakeover && !karaokePlaying
+
+  useEffect(() => {
+    const lifetime = new AbortController()
+    let timer: number | undefined
+    const refresh = async () => {
+      let delay = 5000
+      try {
+        const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(3500)])
+        const response = await fetch('/api/party-music', { cache: 'no-store', signal })
+        if (!response.ok) throw new Error('Party state unavailable')
+        const next = await response.json() as PartyResponse
+        if (next.state.mode !== 'karaoke') delay = 1500
+        if (!lifetime.signal.aborted) setSnapshot(current => !current || next.revision >= current.revision ? next : current)
+      } catch {
+        delay = 2000
+      } finally {
+        if (!lifetime.signal.aborted) timer = window.setTimeout(refresh, delay)
+      }
+    }
+    void refresh()
+    return () => { lifetime.abort(); window.clearTimeout(timer) }
+  }, [])
+
+  useEffect(() => {
+    const bridge = getStageBridge()
+    if (!bridge) return
+    if (!playbackId || !youtubeId) {
+      bridge.postMessage({ type: 'party.stop', fade })
+      return
+    }
+    const lifetime = new AbortController()
+    let finished = false
+    let retry: number | undefined
+    const advance = async () => {
+      try {
+        const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(4500)])
+        const response = await fetch('/api/party-music', {
+          method: 'POST', headers: { 'content-type': 'application/json' }, signal,
+          body: JSON.stringify({ type: 'playback.advance', viewerId, playbackId }),
+        })
+        if (response.ok) {
+          const next = await response.json() as PartyResponse
+          if (!lifetime.signal.aborted) setSnapshot(current => !current || next.revision >= current.revision ? next : current)
+          return
+        }
+        if (response.status === 403) return
+      } catch { if (lifetime.signal.aborted) return }
+      if (!lifetime.signal.aborted) retry = window.setTimeout(advance, 2000)
+    }
+    const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
+      if (!data || !('entryId' in data) || data.entryId !== playbackId) return
+      if (data.type === 'party.ready') setReadyId(playbackId)
+      if ((data.type === 'party.ended' || data.type === 'party.error') && !finished) {
+        finished = true
+        setReadyId(null)
+        void advance()
+      }
+    }
+    bridge.addEventListener('message', onMessage)
+    bridge.postMessage({ type: 'party.play', entryId: playbackId, youtubeId })
+    return () => {
+      lifetime.abort()
+      window.clearTimeout(retry)
+      bridge.removeEventListener('message', onMessage)
+    }
+  }, [fade, playbackId, viewerId, youtubeId])
+
+  useEffect(() => {
+    const bridge = getStageBridge()
+    return () => bridge?.postMessage({ type: 'party.stop' })
+  }, [])
+
+  return { active, party, encore, showingVideo: Boolean(playbackId && readyId === playbackId) }
+}

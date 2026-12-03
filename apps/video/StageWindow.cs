@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -31,6 +32,7 @@ internal sealed class StageWindow : Window
     private int idleVolume = 35;
     private (int PreviewSeconds, int FadeSeconds) idleTiming = (10, 2);
     private bool karaokeRequested;
+    private string? partyPlaybackId;
     private MediaPlayer? boom;
     private MediaPlayer? applause;
     private bool reportTiming;
@@ -105,6 +107,7 @@ internal sealed class StageWindow : Window
                     {
                         player.Stop();
                         karaokeRequested = false;
+                        partyPlaybackId = null;
                         idleMusic?.Stop();
                         boom?.Stop();
                         applause?.Stop();
@@ -274,7 +277,7 @@ internal sealed class StageWindow : Window
         if (type == "idle" && data.TryGetProperty("enabled", out var enabled))
         {
             if (enabled.ValueKind == JsonValueKind.False) idleMusic?.Stop();
-            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && idleVolume > 0) GetIdleMusicWindow()?.Start();
+            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && partyPlaybackId is null && idleVolume > 0) GetIdleMusicWindow()?.Start();
         }
         if (type == "sound" && TryRead(data, "cue", out var cue) && data.TryGetProperty("playing", out var playing))
         {
@@ -287,10 +290,36 @@ internal sealed class StageWindow : Window
                 sound.Play();
             }
         }
+        // Party music reuses the existing YouTube engine but has distinct commands.
+        // Only the trusted Stage page can send these messages (source checked above).
+        if (type == "party.play" && !karaokeRequested && TryRead(data, "entryId", out var partyEntryId) &&
+            TryRead(data, "youtubeId", out var partyYoutubeId) &&
+            Regex.IsMatch(partyEntryId, "\\A[a-zA-Z0-9_-]{1,100}\\z") &&
+            Regex.IsMatch(partyYoutubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
+        {
+            partyPlaybackId = partyEntryId;
+            idleMusic?.Stop();
+            applause?.Stop();
+            reportTiming = false;
+            player.Play(partyEntryId, partyYoutubeId);
+        }
+        if (type == "party.stop" && partyPlaybackId is not null)
+        {
+            if (data.TryGetProperty("fade", out var fade) && fade.ValueKind == JsonValueKind.True)
+            {
+                _ = FadePartyPlaybackAsync(player, partyPlaybackId);
+            }
+            else
+            {
+                partyPlaybackId = null;
+                reportTiming = false;
+                player.Stop();
+            }
+        }
         if (type == "stop")
         {
             karaokeRequested = false;
-            player.Stop();
+            if (partyPlaybackId is null) player.Stop();
             boom?.Stop();
         }
         if (type == "play" && TryRead(data, "entryId", out var entryId) &&
@@ -298,6 +327,7 @@ internal sealed class StageWindow : Window
             Regex.IsMatch(youtubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
         {
             karaokeRequested = true;
+            partyPlaybackId = null;
             idleMusic?.Stop();
             applause?.Stop();
             reportTiming = data.TryGetProperty("reportTiming", out var timing) && timing.ValueKind == JsonValueKind.True;
@@ -327,10 +357,16 @@ internal sealed class StageWindow : Window
             property.TryGetInt32(out value) && value is >= 0 and <= 100;
     }
 
+    private async Task FadePartyPlaybackAsync(YouTubePlayer player, string entryId)
+    {
+        await player.FadeOutAsync();
+        if (partyPlaybackId == entryId) partyPlaybackId = null;
+    }
+
     private void ReportPlayback(string type, string entryId, string? message)
     {
         if (!closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
-            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type, entryId, message }));
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = partyPlaybackId == entryId ? $"party.{type}" : type, entryId, message }));
     }
 
     private void ReportIdleTrack(string? label)

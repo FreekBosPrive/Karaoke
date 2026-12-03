@@ -10,6 +10,7 @@ import { SongCatalog } from '../catalog/SongCatalog'
 import { readBurst, tapBurst, type ReactionBurst } from '../state/reactionBurst'
 import type { KaraokeState, ReactionEmoji } from '../state/types'
 import { ReactionBurstMeter } from '../ui/ReactionBurstMeter'
+import { GuestPartyLink } from './GuestPartySongs'
 
 const sections = [
   { path: '/', label: 'React' },
@@ -36,6 +37,7 @@ function useBurstLevel(buffer: ReactionBurst | undefined) {
 
 type ArtistContext = {
   deviceId: string
+  displayName: string
   burst: ReactionBurst | undefined
   react: (emoji: ReactionEmoji, entryId: string) => void
   enqueue: (songId: string) => Promise<void>
@@ -140,6 +142,7 @@ export function ArtistPage() {
           </NavLink>
         ))}
       </nav>
+      {pathname === '/' && !state.isPlaying && <GuestPartyLink />}
       {readyEntry && readyToken && (
         <ReadyNotice
           key={readyToken}
@@ -185,7 +188,7 @@ export function ArtistPage() {
         </div>
       )}
 
-      <Outlet context={{ deviceId: identity.deviceId, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
+      <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
     </Shell>
   )
 }

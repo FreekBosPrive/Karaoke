@@ -1,0 +1,152 @@
+'use strict'
+
+const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
+const { MODES, isPartyMode } = require('../shared/partyModes')
+const { changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, requestPartySong } = require('../shared/partyMusicState')
+const { getPresenceTable } = require('../shared/presenceTable')
+const { isViewer, readParty } = require('../shared/partyTable')
+const { setOverlay, startEncore } = require('../shared/partyMusicState')
+const { afterPartyResults } = require('../shared/afterPartyResults')
+
+const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
+const guestOpen = state => state.mode === MODES.PRE_PARTY && state.playlistId === 'seventies'
+const publicState = state => ({ ...state, queue: state.queue.map(({ id, videoId }) => ({ id, videoId })) })
+
+const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
+
+function isHost(req) {
+  try {
+    const principal = JSON.parse(Buffer.from(req.headers['x-ms-client-principal'], 'base64').toString('utf8'))
+    return principal.identityProvider === 'aad' && principal.userDetails?.toLowerCase() === hostEmail
+  } catch {
+    return false
+  }
+}
+
+function transition(action) {
+  if (!action || typeof action !== 'object') return null
+  switch (action.type) {
+    case 'mode.set':
+      return isPartyMode(action.mode) ? state => changeMode(state, action.mode) : null
+    case 'mode.setEnabled':
+      return (action.mode === MODES.PRE_PARTY || action.mode === MODES.AFTER_PARTY) && typeof action.enabled === 'boolean'
+        ? state => setModeEnabled(state, action.mode, action.enabled) : null
+    case 'playlist.select':
+      return typeof action.playlistId === 'string' && action.playlistId.trim() && action.playlistId.length <= 100
+        ? state => selectPlaylist(state, action.playlistId) : null
+    case 'queue.enqueue':
+      return typeof action.entryId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(action.entryId) &&
+        typeof action.videoId === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(action.videoId) &&
+        (action.requestedBy === undefined || (typeof action.requestedBy === 'string' && action.requestedBy.length <= 80))
+        ? state => enqueuePartyVideo(state, { id: action.entryId, videoId: action.videoId, requestedBy: action.requestedBy || '' }) : null
+    case 'playback.startNext':
+      return state => startNextPartyVideo(state)
+    case 'playback.stop':
+      return state => stopPartyVideo(state)
+    case 'playback.advance':
+      return validId(action.viewerId) && validId(action.playbackId) ? state => advancePartyVideo(state, action.playbackId) : null
+    case 'playback.finished':
+      return typeof action.entryId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(action.entryId)
+        ? state => finishPartyVideo(state, action.entryId) : null
+    case 'spotify.start':
+      return state => startSpotifyTakeover(state)
+    case 'spotify.resume':
+      return state => resumeFromSpotify(state)
+    case 'overlay.show':
+      return ['leaderboard', 'fullscreen', 'hide'].includes(action.kind) ? state => setOverlay(state, action.kind) : null
+    case 'overlay.interval':
+      return Number.isInteger(action.seconds) && action.seconds >= 15 && action.seconds <= 600
+        ? state => ({ ...state, overlayInterval: action.seconds }) : null
+    default:
+      return null
+  }
+}
+
+async function handlePartyMusic(context, req, {
+  getTable = getPartyMusicTable,
+  listSongs = readPartySongs,
+  lookupSong = findPartySong,
+  ownsStage = async viewerId => isViewer(await getPresenceTable(), viewerId),
+  readKaraoke = async () => (await readParty(await getPresenceTable())).state,
+} = {}) {
+  const reply = (status, body) => {
+    context.res = {
+      status,
+      headers: { 'cache-control': 'no-store', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }
+  }
+
+  try {
+    if (req.method === 'GET') {
+      if (req.query?.view === 'songs') {
+        if (!isHost(req)) { reply(403, { error: 'host_only' }); return }
+        reply(200, { songs: await listSongs(req.query.playlist) })
+        return
+      }
+      const { state, revision } = await readPartyMusic(await getTable())
+      if (req.query?.view === 'results') {
+        const viewerId = req.headers['x-karaoke-viewer']
+        if (!validId(viewerId) || !await ownsStage(viewerId)) { reply(403, { error: 'stage_only' }); return }
+        if (state.mode !== MODES.AFTER_PARTY || state.afterPartyId !== req.query.session) { reply(409, { error: 'after_party_inactive' }); return }
+        const { standings, facts } = afterPartyResults(await readKaraoke())
+        reply(200, { standings, facts })
+        return
+      }
+      if (req.query?.view === 'encores') {
+        if (!isHost(req)) { reply(403, { error: 'host_only' }); return }
+        const encore = state.mode === MODES.AFTER_PARTY ? afterPartyResults(await readKaraoke()).encore : []
+        reply(200, { encore })
+        return
+      }
+      if (req.query?.view === 'guest') {
+        const open = guestOpen(state)
+        reply(200, { open, songs: open ? await listSongs(state.playlistId) : [], queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [] })
+        return
+      }
+      if (req.query?.view === 'guest-status') {
+        const open = guestOpen(state)
+        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [] })
+        return
+      }
+      reply(200, { state: isHost(req) ? state : publicState(state), revision })
+      return
+    }
+    if (req.method !== 'POST') { reply(405, { error: 'method_not_allowed' }); return }
+    if (req.body?.type === 'queue.request') {
+      const { videoId, deviceId, requestedBy } = req.body
+      if (!validId(deviceId) || typeof videoId !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(videoId) ||
+          typeof requestedBy !== 'string' || !requestedBy.trim() || requestedBy.length > 80) { reply(400, { error: 'invalid_request' }); return }
+      const table = await getTable()
+      const { state } = await readPartyMusic(table)
+      if (!guestOpen(state) || !await lookupSong(state.playlistId, videoId)) { reply(409, { error: 'song_not_available' }); return }
+      const result = await changePartyMusic(table, current => requestPartySong(current, state.playlistId, videoId, deviceId, requestedBy.trim()))
+      if (!result) { reply(503, { error: 'party_music_busy' }); return }
+      if (!result.changed) { reply(409, { error: 'request_not_accepted' }); return }
+      reply(200, { queued: true })
+      return
+    }
+    const advance = req.body?.type === 'playback.advance'
+    if (!advance && !isHost(req)) { reply(403, { error: 'host_only' }); return }
+    let apply = transition(req.body)
+    if (req.body?.type === 'encore.start' && validId(req.body.performanceId)) {
+      const karaoke = await readKaraoke()
+      const performance = !karaoke.isPlaying && afterPartyResults(karaoke).encore.find(entry => entry.id === req.body.performanceId)
+      if (!performance) { reply(409, { error: 'encore_not_available' }); return }
+      apply = state => startEncore(state, performance)
+    }
+    if (!apply) { reply(400, { error: 'invalid_action' }); return }
+    if (advance && !await ownsStage(req.body.viewerId)) { reply(403, { error: 'stage_only' }); return }
+    const result = await changePartyMusic(await getTable(), apply)
+    if (!result) { reply(503, { error: 'party_music_busy' }); return }
+    reply(200, { state: advance ? publicState(result.state) : result.state, revision: result.revision, changed: result.changed })
+  } catch (error) {
+    context.log.error(error)
+    reply(500, { error: 'party_music_unavailable' })
+  }
+}
+
+module.exports = (context, req) => handlePartyMusic(context, req)
+module.exports.handlePartyMusic = handlePartyMusic
+module.exports.isHost = isHost
+module.exports.transition = transition

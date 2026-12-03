@@ -1,0 +1,110 @@
+'use strict'
+
+const { MODES, isPartyMode } = require('./partyModes')
+const { randomUUID } = require('node:crypto')
+
+// Separate from the existing karaoke queue and scoring state.
+// Pure transitions can be tested without touching production Azure tables.
+function createPartyMusicState() {
+  return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false }
+}
+
+function normalizePartyMusicState(value) {
+  const defaults = createPartyMusicState()
+  if (!value || typeof value !== 'object') return defaults
+  const enabledModes = {
+    [MODES.PRE_PARTY]: value.enabledModes?.[MODES.PRE_PARTY] === true,
+    [MODES.AFTER_PARTY]: value.enabledModes?.[MODES.AFTER_PARTY] === true,
+  }
+  const mode = enabledModes[value.mode] === true ? value.mode : MODES.KARAOKE
+  const playbackId = mode !== MODES.KARAOKE && typeof value.nowPlayingId === 'string' && typeof value.playbackId === 'string' ? value.playbackId : null
+  return {
+    mode,
+    enabledModes,
+    playlistId: typeof value.playlistId === 'string' && value.playlistId.trim() ? value.playlistId : null,
+    queue: Array.isArray(value.queue) ? value.queue.filter(entry => entry && typeof entry.id === 'string' && typeof entry.videoId === 'string') : [],
+    nowPlayingId: playbackId ? value.nowPlayingId : null,
+    playbackId,
+    spotifyTakeover: mode !== MODES.KARAOKE && value.spotifyTakeover === true,
+    ...(Number.isInteger(value.overlayInterval) ? { overlayInterval: value.overlayInterval } : {}),
+    ...(mode === MODES.AFTER_PARTY ? { afterPartyId: value.afterPartyId || 'legacy', overlay: value.overlay || null, encore: value.encore || null } : {}),
+  }
+}
+
+function changeMode(state, mode) {
+  if (!isPartyMode(mode) || state.mode === mode) return state
+  if (mode !== MODES.KARAOKE && state.enabledModes?.[mode] !== true) return state
+  const preserveMusic = state.mode !== MODES.KARAOKE && mode !== MODES.KARAOKE
+  return { ...state, mode, nowPlayingId: preserveMusic ? state.nowPlayingId : null, playbackId: preserveMusic ? state.playbackId : null,
+    spotifyTakeover: preserveMusic && state.spotifyTakeover, encore: null, overlay: null, afterPartyId: mode === MODES.AFTER_PARTY ? randomUUID() : null }
+}
+
+function setOverlay(state, kind) {
+  return state.mode === MODES.AFTER_PARTY ? { ...state, overlay: { kind, id: randomUUID() } } : state
+}
+
+function startEncore(state, performance) {
+  if (state.mode !== MODES.AFTER_PARTY || state.spotifyTakeover) return state
+  const queue = state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue
+  return { ...state, queue, nowPlayingId: null, playbackId: null, encore: { ...performance, playbackId: randomUUID() } }
+}
+
+function setModeEnabled(state, mode, enabled) {
+  if ((mode !== MODES.PRE_PARTY && mode !== MODES.AFTER_PARTY) || typeof enabled !== 'boolean') return state
+  if (state.enabledModes[mode] === enabled) return state
+  const next = { ...state, enabledModes: { ...state.enabledModes, [mode]: enabled } }
+  return !enabled && next.mode === mode ? changeMode(next, MODES.KARAOKE) : next
+}
+
+function selectPlaylist(state, playlistId) {
+  if (typeof playlistId !== 'string' || !playlistId.trim() || state.playlistId === playlistId) return state
+  // Switching playlists clears the party queue, never the karaoke queue.
+  return { ...state, playlistId, queue: [], nowPlayingId: null, playbackId: null, encore: null }
+}
+
+function enqueuePartyVideo(state, entry) {
+  if (!state.playlistId || !entry || typeof entry.id !== 'string' || !entry.id || typeof entry.videoId !== 'string' || !entry.videoId) return state
+  if (state.queue.length >= 100 || state.queue.some(item => item.id === entry.id || item.videoId === entry.videoId)) return state
+  return { ...state, queue: [...state.queue, { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '' }] }
+}
+
+function requestPartySong(state, playlistId, videoId, deviceId, requestedBy) {
+  if (state.mode !== MODES.PRE_PARTY || state.playlistId !== playlistId || state.queue.length >= 100 ||
+      state.queue.some(item => item.videoId === videoId) || state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
+  return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy }] }
+}
+
+function startNextPartyVideo(state) {
+  if (state.spotifyTakeover || state.encore || state.nowPlayingId || state.mode === MODES.KARAOKE) return state
+  const next = state.queue[0]
+  return next ? { ...state, nowPlayingId: next.id, playbackId: randomUUID() } : state
+}
+
+function finishPartyVideo(state, entryId) {
+  if (!state.nowPlayingId || state.nowPlayingId !== entryId) return state
+  return { ...state, nowPlayingId: null, playbackId: null, queue: state.queue.filter(item => item.id !== entryId) }
+}
+
+function advancePartyVideo(state, playbackId) {
+  if (playbackId && state.encore?.playbackId === playbackId) return startNextPartyVideo({ ...state, encore: null })
+  if (!playbackId || state.playbackId !== playbackId) return state
+  return startNextPartyVideo(finishPartyVideo(state, state.nowPlayingId))
+}
+
+function stopPartyVideo(state) {
+  if (state.encore) return startNextPartyVideo({ ...state, encore: null })
+  return state.nowPlayingId ? { ...state, nowPlayingId: null, playbackId: null } : state
+}
+
+function startSpotifyTakeover(state) {
+  if (state.mode === MODES.KARAOKE || state.spotifyTakeover) return state
+  // Discard the interrupted video so resume starts with the next request.
+  const queue = state.nowPlayingId ? state.queue.filter(item => item.id !== state.nowPlayingId) : state.queue
+  return { ...state, queue, nowPlayingId: null, playbackId: null, encore: null, spotifyTakeover: true }
+}
+
+function resumeFromSpotify(state) {
+  return state.spotifyTakeover ? startNextPartyVideo({ ...state, spotifyTakeover: false }) : state
+}
+
+module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }

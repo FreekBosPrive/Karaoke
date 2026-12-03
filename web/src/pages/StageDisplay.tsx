@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
+import { useStagePartyMusic } from '../app/useStagePartyMusic'
 import { getNowPlaying } from '../state/reducer'
 import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
@@ -8,6 +9,7 @@ import { REACTIONS, type LeaderboardEntry } from '../state/types'
 import { getTheme } from '../theme/getTheme'
 import { SingerScoreBar } from '../ui/SingerScoreBar'
 import { StageLeaderboard, StageStandings, type StageResult } from '../ui/StageLeaderboard'
+import { AfterPartyStage, EncoreEffects } from '../ui/AfterPartyStage'
 
 type Floaty = {
   id: string
@@ -287,7 +289,9 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   useEffect(() => {
     bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds } })
   }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds])
-  const idleEnabled = !state.isPlaying && idle > 0
+  const partyMusic = useStagePartyMusic(viewerId, state.isPlaying)
+  const afterPartyId = partyMusic.active ? partyMusic.party?.afterPartyId : undefined
+  const idleEnabled = !state.isPlaying && !partyMusic.active && idle > 0
   useEffect(() => {
     if (!idleEnabled) return
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
@@ -351,7 +355,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       {/* Welcome image overlay (idle). Fades out before video shows. */}
       <motion.div
         className="pointer-events-none absolute inset-0 z-10 bg-black"
-        animate={{ opacity: playback?.type === 'ready' ? 0 : 1 }}
+        animate={{ opacity: playback?.type === 'ready' || partyMusic.showingVideo ? 0 : 1 }}
         transition={{ duration: 0.9, ease: 'easeInOut' }}
       >
         <div
@@ -361,7 +365,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       </motion.div>
 
       {/* Spotlights (idle only) */}
-      {!state.isPlaying && (
+      {!state.isPlaying && !partyMusic.showingVideo && (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
           {spotlights.map((s) => (
             <motion.div
@@ -400,7 +404,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       )}
 
       {/* Bubbles (idle) + emoji floaties (reactions) */}
-      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden" hidden={partyMusic.showingVideo}>
         <AnimatePresence>
           {floaties.map((b) => (
             <motion.div
@@ -439,7 +443,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-8 bottom-4 z-40 flex flex-col gap-6">
-        <div className="relative z-10 mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] shrink-0 px-4" role="group" aria-label="Stage score bars">
+        <div className="relative z-10 mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] shrink-0 px-4" role="group" aria-label="Stage score bars" hidden={partyMusic.active}>
           <div className="space-y-3">
             {showLeader && (
               <div className="relative z-0 h-10 overflow-hidden rounded-full bg-white/10">
@@ -466,16 +470,19 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           </div>
         </div>
         <div className="stage-ranking-slot relative min-h-0 flex-1">
-          {showResult && (
+          {!partyMusic.active && showResult && (
             <AnimatePresence>
               {resultVisible && <StageLeaderboard key={resultId} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
             </AnimatePresence>
           )}
-          {state.leaderboardVisible && !resultVisible && (
+          {!partyMusic.active && state.leaderboardVisible && !resultVisible && (
             <StageStandings entries={leaderboard} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
           )}
         </div>
       </div>
+      {afterPartyId && <AfterPartyStage key={afterPartyId} session={afterPartyId} viewerId={viewerId}
+        interval={partyMusic.party?.overlayInterval ?? 120} command={partyMusic.party?.overlay} paused={!!partyMusic.encore} />}
+      {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}
       <figure className="stage-join-qr pointer-events-none absolute z-50">
         <img src="/images/karaoke-join-qr.svg" alt="Scan to open the karaoke artist page" width={192} height={192} />
         <figcaption>karaoke.freekbos.de</figcaption>

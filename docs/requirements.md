@@ -92,6 +92,11 @@ Audience: screen-only (viewer display).
 - The Windows stage opens fullscreen on the last chosen display. The right-click display menu updates the saved choice without restarting playback. If the saved display is disconnected, the stage uses a connected display without overwriting the preference.
 - The stage app outputs audio and reuses a signed-in YouTube profile across launches.
 - Between performances, the stage shuffles original recordings from Azure Table Storage and plays excerpts starting partway through each track. The host’s Audio page sets the preview length (5–60 seconds, default 10) and crossfade length (0–10 seconds, default 2, capped at half the preview length). Preview length includes the fade-out; a crossfade of zero switches tracks without a fade. Both settings save automatically. The projector shows the track name but not its video; the two YouTube players stay in a movable Windows window on the host display. Starting karaoke cuts idle music immediately. No karaoke track is used as a fallback for a missing original.
+
+## Optional party modes
+
+- The Host page has independent **Enable Pre-party** and **Enable After-party** switches. Both default to off for a new or legacy session. Enabling a switch makes that mode selectable but does not activate it. Karaoke is always selectable. Disabling the active optional mode returns to Karaoke, releases party playback, and preserves both the karaoke and party queues. A live Karaoke performance takes precedence over party music.
+- The party catalog is independent of KaraFun. The 1970s playlist uses partition `seventies` of `KaraokePartySongs`, with one row per YouTube ID. During an active Pre-party with that playlist selected, the existing QR landing page offers guest requests from that playlist only. A guest may have up to two pending requests; duplicate videos are not accepted.
 - The host page controls playback; the stage app does not offer playback controls.
 - A themed, beveled QR card stays in the bottom-right corner during idle and playback. It opens the public artist page at `https://karaoke.freekbos.de`. The frame follows the selected theme; the code stays black on white for scanning.
 - On natural completion, the stage reports the active queue entry to the backend for score finalization. On either natural completion or a host stop, it restores the welcome display.
@@ -213,4 +218,13 @@ The host selects from a fixed list of themes (e.g., 70s, Christmas, New-year). T
 
 - CI/CD required.
 - Deploy on push to `main` (production only).
+
+## 13) Optional party modes
+
+- Karaoke is the default. Pre-party and After-party are separately enabled in Host → Event mode. Disabling the active mode immediately selects Karaoke on the host and stops party playback as Stage receives the update. A live karaoke performance always takes precedence on Stage.
+- Pre-party uses the selected curated playlist. Guests can request the original music videos from their phones without signing in. The server verifies each selection, rejects duplicate pending tracks, and allows up to two pending requests per browser identity.
+- The host starts the party queue on Windows Stage. Videos advance in order; an unavailable video is skipped. A direct switch between party modes continues the current party track. The host can fade out the current video for manual Spotify playback; resuming starts the next queued video, not the interrupted one.
+- After-party displays the full standings (each singer’s best score, earliest performance wins a tie), gold/silver/bronze podium and one-time facts from the karaoke session. Overlays leave playback running. The host can display or hide a regular or full-screen leaderboard manually and set the automatic interval, measured after the preceding overlay (120 seconds by default).
+- The host may replay any playable song from the winning singer’s performance history as an unscored encore. Stage highlights the performer with gold lighting, spotlights and fireworks around the edges so the lyrics remain readable. The encore changes neither the score nor the history; when it ends, the next party track plays if one is queued.
+- The curated catalog uses `KaraokePartySongs`; party settings and its queue use `karaokepartymusic`. Party music does not write to the karaoke catalog or change karaoke scoring, history, or queue state.
 
