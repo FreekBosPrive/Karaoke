@@ -95,7 +95,46 @@ function HostNavigation() {
         </details>
         {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
       </section>
+      <AddYouTubeVideo />
       <Outlet context={party} />
     </>
   )
+}
+
+function AddYouTubeVideo() {
+  const [url, setUrl] = useState('')
+  const [title, setTitle] = useState('')
+  const [artist, setArtist] = useState('')
+  const [destination, setDestination] = useState('karaoke')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  async function add(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/catalog', {
+        method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url, title, artist, destination }),
+      })
+      if (!response.ok) {
+        const body = await response.json() as { error?: string }
+        throw new Error(body.error === 'already_exists' ? 'Video already exists in this catalog.' : 'Could not add video. Check the URL and fields.')
+      }
+      setMessage('Video added. Artist pages will refresh automatically.')
+      setUrl(''); setTitle(''); setArtist('')
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not add video.') }
+    finally { setBusy(false) }
+  }
+  return <details className="mb-5 rounded-2xl border border-white/10 bg-white/5 p-4">
+    <summary className="cursor-pointer font-semibold">Add YouTube video</summary>
+    <form onSubmit={event => void add(event)} className="mt-3 grid gap-3">
+      <label>YouTube URL<input type="url" required value={url} onChange={event => setUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="mt-1 w-full rounded-lg bg-black/40 p-2" /></label>
+      <label>Title<input required maxLength={200} value={title} onChange={event => setTitle(event.target.value)} className="mt-1 w-full rounded-lg bg-black/40 p-2" /></label>
+      <label>Artist<input required maxLength={200} value={artist} onChange={event => setArtist(event.target.value)} className="mt-1 w-full rounded-lg bg-black/40 p-2" /></label>
+      <label>Catalog<select value={destination} onChange={event => setDestination(event.target.value)} className="mt-1 w-full rounded-lg bg-black/40 p-2"><option value="karaoke">Karaoke</option><option value="seventies">1970s party playlist</option></select></label>
+      <button disabled={busy} className="rounded-lg bg-emerald-400 p-2 font-semibold text-black disabled:opacity-40">{busy ? 'Adding…' : 'Add video'}</button>
+      {message && <p role="status">{message}</p>}
+    </form>
+  </details>
 }
