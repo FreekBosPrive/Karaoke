@@ -94,12 +94,12 @@ function receive(snapshot: PartySnapshot) {
   emit()
 }
 
-export function loadCatalog(): Promise<void> {
-  if (catalog.length) return Promise.resolve()
+export function loadCatalog(force = false): Promise<void> {
+  if (catalog.length && !force) return Promise.resolve()
   if (catalogRequest) return catalogRequest
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 10_000)
-  catalogRequest = fetch('/api/catalog', { signal: controller.signal }).then(async response => {
+  catalogRequest = fetch('/api/catalog', { signal: controller.signal, cache: 'no-store' }).then(async response => {
     if (!response.ok) throw new Error('Catalog unavailable')
     const { songs } = await response.json() as { songs: Song[] }
     if (!Array.isArray(songs)) throw new Error('Invalid catalog')
@@ -111,6 +111,23 @@ export function loadCatalog(): Promise<void> {
     catalogRequest = undefined
   })
   return catalogRequest
+}
+
+let lastCatalogVersion: string | undefined
+async function refreshCatalogVersion() {
+  if (document.hidden) return
+  try {
+    const response = await fetch('/api/catalog?view=versions', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    if (!response.ok) return
+    const { karaoke } = await response.json() as { karaoke: string }
+    if (lastCatalogVersion !== undefined && karaoke !== lastCatalogVersion) await loadCatalog(true)
+    lastCatalogVersion = karaoke
+  } catch { /* Retry at the next interval. */ }
+}
+if (useServer) {
+  void refreshCatalogVersion()
+  window.setInterval(() => void refreshCatalogVersion(), 8000)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshCatalogVersion() })
 }
 
 async function refresh() {
