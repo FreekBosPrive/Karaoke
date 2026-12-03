@@ -37,3 +37,5 @@ When nobody is singing, Stage shuffles original recordings from the Azure-backed
 When idle playback first starts, the **Idle music players** window starts minimized. Restore it from the Stage right-click menu or look for its two-records icon in the taskbar. The main Stage window uses a disco-ball icon.
 
 If idle playback cannot start after trying four recordings, Stage unloads both idle players instead of retrying indefinitely. Restore **Idle music players** to see the error and select **Retry idle music** once the connection or YouTube sign-in is ready. This does not restart Stage or change the event mode.
+
+If the idle screen gets stuck, right-click the Stage and select **Restart idle screen**. This resets the idle effects and recreates both idle music players if idle audio is enabled. The option is unavailable during karaoke or party mode and does not change the event mode, queue, or scores.

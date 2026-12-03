@@ -31,6 +31,7 @@ internal sealed class StageWindow : Window
     private PartyVideoMixer? partyMixer;
     private CoreWebView2Environment? browserEnvironment;
     private IdleMusicWindow? idleMusic;
+    private bool stageIdle;
     private int idleVolume = 35;
     private (int PreviewSeconds, int FadeSeconds) idleTiming = (10, 2);
     private bool karaokeRequested;
@@ -118,6 +119,7 @@ internal sealed class StageWindow : Window
                         partyMixer.Stop();
                         partyMixer.KaraokePlayer.Stop();
                         karaokeRequested = false;
+                        stageIdle = false;
                         idleMusic?.Stop();
                         boom?.Stop();
                         applause?.Stop();
@@ -191,6 +193,9 @@ internal sealed class StageWindow : Window
         }
 
         menu.Items.Add(new Separator());
+        var restartIdle = new MenuItem { Header = "Restart idle screen", IsEnabled = CanRestartIdleScreen() };
+        restartIdle.Click += (_, _) => RestartIdleScreen();
+        menu.Items.Add(restartIdle);
         var players = new MenuItem { Header = "Idle music players", IsEnabled = browserEnvironment is not null };
         players.Click += (_, _) =>
         {
@@ -240,6 +245,17 @@ internal sealed class StageWindow : Window
 
     private bool IsStageUrl(string? source) => string.Equals(source, stageUrl.AbsoluteUri, StringComparison.Ordinal);
 
+    private bool CanRestartIdleScreen() => !closed && stageIdle && !karaokeRequested && partyMixer is { IsActive: false };
+
+    private void RestartIdleScreen()
+    {
+        if (!CanRestartIdleScreen() || graphics.CoreWebView2 is not { } core || !IsStageUrl(core.Source)) return;
+        idleMusic?.Shutdown();
+        idleMusic = null;
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "idleReset" }));
+        if (idleVolume > 0) GetIdleMusicWindow(startMinimized: true)?.Start();
+    }
+
     private IdleMusicWindow? GetIdleMusicWindow(bool startMinimized)
     {
         if (idleMusic is not null) return idleMusic;
@@ -288,8 +304,14 @@ internal sealed class StageWindow : Window
         }
         if (type == "idle" && data.TryGetProperty("enabled", out var enabled))
         {
-            if (enabled.ValueKind == JsonValueKind.False) idleMusic?.Stop();
-            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && !mixer.IsActive && idleVolume > 0) GetIdleMusicWindow(startMinimized: true)?.Start();
+            if (enabled.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                var musicEnabled = enabled.GetBoolean();
+                stageIdle = data.TryGetProperty("stageIdle", out var idleState) && idleState.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? idleState.GetBoolean() : musicEnabled;
+                if (!musicEnabled) idleMusic?.Stop();
+                if (musicEnabled && CanRestartIdleScreen() && idleVolume > 0) GetIdleMusicWindow(startMinimized: true)?.Start();
+            }
         }
         if (type == "sound" && TryRead(data, "cue", out var cue) && data.TryGetProperty("playing", out var playing))
         {

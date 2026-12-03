@@ -291,14 +291,21 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds])
   const partyMusic = useStagePartyMusic(viewerId, state.isPlaying)
   const afterPartyId = partyMusic.active ? partyMusic.party?.afterPartyId : undefined
-  const idleEnabled = !state.isPlaying && !partyMusic.active && idle > 0
+  const stageIdle = !state.isPlaying && !partyMusic.active
+  const idleEnabled = stageIdle && idle > 0
   useEffect(() => {
-    if (!idleEnabled) return
+    if (!stageIdle) return
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
       if (data?.type === 'idleTrack') setIdleLabel(data.label)
+      if (data?.type === 'idleReset') {
+        setIdleLabel(null)
+        setFloaties([])
+        setIdlePulsePct(2)
+        setSpotlights(makeSpotlights())
+      }
     }
-    const enable = () => bridge.postMessage({ type: 'idle', enabled: true })
-    const disable = () => bridge.postMessage({ type: 'idle', enabled: false })
+    const enable = () => bridge.postMessage({ type: 'idle', enabled: idleEnabled, stageIdle: true })
+    const disable = () => bridge.postMessage({ type: 'idle', enabled: false, stageIdle: false })
     bridge.addEventListener('message', onMessage)
     window.addEventListener('pagehide', disable)
     window.addEventListener('pageshow', enable)
@@ -310,14 +317,14 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       window.removeEventListener('pageshow', enable)
       setIdleLabel(null)
     }
-  }, [bridge, idleEnabled])
+  }, [bridge, idleEnabled, stageIdle])
   const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' | 'party.progress' }>>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
 
   useEffect(() => {
     if (!entryId || !youtubeId) return
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
-      if (!data || data.type === 'idleTrack' || data.type === 'party.progress' || data.entryId !== entryId) return
+      if (!data || !('entryId' in data) || data.type === 'party.progress' || data.entryId !== entryId) return
       if (data.type === 'progress') sendPlaybackProgress(data, viewerId)
       else setEvent(data)
     }
