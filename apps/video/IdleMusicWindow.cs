@@ -141,19 +141,21 @@ internal sealed class IdleMusicWindow : Window
         var outgoing = decks[0];
         var incoming = decks[1];
         await LoadNextAsync(outgoing, token);
-        await CuePlayableAsync(outgoing, token);
+        await PreparePlayableAsync(outgoing, token);
+        await outgoing.PlayPreparedAsync(token);
         if (!await outgoing.SetGainAsync(Volume / 100d, token)) throw new InvalidOperationException("The original recording stopped after cueing.");
         Publish(outgoing.Title, outgoing.Title);
         var clock = Stopwatch.StartNew();
         while (true)
         {
             await LoadNextAsync(incoming, token);
+            await PreparePlayableAsync(incoming, token);
             while (clock.Elapsed.TotalSeconds < Timing.PreviewSeconds - Timing.FadeSeconds)
             {
                 await Task.Delay(150, token);
                 if (!await outgoing.SetGainAsync(Volume / 100d, token)) break;
             }
-            await CuePlayableAsync(incoming, token);
+            await incoming.PlayPreparedAsync(token);
             Publish(incoming.Title, $"{outgoing.Title} → {incoming.Title}");
             var fadeSeconds = Timing.FadeSeconds;
             clock.Restart();
@@ -172,11 +174,11 @@ internal sealed class IdleMusicWindow : Window
         }
     }
 
-    private async Task CuePlayableAsync(Deck deck, CancellationToken token)
+    private async Task PreparePlayableAsync(Deck deck, CancellationToken token)
     {
         for (var attempt = 0; attempt < 4; attempt++)
         {
-            if (await deck.CueAsync(token)) return;
+            if (await deck.PrepareAsync(token)) return;
             if (attempt < 3) await LoadNextAsync(deck, token);
         }
         throw new InvalidOperationException("Check the player windows for YouTube sign-in or playback prompts.");
@@ -241,22 +243,37 @@ internal sealed class IdleMusicWindow : Window
             catch (COMException) { }
         }
 
-        public async Task<bool> CueAsync(CancellationToken token)
+        public Task<bool> PrepareAsync(CancellationToken token) => WaitForStateAsync("""
+            video.preload = 'auto';
+            video.volume = 0;
+            if (!video.paused) video.pause();
+            const cuePosition = Math.min(50, Math.max(0, video.duration - 15));
+            if (!video.dataset.karaokeIdleCued) {
+                video.currentTime = cuePosition;
+                video.dataset.karaokeIdleCued = '1';
+                return 'loading';
+            }
+            return !video.seeking && video.readyState >= 3 && Math.abs(video.currentTime - cuePosition) < 0.5
+                ? 'prepared' : 'loading';
+            """, false, "prepared", token);
+
+        public async Task PlayPreparedAsync(CancellationToken token)
         {
-            Mute();
+            if (!await WaitForStateAsync("""
+                video.volume = 0;
+                video.muted = false;
+                if (video.paused) video.play().catch(() => {});
+                """, true, "playing", token))
+                throw new InvalidOperationException("The prepared original recording did not start playing.");
+        }
+
+        private async Task<bool> WaitForStateAsync(string action, bool gesture, string expectedState, CancellationToken token)
+        {
             var clock = Stopwatch.StartNew();
             while (clock.Elapsed < TimeSpan.FromSeconds(12))
             {
-                var state = await EvaluateAsync("""
-                    video.volume = 0;
-                    video.muted = false;
-                    if (!video.dataset.karaokeIdleCued) {
-                        video.currentTime = Math.min(60, Math.max(0, video.duration - 15), video.duration * 0.28);
-                        video.dataset.karaokeIdleCued = '1';
-                    }
-                    if (video.paused) video.play().catch(() => {});
-                    """, true, token);
-                if (state == "playing") return true;
+                var state = await EvaluateAsync(action, gesture, token);
+                if (state == expectedState) return true;
                 if (state == "unavailable") break;
                 await Task.Delay(150, token);
             }
