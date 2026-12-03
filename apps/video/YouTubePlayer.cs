@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,8 +16,12 @@ internal sealed class YouTubePlayer
     private CancellationTokenSource? active;
     private string? activeEntryId;
     private Stopwatch? fadeClock;
+    private bool cuePaused;
 
     public int Volume { get; set; } = 80;
+    public double Gain { get; set; } = 1;
+    public bool IsCued { get; private set; }
+    public bool IsPlaying { get; private set; }
 
     public YouTubePlayer(CoreWebView2 core, Action<string, string, string?> report, Action<string, double, double> reportProgress)
     {
@@ -27,20 +32,26 @@ internal sealed class YouTubePlayer
         core.NewWindowRequested += (_, args) => args.Handled = true;
     }
 
-    public void Play(string entryId, string youtubeId)
+    public void Play(string entryId, string youtubeId, bool party = false, bool cue = false)
     {
         if (activeEntryId == entryId) return;
         Stop();
+        cuePaused = cue;
+        Gain = cue ? 0 : 1;
         core.IsMuted = true;
         var playback = new CancellationTokenSource();
         active = playback;
         activeEntryId = entryId;
-        _ = PlayAsync(entryId, youtubeId, playback);
+        _ = PlayAsync(entryId, youtubeId, playback, party);
     }
+
+    public void StartCued() => cuePaused = false;
 
     public void Stop()
     {
         fadeClock = null;
+        IsCued = false;
+        IsPlaying = false;
         if (active is null) return;
         active.Cancel();
         active = null;
@@ -64,7 +75,7 @@ internal sealed class YouTubePlayer
         catch (System.Runtime.InteropServices.COMException) { }
     }
 
-    private async Task PlayAsync(string entryId, string youtubeId, CancellationTokenSource playback)
+    private async Task PlayAsync(string entryId, string youtubeId, CancellationTokenSource playback, bool party)
     {
         var token = playback.Token;
         try
@@ -77,13 +88,14 @@ internal sealed class YouTubePlayer
             {
                 token.ThrowIfCancellationRequested();
                 var clockFade = fadeClock;
-                var volume = clockFade is null ? Volume : (int)(Volume * Math.Max(0, 1 - clockFade.Elapsed.TotalMilliseconds / 900));
+                var volume = Volume * Gain * (clockFade is null ? 1 : Math.Max(0, 1 - clockFade.Elapsed.TotalMilliseconds / 900));
                 var response = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", JsonSerializer.Serialize(new
                 {
-                    expression = PlayerScript(youtubeId, volume),
-                    userGesture = !ready,
+                    expression = PlayerScript(youtubeId, volume, party, cuePaused),
+                    userGesture = !ready && !cuePaused,
                     returnByValue = true,
                 })).WaitAsync(TimeSpan.FromSeconds(8), token);
+                token.ThrowIfCancellationRequested();
                 using var result = JsonDocument.Parse(response);
                 if (!result.RootElement.GetProperty("result").TryGetProperty("value", out var value))
                     throw new InvalidOperationException("Could not read the YouTube player state.");
@@ -92,6 +104,9 @@ internal sealed class YouTubePlayer
                 if (state.StartsWith("error:", StringComparison.Ordinal))
                     throw new InvalidOperationException(state[6..]);
 
+                IsCued = state == "cued";
+                IsPlaying = state == "playing";
+                if (IsCued) clock.Restart();
                 if (!ready && state == "playing")
                 {
                     ready = true;
@@ -105,14 +120,15 @@ internal sealed class YouTubePlayer
                     report("ended", entryId, null);
                     return;
                 }
-                if (!ready && clock.Elapsed > TimeSpan.FromSeconds(120))
+                if (!ready && !IsCued && clock.Elapsed > TimeSpan.FromSeconds(120))
                     throw new TimeoutException("YouTube did not start playing in time.");
                 if (ready && hasTime && clock.Elapsed >= nextProgress)
                 {
-                    nextProgress = clock.Elapsed + TimeSpan.FromMilliseconds(850);
+                    nextProgress = clock.Elapsed + TimeSpan.FromMilliseconds(party ? 0 : 850);
                     reportProgress(entryId, value.GetProperty("position").GetDouble(), value.GetProperty("duration").GetDouble());
                 }
-                await Task.Delay(250, token);
+                var delay = !party ? 250 : cuePaused ? 125 : Gain < 1 || !ready ? 35 : 200;
+                await Task.Delay(delay, token);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -127,6 +143,8 @@ internal sealed class YouTubePlayer
         {
             if (ReferenceEquals(active, playback))
             {
+                IsCued = false;
+                IsPlaying = false;
                 active = null;
                 activeEntryId = null;
             }
@@ -162,7 +180,7 @@ internal sealed class YouTubePlayer
         }
     }
 
-    private static string PlayerScript(string youtubeId, int volume) => $$"""
+    private static string PlayerScript(string youtubeId, double volume, bool party, bool cue) => $$"""
         (() => {
             if (location.hostname === 'consent.youtube.com') return 'error: Open the app in sign-in mode to complete YouTube setup.';
             if (location.hostname !== 'www.youtube.com' || new URLSearchParams(location.search).get('v') !== '{{youtubeId}}') return 'left';
@@ -171,7 +189,7 @@ internal sealed class YouTubePlayer
             const player = document.querySelector('#movie_player');
             const video = player?.querySelector('video.html5-main-video');
             if (!video) return 'loading';
-            const volume = {{volume}} / 100;
+            const volume = {{(volume / 100).ToString(CultureInfo.InvariantCulture)}};
             if (video.volume !== volume) video.volume = volume;
             const error = player.querySelector('.ytp-error-content-wrap');
             if (error?.checkVisibility({ visibilityProperty: true }) && error.innerText.trim()) return `error: ${error.innerText.trim()}`;
@@ -196,6 +214,20 @@ internal sealed class YouTubePlayer
                 document.head.append(layout);
             }
 
+            if ({{(party ? "true" : "false")}} && !document.getElementById('karaoke-party-layout')) {
+                const layout = document.createElement('style');
+                layout.id = 'karaoke-party-layout';
+                layout.textContent = '#movie_player :is(.ytp-chrome-top, .ytp-chrome-bottom, .ytp-pause-overlay, .ytp-ce-element, .ytp-ce-covering-overlay, .ytp-ce-expanding-overlay, .ytp-endscreen-content, .ytp-cards-teaser) { display: none !important; }';
+                document.head.append(layout);
+            }
+            if ({{(cue ? "true" : "false")}} && !player.classList.contains('ad-showing') && Number.isFinite(video.duration) && video.duration > 0) {
+                video.pause();
+                if (!video.dataset.karaokeCued) {
+                    video.currentTime = 0;
+                    video.dataset.karaokeCued = '1';
+                }
+                return video.paused && !video.seeking && video.readyState >= 2 ? 'cued' : 'loading';
+            }
             if (!video.dataset.karaokeTracking) {
                 video.dataset.karaokeTracking = '1';
                 video.addEventListener('ended', () => {
@@ -212,7 +244,7 @@ internal sealed class YouTubePlayer
             const timing = state => Number.isFinite(video.duration) && video.duration > 0 && Number.isFinite(video.currentTime)
                 ? { state, position: Math.min(video.currentTime, video.duration), duration: video.duration }
                 : state;
-            if (video.paused || video.readyState < 2 || video.currentTime <= 0) return timing('loading');
+            if (video.paused || video.readyState < ({{(party ? "true" : "false")}} ? 3 : 2) || video.currentTime <= 0) return timing('loading');
             if (video.muted) video.muted = false;
             video.dataset.karaokeStarted = '1';
             return timing('playing');

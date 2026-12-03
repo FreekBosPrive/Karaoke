@@ -18,13 +18,15 @@ type PartyResponse = { state: PartyState; revision: number }
 
 export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
   const [snapshot, setSnapshot] = useState<PartyResponse | null>(null)
-  const [readyId, setReadyId] = useState<string | null>(null)
+  const [visible, setVisible] = useState<{ playbackId: string; handoffId?: string } | null>(null)
   const party = snapshot?.state ?? null
   const mode = party?.mode
   const active = party !== null && !karaokePlaying && (mode === 'pre-party' || mode === 'after-party') && party.enabledModes?.[mode] === true
   const encore = active ? party.encore ?? null : null
   const playbackId = active ? encore?.playbackId ?? party.playbackId : null
-  const youtubeId = active ? encore?.youtubeId ?? party.queue.find(entry => entry.id === party.nowPlayingId)?.videoId : undefined
+  const queueId = active && !encore ? party.nowPlayingId ?? undefined : undefined
+  const youtubeId = active ? encore?.youtubeId ?? party.queue.find(entry => entry.id === queueId)?.videoId : undefined
+  const next = queueId ? party?.queue.find(entry => entry.id !== queueId) : undefined
   const fade = active && party.spotifyTakeover && !karaokePlaying
 
   useEffect(() => {
@@ -77,26 +79,41 @@ export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
     }
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
       if (!data || !('entryId' in data) || data.entryId !== playbackId) return
-      if (data.type === 'party.ready') setReadyId(playbackId)
+      if (data.type === 'party.ready') setVisible({ playbackId })
       if ((data.type === 'party.ended' || data.type === 'party.error') && !finished) {
         finished = true
-        setReadyId(null)
+        setVisible(data.handoffId ? { playbackId, handoffId: data.handoffId } : null)
         void advance()
       }
     }
     bridge.addEventListener('message', onMessage)
-    bridge.postMessage({ type: 'party.play', entryId: playbackId, youtubeId })
+    bridge.postMessage({ type: 'party.play', entryId: playbackId, youtubeId, queueId })
     return () => {
       lifetime.abort()
       window.clearTimeout(retry)
       bridge.removeEventListener('message', onMessage)
     }
-  }, [fade, playbackId, viewerId, youtubeId])
+  }, [fade, playbackId, queueId, viewerId, youtubeId])
+
+  const nextQueueId = next?.id
+  const nextYoutubeId = next?.videoId
+  useEffect(() => {
+    if (playbackId && youtubeId) getStageBridge()?.postMessage({ type: 'party.cue', entryId: playbackId, queueId: nextQueueId, youtubeId: nextYoutubeId })
+  }, [playbackId, youtubeId, nextQueueId, nextYoutubeId])
+
+  useEffect(() => {
+    if (!visible?.handoffId) return
+    const timer = window.setTimeout(() => setVisible(current => current === visible ? null : current), 10000)
+    return () => window.clearTimeout(timer)
+  }, [visible])
 
   useEffect(() => {
     const bridge = getStageBridge()
     return () => bridge?.postMessage({ type: 'party.stop' })
   }, [])
 
-  return { active, party, encore, showingVideo: Boolean(playbackId && readyId === playbackId) }
+  const showingVideo = Boolean(playbackId && visible && (visible.handoffId
+    ? visible.handoffId === queueId || (visible.playbackId === playbackId && visible.handoffId === nextQueueId)
+    : visible.playbackId === playbackId))
+  return { active, party, encore, showingVideo }
 }

@@ -23,16 +23,16 @@ internal sealed class StageWindow : Window
     private static readonly string DisplayPreferencePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KaraokeStage", "display.txt");
     private readonly WebView2CompositionControl video = new();
+    private readonly WebView2CompositionControl alternateVideo = new();
     private readonly WebView2CompositionControl graphics = new() { DefaultBackgroundColor = System.Drawing.Color.Transparent };
     private readonly TextBlock status = new() { FontSize = 23, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30), VerticalAlignment = VerticalAlignment.Center };
     private readonly Uri stageUrl;
-    private YouTubePlayer? player;
+    private PartyVideoMixer? partyMixer;
     private CoreWebView2Environment? browserEnvironment;
     private IdleMusicWindow? idleMusic;
     private int idleVolume = 35;
     private (int PreviewSeconds, int FadeSeconds) idleTiming = (10, 2);
     private bool karaokeRequested;
-    private string? partyPlaybackId;
     private MediaPlayer? boom;
     private MediaPlayer? applause;
     private bool reportTiming;
@@ -47,7 +47,11 @@ internal sealed class StageWindow : Window
         Title = signIn ? "Karaoke • YouTube sign-in" : "Karaoke Stage";
         Background = Brushes.Black;
         status.Text = signIn ? "Opening YouTube…" : "Connecting stage display…";
-        Content = signIn ? new Grid { Children = { video, status } } : new Grid { Children = { video, graphics, status } };
+        var videoLayer = new Border { Child = video };
+        var alternateLayer = new Border { Child = alternateVideo, Opacity = 0, IsHitTestVisible = false };
+        Panel.SetZIndex(graphics, 2);
+        Panel.SetZIndex(status, 3);
+        Content = signIn ? new Grid { Children = { videoLayer, status } } : new Grid { Children = { videoLayer, alternateLayer, graphics, status } };
         if (signIn)
         {
             Width = 1100;
@@ -90,7 +94,11 @@ internal sealed class StageWindow : Window
                     return;
                 }
 
-                player = new YouTubePlayer(video.CoreWebView2, ReportPlayback, ReportPlaybackProgress);
+                try { await alternateVideo.EnsureCoreWebView2Async(environment); }
+                catch (Exception error) { System.Diagnostics.Trace.TraceWarning($"Party video crossfade unavailable: {error.Message}"); }
+                if (closed) return;
+                partyMixer = new PartyVideoMixer(videoLayer, video.CoreWebView2, alternateLayer, alternateVideo.CoreWebView2,
+                    ReportPlayback, ReportPlaybackProgress, ReportPartyPlayback);
                 browserEnvironment = environment;
                 boom = OpenCue("Boom.mp3");
                 applause = OpenCue("Applause.mp3");
@@ -105,9 +113,9 @@ internal sealed class StageWindow : Window
                     args.Cancel = !IsStageUrl(args.Uri);
                     if (!args.Cancel)
                     {
-                        player.Stop();
+                        partyMixer.Stop();
+                        partyMixer.KaraokePlayer.Stop();
                         karaokeRequested = false;
-                        partyPlaybackId = null;
                         idleMusic?.Stop();
                         boom?.Stop();
                         applause?.Stop();
@@ -135,11 +143,13 @@ internal sealed class StageWindow : Window
         Closed += (_, _) =>
         {
             closed = true;
-            player?.Stop();
+            partyMixer?.Stop();
+            partyMixer?.KaraokePlayer.Stop();
             idleMusic?.Shutdown();
             boom?.Close();
             applause?.Close();
             graphics.Dispose();
+            alternateVideo.Dispose();
             video.Dispose();
         };
     }
@@ -247,7 +257,7 @@ internal sealed class StageWindow : Window
 
     private void OnStageMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (!IsStageUrl(args.Source) || player is null) return;
+        if (!IsStageUrl(args.Source) || partyMixer is not { } mixer) return;
         using var document = JsonDocument.Parse(args.WebMessageAsJson);
         var data = document.RootElement;
         if (data.ValueKind != JsonValueKind.Object || !TryRead(data, "type", out var type)) return;
@@ -255,7 +265,7 @@ internal sealed class StageWindow : Window
             TryReadLevel(levels, "youtube", out var youtubeLevel) && TryReadLevel(levels, "boom", out var boomLevel) &&
             TryReadLevel(levels, "applause", out var applauseLevel))
         {
-            player.Volume = youtubeLevel;
+            mixer.Volume = youtubeLevel;
             if (boom is not null) boom.Volume = boomLevel / 100d;
             if (applause is not null) applause.Volume = applauseLevel / 100d;
             if (TryReadLevel(levels, "previewSeconds", out var previewSeconds) && previewSeconds is >= 5 and <= 60 &&
@@ -277,7 +287,7 @@ internal sealed class StageWindow : Window
         if (type == "idle" && data.TryGetProperty("enabled", out var enabled))
         {
             if (enabled.ValueKind == JsonValueKind.False) idleMusic?.Stop();
-            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && partyPlaybackId is null && idleVolume > 0) GetIdleMusicWindow()?.Start();
+            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && !mixer.IsActive && idleVolume > 0) GetIdleMusicWindow()?.Start();
         }
         if (type == "sound" && TryRead(data, "cue", out var cue) && data.TryGetProperty("playing", out var playing))
         {
@@ -297,29 +307,29 @@ internal sealed class StageWindow : Window
             Regex.IsMatch(partyEntryId, "\\A[a-zA-Z0-9_-]{1,100}\\z") &&
             Regex.IsMatch(partyYoutubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
         {
-            partyPlaybackId = partyEntryId;
             idleMusic?.Stop();
             applause?.Stop();
             reportTiming = false;
-            player.Play(partyEntryId, partyYoutubeId);
+            var queueId = TryRead(data, "queueId", out var currentQueueId) && Regex.IsMatch(currentQueueId, "\\A[a-zA-Z0-9_-]{1,100}\\z") ? currentQueueId : null;
+            mixer.Play(partyEntryId, partyYoutubeId, queueId);
         }
-        if (type == "party.stop" && partyPlaybackId is not null)
+        if (type == "party.cue" && TryRead(data, "entryId", out var cueEntryId))
+        {
+            if (TryRead(data, "queueId", out var queueId) && Regex.IsMatch(queueId, "\\A[a-zA-Z0-9_-]{1,100}\\z") &&
+                TryRead(data, "youtubeId", out var cueYoutubeId) && Regex.IsMatch(cueYoutubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
+                mixer.Cue(cueEntryId, queueId, cueYoutubeId);
+            else mixer.Cue(cueEntryId, null, null);
+        }
+        if (type == "party.stop" && mixer.IsActive)
         {
             if (data.TryGetProperty("fade", out var fade) && fade.ValueKind == JsonValueKind.True)
-            {
-                _ = FadePartyPlaybackAsync(player, partyPlaybackId);
-            }
-            else
-            {
-                partyPlaybackId = null;
-                reportTiming = false;
-                player.Stop();
-            }
+                _ = mixer.FadeOutAsync();
+            else mixer.Stop();
         }
         if (type == "stop")
         {
             karaokeRequested = false;
-            if (partyPlaybackId is null) player.Stop();
+            if (!mixer.IsActive) mixer.KaraokePlayer.Stop();
             boom?.Stop();
         }
         if (type == "play" && TryRead(data, "entryId", out var entryId) &&
@@ -327,11 +337,11 @@ internal sealed class StageWindow : Window
             Regex.IsMatch(youtubeId, "\\A[a-zA-Z0-9_-]{11}\\z"))
         {
             karaokeRequested = true;
-            partyPlaybackId = null;
+            mixer.Stop();
             idleMusic?.Stop();
             applause?.Stop();
             reportTiming = data.TryGetProperty("reportTiming", out var timing) && timing.ValueKind == JsonValueKind.True;
-            player.Play(entryId, youtubeId);
+            mixer.KaraokePlayer.Play(entryId, youtubeId);
         }
     }
 
@@ -357,16 +367,16 @@ internal sealed class StageWindow : Window
             property.TryGetInt32(out value) && value is >= 0 and <= 100;
     }
 
-    private async Task FadePartyPlaybackAsync(YouTubePlayer player, string entryId)
-    {
-        await player.FadeOutAsync();
-        if (partyPlaybackId == entryId) partyPlaybackId = null;
-    }
-
     private void ReportPlayback(string type, string entryId, string? message)
     {
         if (!closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
-            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = partyPlaybackId == entryId ? $"party.{type}" : type, entryId, message }));
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type, entryId, message }));
+    }
+
+    private void ReportPartyPlayback(string type, string entryId, string? message, string? handoffId)
+    {
+        if (!closed && graphics.CoreWebView2 is { } core && IsStageUrl(core.Source))
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = $"party.{type}", entryId, message, handoffId }));
     }
 
     private void ReportIdleTrack(string? label)
