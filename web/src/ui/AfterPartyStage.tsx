@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PartyState } from '../app/useStagePartyMusic'
 import './after-party-stage.css'
 
@@ -8,8 +8,11 @@ type Results = { performances: Standing[]; standings: Standing[]; facts: string[
 type Cue = { kind: 'leaderboard' | 'fullscreen' | 'podium' | 'fact'; text?: string; id?: string }
 const factStorageKey = 'karaoke.stage.afterPartyFacts'
 const overlayRotation = ['leaderboard', 'fact', 'podium', 'fact'] as const
+const leaderboardPauseMs = 2_000
+const leaderboardStillMs = 5_000
+const leaderboardPixelsPerSecond = 36
 
-function RollingStandings({ standings, seconds }: { standings: Standing[]; seconds: number }) {
+function RollingStandings({ standings, onComplete }: { standings: Standing[]; onComplete: () => void }) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
 
@@ -17,20 +20,39 @@ function RollingStandings({ standings, seconds }: { standings: Standing[]; secon
     const viewport = viewportRef.current
     const list = listRef.current
     if (!viewport || !list) return
+    let distance = -1
+    let animation: Animation | undefined
+    let stillTimer: number | undefined
     const measure = () => {
       const overflow = Math.max(0, list.scrollHeight - viewport.clientHeight)
-      list.style.setProperty('--after-party-roll-offset', `${-overflow}px`)
-      list.toggleAttribute('data-overflowing', overflow > 1)
+      if (overflow === distance) return
+      distance = overflow
+      window.clearTimeout(stillTimer)
+      animation?.cancel()
+      if (!overflow) {
+        stillTimer = window.setTimeout(onComplete, leaderboardStillMs)
+        return
+      }
+      animation = list.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-overflow}px)` }], {
+        delay: leaderboardPauseMs,
+        duration: overflow / leaderboardPixelsPerSecond * 1_000,
+        fill: 'both',
+      })
+      void animation.finished.then(onComplete, () => undefined)
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(viewport)
     observer.observe(list)
-    return () => observer.disconnect()
-  }, [])
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(stillTimer)
+      animation?.cancel()
+    }
+  }, [onComplete])
 
   return <div ref={viewportRef} className="after-party-scroll">
-    <ol ref={listRef} style={{ animationDuration: `${seconds}s` }}>{standings.map((entry, index) => <li key={entry.id}>
+    <ol ref={listRef}>{standings.map((entry, index) => <li key={entry.id}>
       <strong>{index + 1}</strong><span>{entry.singerName}<small>{entry.songTitle}</small></span><b>{entry.score}</b>
     </li>)}</ol>
   </div>
@@ -52,7 +74,7 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
   const rotation = useRef(0)
   const commandId = useRef<string | null>(null)
   const count = results?.performances?.length ?? 0
-  const scrollSeconds = Math.max(12, count * 2 + 9)
+  const finishCue = useCallback(() => setCue(current => current === cue ? null : current), [cue])
 
   useEffect(() => {
     const lifetime = new AbortController()
@@ -88,8 +110,9 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
     }
     if (!results) return
     if (cue) {
-      const seconds = cue.kind === 'leaderboard' || cue.kind === 'fullscreen' ? scrollSeconds : 10
-      const timer = window.setTimeout(() => setCue(null), seconds * 1000)
+      const leaderboard = cue.kind === 'leaderboard' || cue.kind === 'fullscreen'
+      if (leaderboard && count) return
+      const timer = window.setTimeout(finishCue, leaderboard ? leaderboardStillMs : 10_000)
       return () => window.clearTimeout(timer)
     }
     if (!count) return
@@ -105,7 +128,7 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
       } else if (kind !== 'fact') setCue({ kind })
     }, interval * 1000 + (rotation.current ? 450 : 0))
     return () => window.clearTimeout(timer)
-  }, [count, cue, interval, paused, results, scrollSeconds, session])
+  }, [count, cue, finishCue, interval, paused, results, session])
 
   return <AnimatePresence mode="wait">
     {!paused && cue && results && <motion.section key={cue.id ?? cue.kind} className={`after-party-overlay after-party-${cue.kind}`}
@@ -118,7 +141,7 @@ export function AfterPartyStage({ session, viewerId, interval, command, paused }
         </motion.div>)}</div>
       </> : <>
         <h2>Tonight’s Leaderboard</h2>
-        {count ? <RollingStandings standings={results.performances} seconds={scrollSeconds} /> : <p>No completed performances yet.</p>}
+        {count ? <RollingStandings standings={results.performances} onComplete={finishCue} /> : <p>No completed performances yet.</p>}
       </>}
     </motion.section>}
   </AnimatePresence>
