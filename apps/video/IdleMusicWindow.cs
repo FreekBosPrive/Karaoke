@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -41,6 +42,7 @@ internal sealed class IdleMusicWindow : Window
         this.reportTrack = reportTrack;
         catalogUrl = new Uri(stageUrl, "/api/catalog?view=originals");
         Title = "Karaoke Stage · Idle music players";
+        Icon = BitmapFrame.Create(new Uri("pack://application:,,,/Icons/IdleCrossfade.ico"));
         Width = 1080;
         Height = 620;
         ShowActivated = false;

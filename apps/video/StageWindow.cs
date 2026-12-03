@@ -12,6 +12,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Screen = System.Windows.Forms.Screen;
@@ -45,6 +46,7 @@ internal sealed class StageWindow : Window
     {
         this.stageUrl = stageUrl;
         Title = signIn ? "Karaoke • YouTube sign-in" : "Karaoke Stage";
+        Icon = BitmapFrame.Create(new Uri("pack://application:,,,/Icons/Stage.ico"));
         Background = Brushes.Black;
         status.Text = signIn ? "Opening YouTube…" : "Connecting stage display…";
         var videoLayer = new Border { Child = video };
@@ -192,7 +194,7 @@ internal sealed class StageWindow : Window
         var players = new MenuItem { Header = "Idle music players", IsEnabled = browserEnvironment is not null };
         players.Click += (_, _) =>
         {
-            var window = GetIdleMusicWindow();
+            var window = GetIdleMusicWindow(startMinimized: false);
             if (window is null) return;
             window.WindowState = WindowState.Normal;
             window.Activate();
@@ -239,19 +241,21 @@ internal sealed class StageWindow : Window
 
     private bool IsStageUrl(string? source) => string.Equals(source, stageUrl.AbsoluteUri, StringComparison.Ordinal);
 
-    private IdleMusicWindow? GetIdleMusicWindow()
+    private IdleMusicWindow? GetIdleMusicWindow(bool startMinimized)
     {
         if (idleMusic is not null) return idleMusic;
         if (browserEnvironment is null || closed) return null;
         var window = new IdleMusicWindow(browserEnvironment, stageUrl, ReportIdleTrack) { Volume = idleVolume, Timing = idleTiming };
         idleMusic = window;
-        window.Show();
         var stageDisplay = Screen.FromHandle(new WindowInteropHelper(this).Handle);
         var hostDisplay = Screen.AllScreens.FirstOrDefault(display => display.Primary && !SameDisplay(display.DeviceName, stageDisplay.DeviceName))
             ?? Screen.AllScreens.FirstOrDefault(display => !SameDisplay(display.DeviceName, stageDisplay.DeviceName)) ?? stageDisplay;
         var area = hostDisplay.WorkingArea;
         const uint noResizeOrZOrderOrActivate = 0x0015;
-        SetWindowPos(new WindowInteropHelper(window).Handle, 0, area.Left + 24, area.Top + 24, 0, 0, noResizeOrZOrderOrActivate);
+        var handle = new WindowInteropHelper(window).EnsureHandle();
+        SetWindowPos(handle, 0, area.Left + 24, area.Top + 24, 0, 0, noResizeOrZOrderOrActivate);
+        if (startMinimized) window.WindowState = WindowState.Minimized;
+        window.Show();
         return window;
     }
 
@@ -287,7 +291,7 @@ internal sealed class StageWindow : Window
         if (type == "idle" && data.TryGetProperty("enabled", out var enabled))
         {
             if (enabled.ValueKind == JsonValueKind.False) idleMusic?.Stop();
-            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && !mixer.IsActive && idleVolume > 0) GetIdleMusicWindow()?.Start();
+            if (enabled.ValueKind == JsonValueKind.True && !karaokeRequested && !mixer.IsActive && idleVolume > 0) GetIdleMusicWindow(startMinimized: true)?.Start();
         }
         if (type == "sound" && TryRead(data, "cue", out var cue) && data.TryGetProperty("playing", out var playing))
         {
