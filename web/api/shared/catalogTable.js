@@ -66,7 +66,21 @@ function getCatalogData() {
   return inFlight
 }
 
+async function catalogVersion(getTable = getCatalogTable) {
+  try { return (await getTable().getEntity('meta', 'revision')).version || '' }
+  catch (error) { if (error?.statusCode === 404) return ''; throw error }
+}
+
+async function addCatalogSong(videoId, title, artist, getTable = getCatalogTable) {
+  const table = getTable()
+  await table.createEntity({ partitionKey, rowKey: videoId, title, artist })
+  const version = require('node:crypto').randomUUID()
+  await table.upsertEntity({ partitionKey: 'meta', rowKey: 'revision', version }, 'Replace')
+  cache = undefined
+  return version
+}
+
 async function getCatalog() { return (await getCatalogData()).songs }
 async function getOriginalRecordings() { return (await getCatalogData()).originals }
 
-module.exports = { findSong, getCatalog, getOriginalRecordings, readCatalog, readCatalogData }
+module.exports = { findSong, getCatalog, getOriginalRecordings, readCatalog, readCatalogData, catalogVersion, addCatalogSong }
