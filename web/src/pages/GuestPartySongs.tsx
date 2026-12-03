@@ -29,8 +29,21 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
         if (!lifetime.signal.aborted) setPlaylist(next)
       } catch { if (!lifetime.signal.aborted) setMessage('Couldn’t load party songs. Please try refreshing.') }
     }
+    let version: string | undefined
+    const check = async () => {
+      if (document.hidden) return
+      try {
+        const response = await fetch('/api/catalog?view=versions', { cache: 'no-store', signal: lifetime.signal })
+        if (!response.ok) return
+        const data = await response.json() as { seventies: string }
+        if (version !== undefined && data.seventies !== version) await load()
+        version = data.seventies
+      } catch { /* Retry on the next poll. */ }
+    }
     void load()
-    return () => lifetime.abort()
+    void check()
+    const interval = window.setInterval(() => void check(), 8000)
+    return () => { lifetime.abort(); window.clearInterval(interval) }
   }, [])
 
   const request = async (videoId: string) => {
