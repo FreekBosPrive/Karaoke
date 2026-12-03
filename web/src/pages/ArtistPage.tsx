@@ -196,7 +196,7 @@ export function ArtistPage() {
       {karaoke ? (
         <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
       ) : preParty ? (
-        partyStatus?.open ? <GuestPartySongs identity={identity} queuedVideoIds={partyStatus.queuedVideoIds} /> : <p role="status">Waiting for the host to open song requests.</p>
+        partyStatus?.open ? <GuestPartySongs identity={identity} queuedVideoIds={partyStatus.queuedVideoIds} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null} /> : <p role="status">Waiting for the host to open song requests.</p>
       ) : (
         <ArtistAfterParty identity={identity} status={partyStatus} />
       )}

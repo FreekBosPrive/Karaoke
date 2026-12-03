@@ -50,7 +50,12 @@ function getSongsTable() {
 function toPartySong(row) {
   if (typeof row.rowKey !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(row.rowKey) || row.videoId !== row.rowKey ||
       typeof row.title !== 'string' || !row.title.trim() || typeof row.artist !== 'string' || !row.artist.trim()) return null
-  return { videoId: row.rowKey, title: row.title.trim(), artist: row.artist.trim() }
+  const song = { videoId: row.rowKey, title: row.title.trim(), artist: row.artist.trim() }
+  const listeners = row.listenBrainzListenerCount
+  if ((typeof listeners === 'bigint' || Number.isSafeInteger(listeners)) && listeners >= 0) {
+    song.popularityStars = 1 + [10, 100, 1_000, 10_000].filter(threshold => listeners >= threshold).length
+  }
+  return song
 }
 
 async function findPartySong(playlistId, videoId) {
@@ -63,11 +68,11 @@ async function findPartySong(playlistId, videoId) {
   }
 }
 
-async function readPartySongs(playlistId) {
+async function readPartySongs(playlistId, getTable = getSongsTable) {
   if (playlistId !== 'seventies') return []
-  const table = await getSongsTable()
+  const table = await getTable()
   const songs = []
-  for await (const row of table.listEntities({ queryOptions: { filter: "PartitionKey eq 'seventies'", select: ['RowKey', 'title', 'artist', 'videoId'] } })) {
+  for await (const row of table.listEntities({ queryOptions: { filter: "PartitionKey eq 'seventies'", select: ['RowKey', 'title', 'artist', 'videoId', 'listenBrainzListenerCount'] } })) {
     const song = toPartySong(row)
     if (song) songs.push(song)
   }

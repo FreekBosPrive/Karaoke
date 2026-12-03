@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { readPartyMusic, changePartyMusic } = require('./partyMusicTable')
+const { readPartyMusic, changePartyMusic, readPartySongs } = require('./partyMusicTable')
 const { changeMode, setModeEnabled } = require('./partyMusicState')
 
 test('missing separate party music row starts in karaoke mode', async () => {
@@ -10,6 +10,26 @@ test('missing separate party music row starts in karaoke mode', async () => {
   const result = await readPartyMusic(table)
   assert.equal(result.state.mode, 'karaoke')
   assert.equal(result.revision, 0)
+})
+
+test('party catalog returns stars for verified listener counts and leaves unknown songs unrated', async () => {
+  const counts = [undefined, -1n, '100', 100.5, 0n, 9n, 10n, 99n, 100n, 999n, 1_000n, 9_999n, 10_000n, 100_000]
+  const table = {
+    async *listEntities({ queryOptions }) {
+      assert.equal(queryOptions.filter, "PartitionKey eq 'seventies'")
+      assert.ok(queryOptions.select.includes('listenBrainzListenerCount'))
+      for (const [index, count] of counts.entries()) {
+        const suffix = String(index).padStart(2, '0')
+        const videoId = `partySong${suffix}`
+        yield { rowKey: videoId, videoId, artist: 'Artist', title: `Title ${suffix}`, listenBrainzListenerCount: count, youtubeViewCount: 1_000_000n }
+      }
+    },
+  }
+  const songs = await readPartySongs('seventies', () => table)
+  assert.deepEqual(songs.map(song => song.popularityStars), [undefined, undefined, undefined, undefined, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
+  assert.deepEqual(songs[12], { videoId: 'partySong12', artist: 'Artist', title: 'Title 12', popularityStars: 5 })
+  assert.equal(Object.hasOwn(songs[0], 'popularityStars'), false)
+  assert.deepEqual(await readPartySongs('unknown', () => assert.fail('unknown playlist reached storage')), [])
 })
 
 test('creates and updates only separate party-music partition', async () => {

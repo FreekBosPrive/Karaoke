@@ -5,8 +5,7 @@ import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
 import { SortableQueue } from '../ui/SortableQueue'
 import { SongProgress } from '../ui/SongProgress'
-
-type Song = { videoId: string; title: string; artist: string }
+import { PartySongPopularity, type PartySong } from '../ui/PartySongPopularity'
 
 const modeLabels: Record<Mode, string> = { 'pre-party': 'Pre-party', karaoke: 'Karaoke', 'after-party': 'After-party' }
 
@@ -55,7 +54,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const { data, busy, send } = useHostPartyContext()
   const { isPlaying: karaokePlaying, lastPerformance } = useKaraokeState()
   const lastPerformanceId = lastPerformance?.id
-  const [songs, setSongs] = useState<Song[]>([])
+  const [songs, setSongs] = useState<PartySong[]>([])
   const [search, setSearch] = useState('')
   const [catalogStatus, setCatalogStatus] = useState('')
   const [encores, setEncores] = useState<Encore[]>([])
@@ -67,7 +66,11 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const nowPlaying = queue.find(entry => entry.id === data?.state.nowPlayingId)
   const pending = queue.filter(entry => entry.id !== data?.state.nowPlayingId)
   const playbackId = data?.state.encore?.playbackId ?? data?.state.playbackId
-  const labels = new Map(songs.map(song => [song.videoId, `${song.artist} — ${song.title}`]))
+  const songsById = new Map(songs.map(song => [song.videoId, song]))
+  const songLabel = (videoId: string) => {
+    const song = songsById.get(videoId)
+    return song ? `${song.artist} — ${song.title}` : videoId
+  }
   const reorder = useCallback((entryId: string, targetEntryId: string) => send({ type: 'queue.reorder', entryId, targetEntryId }), [send])
 
   useEffect(() => {
@@ -78,7 +81,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
         const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(8000)])
         const response = await fetch('/api/party-music?view=songs&playlist=seventies', { cache: 'no-store', signal })
         if (!response.ok) throw new Error('Party song catalog unavailable')
-        const { songs: next } = await response.json() as { songs: Song[] }
+        const { songs: next } = await response.json() as { songs: PartySong[] }
         if (!lifetime.signal.aborted) { setSongs(next); setCatalogStatus(next.length ? '' : 'No party songs have been imported yet.') }
       } catch {
         if (!lifetime.signal.aborted) setCatalogStatus('Couldn’t load party songs. Karaoke is unaffected.')
@@ -127,16 +130,17 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
               </div>
             </div>
             {nowPlaying && playbackId && <div className="rounded-lg bg-emerald-400/10 px-3 py-2">
-              <p><strong>Playing:</strong> {labels.get(nowPlaying.videoId) ?? nowPlaying.videoId}</p>
+              <p><strong>Playing:</strong> {songLabel(nowPlaying.videoId)}{' '}<PartySongPopularity stars={songsById.get(nowPlaying.videoId)?.popularityStars} /></p>
               <SongProgress entryId={playbackId} party />
             </div>}
             {pending.length === 0 ? <p className="text-white/60">No upcoming songs.</p> : (
               <SortableQueue aria-labelledby="party-queue-title" queue={pending} onReorder={reorder} disabled={busy}
-                getLabel={entry => labels.get(entry.videoId) ?? entry.videoId}
+                getLabel={entry => songLabel(entry.videoId)}
                 renderRow={(entry, label) => <>
                   <div className="flex min-w-0 items-center gap-2">
                     <div className="min-w-0 flex-1 touch-none select-none cursor-grab">
                       <div className="truncate font-semibold">{label}</div>
+                      <PartySongPopularity stars={songsById.get(entry.videoId)?.popularityStars} />
                       {entry.requestedBy && <div className="truncate text-xs text-white/60">Requested by {entry.requestedBy}</div>}
                     </div>
                     <button type="button" aria-label={`Remove ${label}`} disabled={busy} className="min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-red-400 hover:text-red-300 disabled:opacity-40" onClick={() => {
