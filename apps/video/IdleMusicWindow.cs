@@ -140,10 +140,14 @@ internal sealed class IdleMusicWindow : Window
     {
         var outgoing = decks[0];
         var incoming = decks[1];
+        incoming.Unload();
         await StartNextAsync(outgoing, null, token);
         if (!await outgoing.SetGainAsync(Volume / 100d, token)) throw new InvalidOperationException("The original recording stopped after cueing.");
         Publish(outgoing.Title, outgoing.Title);
         var clock = Stopwatch.StartNew();
+        if (!await outgoing.WaitForSteadyPlaybackAsync(10, TimeSpan.FromSeconds(30), token))
+            throw new InvalidOperationException("The first recording did not play steadily for 10 seconds.");
+
         async Task WaitUntilAsync(double leadSeconds)
         {
             while (clock.Elapsed.TotalSeconds < Timing.PreviewSeconds - Timing.FadeSeconds - leadSeconds)
@@ -207,8 +211,10 @@ internal sealed class IdleMusicWindow : Window
             {
                 if (waitForFade is not null) await waitForFade();
                 var fadeSeconds = waitForFade is null ? 0 : Timing.FadeSeconds;
-                if (await deck.ConfirmPlaybackAsync(recovering: false, token)) return fadeSeconds;
-                Skip(deck, "Playback did not advance with a continuous buffer.");
+                if ((waitForFade is null || await deck.WaitForSteadyPlaybackAsync(2, TimeSpan.FromSeconds(6), token)) &&
+                    await deck.ConfirmPlaybackAsync(recovering: false, token))
+                    return fadeSeconds;
+                Skip(deck, "Playback did not stay steady with a continuous buffer.");
             }
             else Skip(deck, "YouTube did not finish cueing the recording.");
         }
@@ -328,6 +334,31 @@ internal sealed class IdleMusicWindow : Window
             }
             return 'loading';
             """, true, "playing", recovering ? TimeSpan.FromMilliseconds(750) : TimeSpan.FromSeconds(3), token);
+
+        public Task<bool> WaitForSteadyPlaybackAsync(int seconds, TimeSpan timeout, CancellationToken token) => WaitForStateAsync($$"""
+            const state = video.dataset;
+            if (video.paused || video.ended || video.seeking || video.readyState < 3) {
+                delete state.karaokeIdleSteadySince;
+                return 'loading';
+            }
+            const now = performance.now();
+            const position = video.currentTime;
+            const lastSample = Number(state.karaokeIdleSteadySample);
+            const lastPosition = Number(state.karaokeIdleSteadyPosition);
+            if (state.karaokeIdleSteadySince === undefined || now - lastSample > 500 ||
+                now - Number(state.karaokeIdleSteadyAdvance) > 350 || position < lastPosition ||
+                position - lastPosition > (now - lastSample) / 1000 + 0.5) {
+                state.karaokeIdleSteadySince = String(now);
+                state.karaokeIdleSteadyStart = String(position);
+                state.karaokeIdleSteadyAdvance = String(now);
+            } else if (position > lastPosition) {
+                state.karaokeIdleSteadyAdvance = String(now);
+            }
+            state.karaokeIdleSteadySample = String(now);
+            state.karaokeIdleSteadyPosition = String(position);
+            return now - Number(state.karaokeIdleSteadySince) >= {{seconds}} * 1000 &&
+                position - Number(state.karaokeIdleSteadyStart) >= {{seconds}} ? 'steady' : 'loading';
+            """, false, "steady", timeout, token);
 
         private async Task<bool> WaitForStateAsync(string action, bool gesture, string expectedState, TimeSpan timeout, CancellationToken token)
         {
