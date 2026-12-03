@@ -25,6 +25,7 @@ function normalizePartyMusicState(value) {
     queue: Array.isArray(value.queue) ? value.queue.filter(entry => entry && typeof entry.id === 'string' && typeof entry.videoId === 'string') : [],
     nowPlayingId: playbackId ? value.nowPlayingId : null,
     playbackId,
+    ...(playbackId && value.autoQueuedFor === playbackId ? { autoQueuedFor: playbackId } : {}),
     ...(playbackId && typeof value.crossfadeFromId === 'string' ? { crossfadeFromId: value.crossfadeFromId } : {}),
     spotifyTakeover: mode !== MODES.KARAOKE && value.spotifyTakeover === true,
     ...(Number.isInteger(value.overlayInterval) ? { overlayInterval: value.overlayInterval } : {}),
@@ -73,6 +74,18 @@ function requestPartySong(state, playlistId, videoId, deviceId, requestedBy) {
   if (state.mode !== MODES.PRE_PARTY || state.playlistId !== playlistId || state.queue.length >= 100 ||
       state.queue.some(item => item.videoId === videoId) || state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
   return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy }] }
+}
+
+function canAutoQueuePartyVideo(state, playbackId, playlistId) {
+  return state.mode !== MODES.KARAOKE && !state.spotifyTakeover && !state.encore &&
+    Boolean(playlistId) && state.playlistId === playlistId && state.playbackId === playbackId && state.autoQueuedFor !== playbackId &&
+    state.queue.length === 1 && state.queue[0].id === state.nowPlayingId
+}
+
+function autoQueuePartyVideo(state, playbackId, playlistId, videoId) {
+  if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) return state
+  const next = enqueuePartyVideo(state, { id: randomUUID(), videoId, requestedBy: 'Auto DJ' })
+  return next === state ? state : { ...next, autoQueuedFor: playbackId }
 }
 
 function startNextPartyVideo(state) {
@@ -140,4 +153,4 @@ function resumeFromSpotify(state) {
   return state.spotifyTakeover ? startNextPartyVideo({ ...state, spotifyTakeover: false }) : state
 }
 
-module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
+module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }

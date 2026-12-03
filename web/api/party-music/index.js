@@ -5,7 +5,7 @@ const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
   finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, requestPartySong, setOverlay, startEncore,
-  reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo,
+  reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo,
 } = require('../shared/partyMusicState')
 const { getPresenceTable } = require('../shared/presenceTable')
 const { isViewer, readParty } = require('../shared/partyTable')
@@ -135,6 +135,29 @@ async function handlePartyMusic(context, req, {
       if (!result) { reply(503, { error: 'party_music_busy' }); return }
       if (!result.changed) { reply(409, { error: 'request_not_accepted' }); return }
       reply(200, { queued: true })
+      return
+    }
+    if (req.body?.type === 'queue.autoFill') {
+      const { playbackId, viewerId, remainingSeconds } = req.body
+      if (!validId(playbackId) || !validId(viewerId) || !Number.isFinite(remainingSeconds) || remainingSeconds <= 0 || remainingSeconds > 30) {
+        reply(400, { error: 'invalid_action' }); return
+      }
+      if (!await ownsStage(viewerId)) { reply(403, { error: 'stage_only' }); return }
+      const table = await getTable()
+      const current = await readPartyMusic(table)
+      const { state, revision } = current
+      const { playlistId } = state
+      if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) {
+        reply(200, { state: publicState(state), revision, changed: false }); return
+      }
+      const choices = (await listSongs(playlistId)).filter(song => song.videoId !== state.queue[0].videoId)
+      const song = choices[Math.floor(Math.random() * choices.length)]
+      if (!song || (await readKaraoke()).isPlaying) {
+        reply(200, { state: publicState(state), revision, changed: false }); return
+      }
+      const result = await changePartyMusic(table, latest => autoQueuePartyVideo(latest, playbackId, playlistId, song.videoId))
+      if (!result) { reply(503, { error: 'party_music_busy' }); return }
+      reply(200, { state: publicState(result.state), revision: result.revision, changed: result.changed })
       return
     }
     const advance = req.body?.type === 'playback.advance'

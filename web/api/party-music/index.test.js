@@ -97,12 +97,13 @@ test('host, guest, and leased Stage share only party state and disabling returns
     },
   }
   const videos = ['abcdefghijk', 'bcdefghijkl']
+  let karaokePlaying = false
   const deps = {
     getTable: async () => table,
-    listSongs: async partition => partition === 'seventies' ? videos : [],
+    listSongs: async partition => partition === 'seventies' ? videos.map(videoId => ({ videoId })) : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
     ownsStage: async id => id === 'leased_stage',
-    readKaraoke: async () => ({ history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
+    readKaraoke: async () => ({ isPlaying: karaokePlaying, history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
       finishedAt: '2026-12-03T20:00:00Z', song: { title: 'Winner’s song', youtubeId: 'cdefghijklm' } }] }),
   }
   const host = { 'x-ms-client-principal': Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails: process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de' })).toString('base64') }
@@ -112,6 +113,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
     return { status: context.res.status, body: JSON.parse(context.res.body) }
   }
   const action = body => call('POST', body, host)
+  const autoFill = (playbackId, overrides) => call('POST', { type: 'queue.autoFill', viewerId: 'leased_stage', playbackId, remainingSeconds: 30, ...overrides })
   const request = videoId => call('POST', { type: 'queue.request', deviceId: 'phone', requestedBy: 'Guest', videoId })
   assert.equal((await request(videos[0])).status, 409)
   await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: true })
@@ -121,6 +123,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   for (const id of videos) assert.equal((await request(id)).status, 200)
   const playing = (await action({ type: 'playback.startNext' })).body.state
   assert.equal(playing.queue[0].videoId, videos[0])
+  assert.equal((await autoFill(playing.playbackId)).body.changed, false)
   const stage = await call('GET')
   assert.equal(stage.body.state.queue[0].deviceId, undefined)
   const finish = { type: 'playback.advance', playbackId: playing.playbackId }
@@ -130,6 +133,20 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal(advanced.queue[0].videoId, videos[1])
   assert.equal(advanced.nowPlayingId, advanced.queue[0].id)
   assert.equal((await advance()).body.changed, false)
+  assert.equal((await autoFill(advanced.playbackId, { remainingSeconds: 30.1 })).status, 400)
+  assert.equal((await autoFill(advanced.playbackId, { viewerId: 'wrong_stage' })).status, 403)
+  assert.equal((await autoFill(playing.playbackId)).body.changed, false)
+  karaokePlaying = true
+  assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
+  karaokePlaying = false
+  const filled = await autoFill(advanced.playbackId)
+  assert.equal(filled.body.changed, true)
+  const [fallback] = filled.body.state.queue.slice(1)
+  assert.equal(fallback.videoId, videos[0])
+  assert.equal((await call('GET', undefined, host)).body.state.queue[1].requestedBy, 'Auto DJ')
+  assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
+  await action({ type: 'queue.remove', entryId: fallback.id })
+  assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
   const disabled = (await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: false })).body.state
   assert.equal(disabled.mode, 'karaoke')
   assert.equal(disabled.playbackId, null)
@@ -154,5 +171,11 @@ test('host, guest, and leased Stage share only party state and disabling returns
   const resume = await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })
   assert.equal(resume.body.state.encore, null)
   assert.equal(resume.body.state.nowPlayingId, disabled.queue[0].id)
+  assert.equal((await autoFill(resume.body.state.playbackId)).body.changed, true)
+  const autoAdvance = await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: resume.body.state.playbackId })
+  assert.equal(autoAdvance.body.state.queue[0].videoId, videos[0])
+  assert.equal(autoAdvance.body.state.nowPlayingId, autoAdvance.body.state.queue[0].id)
+  await action({ type: 'playback.stop' })
+  assert.equal((await autoFill(autoAdvance.body.state.playbackId)).body.changed, false)
   assert.equal((await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })).body.changed, false)
 })

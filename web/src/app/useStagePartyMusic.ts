@@ -7,6 +7,8 @@ export type PartyState = {
   enabledModes: { 'pre-party': boolean; 'after-party': boolean }
   nowPlayingId: string | null
   playbackId: string | null
+  playlistId: string | null
+  autoQueuedFor?: string
   crossfadeFromId?: string | null
   queue: { id: string; videoId: string }[]
   afterPartyId?: string
@@ -99,6 +101,44 @@ export function useStagePartyMusic(viewerId: string, karaokePlaying: boolean) {
 
   const nextQueueId = next?.id
   const nextYoutubeId = next?.videoId
+  const shouldAutoFill = Boolean(queueId && youtubeId && party?.playlistId && !nextQueueId && party.autoQueuedFor !== playbackId)
+  useEffect(() => {
+    if (!shouldAutoFill || !playbackId) return
+    const bridge = getStageBridge()
+    if (!bridge) return
+    const lifetime = new AbortController()
+    let pending = false
+    let completed = false
+    let retryAt = 0
+    const autoFill = async (remainingSeconds: number) => {
+      pending = true
+      try {
+        const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(4500)])
+        const response = await fetch('/api/party-music', {
+          method: 'POST', headers: { 'content-type': 'application/json' }, signal,
+          body: JSON.stringify({ type: 'queue.autoFill', viewerId, playbackId, remainingSeconds }),
+        })
+        if (response.ok) {
+          const next = await response.json() as PartyResponse
+          if (!lifetime.signal.aborted) setSnapshot(current => !current || next.revision >= current.revision ? next : current)
+          completed = true
+        } else if (response.status < 500) completed = true
+      } catch {
+        // The next playback sample can retry a temporary network failure.
+      } finally {
+        pending = false
+        retryAt = Date.now() + 2000
+      }
+    }
+    const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
+      if (data?.type !== 'party.progress' || data.entryId !== playbackId || pending || completed || Date.now() < retryAt) return
+      const remaining = data.duration - data.position
+      if (Number.isFinite(remaining) && remaining > 0 && remaining <= 30) void autoFill(remaining)
+    }
+    bridge.addEventListener('message', onMessage)
+    return () => { lifetime.abort(); bridge.removeEventListener('message', onMessage) }
+  }, [playbackId, shouldAutoFill, viewerId])
+
   const canCue = !party?.crossfadeFromId || visible?.playbackId === playbackId
   useEffect(() => {
     if (canCue && playbackId && youtubeId) getStageBridge()?.postMessage({ type: 'party.cue', entryId: playbackId, queueId: nextQueueId, youtubeId: nextYoutubeId })
