@@ -5,7 +5,9 @@ import { partyEndpoint, partyFetch } from '../app/useGuestPartyStatus'
 type Song = { videoId: string; artist: string; title: string }
 type Playlist = { open: boolean; songs: Song[] }
 
-export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds }: { identity: DeviceIdentity; queuedVideoIds: string[] }) {
+export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, nowPlayingVideoId }: {
+  identity: DeviceIdentity; queuedVideoIds: string[]; nowPlayingVideoId?: string | null
+}) {
   const [playlist, setPlaylist] = useState<Playlist>()
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,9 +47,24 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
     finally { setBusy(false) }
   }
 
+  const songsById = new Map(playlist?.songs.map(song => [song.videoId, song]))
+  const playing = nowPlayingVideoId ? songsById.get(nowPlayingVideoId) : undefined
+  const upcoming = [...queuedVideoIds, ...(submitted && !queuedVideoIds.includes(submitted) ? [submitted] : [])]
+    .filter(videoId => videoId !== nowPlayingVideoId)
+
   return <section className="space-y-3" aria-label="Party song requests">
-    <h1 className="text-xl font-semibold">1970s party requests</h1>
     {playlist?.open ? <>
+      {nowPlayingVideoId !== undefined && <div className="space-y-2 rounded-xl bg-white/5 p-3">
+        <h1 className="text-xl font-semibold">Party queue</h1>
+        {playing && <p><strong>Now playing:</strong> {playing.title} — {playing.artist}</p>}
+        {upcoming.length > 0 ? <ol className="list-decimal space-y-1 pl-6" aria-label="Upcoming songs">
+          {upcoming.map(videoId => {
+            const song = songsById.get(videoId)
+            return <li key={videoId}>{song ? `${song.title} — ${song.artist}` : 'Party track'}</li>
+          })}
+        </ol> : <p>No songs waiting. Request one below!</p>}
+      </div>}
+      <h2 className="text-xl font-semibold">1970s party requests</h2>
       <label className="block">Search artist or song
         <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="mt-1 block w-full rounded-xl bg-black/40 p-3" />
       </label>

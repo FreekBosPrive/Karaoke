@@ -154,6 +154,10 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal((await call('GET', undefined, {}, { view: 'guest' })).body.open, false)
   await action({ type: 'mode.setEnabled', mode: 'after-party', enabled: true })
   const after = (await action({ type: 'mode.set', mode: 'after-party' })).body.state
+  const guestCatalog = (await call('GET', undefined, {}, { view: 'guest' })).body
+  assert.equal(guestCatalog.open, true)
+  assert.deepEqual(guestCatalog.songs.map(song => song.videoId), videos)
+  assert.equal((await request('notinlist01')).status, 409)
   const results = { view: 'results', session: after.afterPartyId }
   const stageHeaders = { 'x-karaoke-viewer': 'leased_stage' }
   assert.equal((await call('GET', undefined, {}, results)).status, 403)
@@ -175,7 +179,14 @@ test('host, guest, and leased Stage share only party state and disabling returns
   const autoAdvance = await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: resume.body.state.playbackId })
   assert.equal(autoAdvance.body.state.queue[0].videoId, videos[0])
   assert.equal(autoAdvance.body.state.nowPlayingId, autoAdvance.body.state.queue[0].id)
+  assert.equal((await request(videos[0])).status, 409)
+  assert.equal((await request(videos[1])).status, 200)
+  assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body,
+    { mode: 'after-party', open: true, queuedVideoIds: videos, nowPlayingVideoId: videos[0] })
+  assert.equal((await call('GET', undefined, host)).body.state.queue[1].requestedBy, 'Guest')
   await action({ type: 'playback.stop' })
   assert.equal((await autoFill(autoAdvance.body.state.playbackId)).body.changed, false)
   assert.equal((await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })).body.changed, false)
+  await action({ type: 'mode.setEnabled', mode: 'after-party', enabled: false })
+  assert.equal((await request(videos[1])).status, 409)
 })

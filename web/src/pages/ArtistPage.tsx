@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { Shell } from '../ui/Shell'
-import { useDeviceIdentity } from '../app/useDeviceIdentity'
-import { useGuestPartyStatus } from '../app/useGuestPartyStatus'
+import { useDeviceIdentity, type DeviceIdentity } from '../app/useDeviceIdentity'
+import { useGuestPartyStatus, type PartyStatus } from '../app/useGuestPartyStatus'
 import { getState, sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
 import { getNowPlaying, getQueueSong } from '../state/reducer'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
@@ -59,6 +59,7 @@ export function ArtistPage() {
   const mode = state.isPlaying ? 'karaoke' : partyStatus?.mode ?? 'karaoke'
   const karaoke = mode === 'karaoke'
   const preParty = mode === 'pre-party'
+  const showIdentity = !karaoke || pathname === '/'
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
   const [needsName, setNeedsName] = useState(!identity.displayName)
@@ -154,7 +155,7 @@ export function ArtistPage() {
           onDismiss={() => void dismissReady(readyEntry.id, readyToken)}
         />
       )}
-      {(karaoke || preParty) && (needsName ? (
+      {needsName ? (
         <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="text-sm text-white/70">Welcome! Pick a display name.</div>
           <div className="mt-3 flex gap-2">
@@ -177,7 +178,7 @@ export function ArtistPage() {
             </button>
           </div>
         </div>
-      ) : (preParty || pathname === '/') && (
+      ) : showIdentity && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="min-w-0 break-words">
             <div className="text-xs uppercase tracking-widest text-white/50">You</div>
@@ -190,20 +191,35 @@ export function ArtistPage() {
             Change name
           </button>
         </div>
-      ))}
+      )}
 
       {karaoke ? (
         <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
       ) : preParty ? (
         partyStatus?.open ? <GuestPartySongs identity={identity} queuedVideoIds={partyStatus.queuedVideoIds} /> : <p role="status">Waiting for the host to open song requests.</p>
       ) : (
-        <div className="space-y-3">
-          <h1 className="text-xl font-semibold">Tonight’s karaoke scores</h1>
-          <ArtistLeaderboard />
-        </div>
+        <ArtistAfterParty identity={identity} status={partyStatus} />
       )}
     </Shell>
   )
+}
+
+function ArtistAfterParty({ identity, status }: { identity: DeviceIdentity; status: PartyStatus | null }) {
+  const [section, setSection] = useState<'Queue' | 'Leaderboard'>('Queue')
+  return <div className="space-y-3">
+    <nav aria-label="After-party sections" className="sticky top-[53px] z-[9] -mx-4 grid grid-cols-2 gap-2 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur">
+      {(['Queue', 'Leaderboard'] as const).map(label => <button key={label} type="button" aria-pressed={section === label}
+        className={`min-h-11 rounded-xl border ${section === label ? 'border-transparent bg-[var(--accent-a)] font-semibold text-black' : 'border-white/15'}`}
+        onClick={() => { setSection(label); window.scrollTo(0, 0) }}>{label}</button>)}
+    </nav>
+    {section === 'Queue' ? (
+      status?.open ? <GuestPartySongs identity={identity} queuedVideoIds={status.queuedVideoIds} nowPlayingVideoId={status.nowPlayingVideoId ?? null} />
+        : <p role="status">Waiting for the host to open song requests.</p>
+    ) : <>
+      <h1 className="text-xl font-semibold">Tonight’s karaoke scores</h1>
+      <ArtistLeaderboard />
+    </>}
+  </div>
 }
 
 export function ArtistNowPlaying() {

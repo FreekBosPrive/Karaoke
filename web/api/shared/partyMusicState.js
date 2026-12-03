@@ -70,8 +70,12 @@ function enqueuePartyVideo(state, entry) {
   return { ...state, queue: [...state.queue, { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '' }] }
 }
 
+function canRequestPartySongs(state, playlistId) {
+  return (state.mode === MODES.PRE_PARTY || state.mode === MODES.AFTER_PARTY) && Boolean(playlistId) && state.playlistId === playlistId
+}
+
 function requestPartySong(state, playlistId, videoId, deviceId, requestedBy) {
-  if (state.mode !== MODES.PRE_PARTY || state.playlistId !== playlistId || state.queue.length >= 100 ||
+  if (!canRequestPartySongs(state, playlistId) || state.queue.length >= 100 ||
       state.queue.some(item => item.videoId === videoId) || state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
   return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy }] }
 }
@@ -153,4 +157,4 @@ function resumeFromSpotify(state) {
   return state.spotifyTakeover ? startNextPartyVideo({ ...state, spotifyTakeover: false }) : state
 }
 
-module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
+module.exports = { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }

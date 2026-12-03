@@ -4,7 +4,7 @@ const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, fi
 const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
-  finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, requestPartySong, setOverlay, startEncore,
+  finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, canRequestPartySongs, requestPartySong, setOverlay, startEncore,
   reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo,
 } = require('../shared/partyMusicState')
 const { getPresenceTable } = require('../shared/presenceTable')
@@ -12,7 +12,7 @@ const { isViewer, readParty } = require('../shared/partyTable')
 const { afterPartyResults } = require('../shared/afterPartyResults')
 
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
-const guestOpen = state => state.mode === MODES.PRE_PARTY && state.playlistId === 'seventies'
+const guestOpen = state => canRequestPartySongs(state, 'seventies')
 const publicState = state => ({ ...state, queue: state.queue.map(({ id, videoId }) => ({ id, videoId })) })
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
@@ -117,7 +117,8 @@ async function handlePartyMusic(context, req, {
       }
       if (req.query?.view === 'guest-status') {
         const open = guestOpen(state)
-        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [] })
+        const nowPlayingVideoId = open ? state.queue.find(entry => entry.id === state.nowPlayingId)?.videoId ?? null : null
+        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [], nowPlayingVideoId })
         return
       }
       reply(200, { state: isHost(req) ? state : publicState(state), revision })

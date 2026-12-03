@@ -20,7 +20,7 @@ There are **no rooms**. There is exactly **one global party session**.
 
 ## 3) Artist page (karaoke.freekbos.de)
 
-- The public artist site automatically follows the live event mode. Pre-party shows party song requests, or a waiting message until requests open. Karaoke shows reactions, the karaoke catalog and queue, and scores. After-party shows tonight’s karaoke leaderboard without the karaoke request or reaction controls. A live karaoke performance takes precedence over either party view.
+- The public artist site automatically follows the live event mode. Pre-party shows party song requests, or a waiting message until requests open. Karaoke shows reactions, the karaoke catalog and queue, and scores. After-party opens on **Queue**, where artists can see what's playing and what's next and request songs from the host’s selected party playlist under their display name. Artists can switch to **Leaderboard** to see tonight’s karaoke scores. Karaoke requests and reactions aren’t shown in either party view; a live karaoke performance takes precedence.
 
 Audience: everyone.
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export const partyEndpoint = '/api/party-music'
-type PartyStatus = { mode: 'pre-party' | 'karaoke' | 'after-party'; open: boolean; queuedVideoIds: string[] }
+export type PartyStatus = { mode: 'pre-party' | 'karaoke' | 'after-party'; open: boolean; queuedVideoIds: string[]; nowPlayingVideoId: string | null }
 
 export async function partyFetch(path: string, init?: RequestInit, parent?: AbortSignal) {
   const controller = new AbortController()

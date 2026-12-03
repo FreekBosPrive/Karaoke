@@ -110,16 +110,18 @@ test('stopping an encore does not auto-start the party queue', () => {
   assert.equal(skipPartyVideo(encore, encore.encore.playbackId).nowPlayingId, 'song')
 })
 
-test('guest requests require the current pre-party playlist and limit duplicates and pending requests', () => {
-  const karaoke = selectPlaylist(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'seventies')
+test('guest requests require the current party playlist and limit duplicates and pending requests', () => {
+  const karaoke = selectPlaylist(setModeEnabled(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'after-party', true), 'seventies')
   assert.equal(requestPartySong(karaoke, 'seventies', 'abcdefghijk', 'device', 'Guest'), karaoke)
-  const preParty = changeMode(karaoke, 'pre-party')
-  assert.equal(requestPartySong(preParty, 'eighties', 'abcdefghijk', 'device', 'Guest'), preParty)
-  const first = requestPartySong(preParty, 'seventies', 'abcdefghijk', 'device', 'Guest')
-  assert.equal(requestPartySong(first, 'seventies', 'abcdefghijk', 'other', 'Other'), first)
-  const second = requestPartySong(first, 'seventies', 'bcdefghijkl', 'device', 'Guest')
-  assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'device', 'Guest'), second)
-  assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'other', 'Other').queue.length, 3)
+  for (const mode of ['pre-party', 'after-party']) {
+    const party = changeMode(karaoke, mode)
+    assert.equal(requestPartySong(party, 'eighties', 'abcdefghijk', 'device', 'Guest'), party)
+    const first = requestPartySong(party, 'seventies', 'abcdefghijk', 'device', 'Guest')
+    assert.equal(requestPartySong(first, 'seventies', 'abcdefghijk', 'other', 'Other'), first)
+    const second = requestPartySong(first, 'seventies', 'bcdefghijkl', 'device', 'Guest')
+    assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'device', 'Guest'), second)
+    assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'other', 'Other').queue.length, 3)
+  }
 })
 
 test('switching directly between party modes does not interrupt an active music video', () => {
