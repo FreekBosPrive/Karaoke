@@ -10,8 +10,8 @@ type OnlineBatch = { available: boolean; songs: Suggestion[]; continuation?: str
 type OnlineSearch = OnlineBatch & { query: string; lookingForMore?: boolean }
 const searchKey = (value: string) => value.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, queuedSongs, nowPlayingVideoId }: {
-  identity: DeviceIdentity; queuedVideoIds: string[]; queuedSongs?: PartySong[]; nowPlayingVideoId: string | null
+export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, queuedSongs, nowPlayingVideoId, preParty }: {
+  preParty?: boolean; identity: DeviceIdentity; queuedVideoIds: string[]; queuedSongs?: PartySong[]; nowPlayingVideoId: string | null
 }) {
   const [playlist, setPlaylist] = useState<Playlist>()
   const [search, setSearch] = useState('')
@@ -115,7 +115,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
   return <section className="space-y-3" aria-label="Party song requests">
     {playlist?.open ? <>
       <div className="space-y-2 rounded-xl bg-white/5 p-3">
-        <h1 className="text-xl font-semibold">Party queue</h1>
+        <h1 className="text-xl font-semibold">{preParty ? 'Pre-party queue' : 'Party queue'}</h1>
         {playing && <p><strong>Now playing:</strong> {playing.title} — {playing.artist}{' '}<PartySongPopularity stars={playing.popularityStars} /></p>}
         {upcoming.length > 0 ? <ol className="list-decimal space-y-1 pl-6" aria-label="Upcoming songs">
           {upcoming.map(videoId => {
@@ -124,7 +124,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
           })}
         </ol> : <p>No songs waiting. Request one below!</p>}
       </div>
-      <h2 className="text-xl font-semibold">Find a party song</h2>
+      <h2 className="text-xl font-semibold">{preParty ? 'Find a pre-party song' : 'Find a party song'}</h2>
       <label className="block">Search artist or song
         <input type="search" value={search} maxLength={100} placeholder="e.g. ABBA or Dancing Queen" onChange={event => { setSearch(event.currentTarget.value); setMessage('') }} className="mt-1 block w-full rounded-xl bg-black/40 p-3" />
       </label>
@@ -135,7 +135,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
           return <li key={song.videoId} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3">
             <span><strong>{song.title}</strong><br />{song.artist}</span>
             <button type="button" className="min-h-11 rounded-xl bg-[var(--accent-a)] px-3 font-semibold text-black disabled:opacity-40"
-              disabled={busy || queued} onClick={() => void request(song)}>{queued ? 'Queued' : 'Add to queue'}</button>
+              disabled={busy || queued} onClick={() => void request(song)}>{queued ? 'Queued' : preParty ? 'Request for pre-party' : 'Add to queue'}</button>
           </li>
         })}
       </ul>

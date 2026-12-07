@@ -41,7 +41,8 @@ function snapshot({ state, revision }, deviceId, isHost = false) {
     serverTime,
     state: {
       ...party,
-      history: isHost ? history.map(({ singerDeviceId: _singerDeviceId, ...entry }) => entry) : [],
+      history: isHost ? history.map(({ singerDeviceId: _singerDeviceId, ...entry }) => entry) :
+        deviceId ? history.filter(entry => entry.singerDeviceId === deviceId && state.leaderboard.some(rank => rank.id === entry.id)) : [],
       reactionBurst: readBurst(buffer, serverTime).charge > 0 ? buffer : undefined,
       queue: state.queue.map(({ singerDeviceId, readyToken, ...entry }) => {
         const ownsEntry = Boolean(deviceId) && singerDeviceId === deviceId

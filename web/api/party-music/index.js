@@ -3,7 +3,7 @@
 const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
 const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
-  resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
+  validKaraokeSchedule, resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
   finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, canRequestPartySongs, requestPartySong, setOverlay, startEncore,
   reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo, validPartyVideoLimit,
 } = require('../shared/partyMusicState')
@@ -38,6 +38,9 @@ function transition(action) {
   switch (action.type) {
     case 'party.reset':
       return state => resetPartyMusic(state)
+    case 'schedule.set':
+      return action.schedule === null || validKaraokeSchedule(action.schedule)
+        ? state => ({ ...state, schedule: action.schedule && { startsAt: action.schedule.startsAt, endsAt: action.schedule.endsAt } }) : null
     case 'mode.set':
       return isPartyMode(action.mode) ? state => changeMode(state, action.mode) : null
     case 'mode.setEnabled':
@@ -155,7 +158,7 @@ async function handlePartyMusic(context, req, {
         const open = guestOpen(state)
         const nowPlayingVideoId = open ? state.queue.find(entry => entry.id === state.nowPlayingId)?.videoId ?? null : null
         const queuedSongs = open ? state.queue.filter(entry => entry.song).map(entry => entry.song) : []
-        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [], nowPlayingVideoId, queuedSongs, ...await releaseStatus() })
+        reply(200, { mode: state.mode, ...(state.schedule ? { schedule: state.schedule } : {}), open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [], nowPlayingVideoId, queuedSongs, ...await releaseStatus() })
         return
       }
       const host = isHost(req)

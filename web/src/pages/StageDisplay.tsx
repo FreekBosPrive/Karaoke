@@ -1,3 +1,5 @@
+import { useScheduleTime } from '../app/useScheduleTime'
+import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
@@ -293,6 +295,11 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } })
   }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled])
   const partyMusic = useStagePartyMusic(viewerId, state.isPlaying)
+  const schedule = partyMusic.party?.schedule
+  const scheduleNow = useScheduleTime(schedule)
+  const finalMinutes = Boolean(schedule && scheduleNow >= schedule.startsAt && scheduleNow < schedule.endsAt &&
+    schedule.endsAt - scheduleNow <= 15 * 60_000 && !state.isPlaying && leaderboard.length)
+  const competitionFinished = Boolean(schedule && scheduleNow >= schedule.endsAt && !state.isPlaying)
   const afterPartyId = partyMusic.active ? partyMusic.party?.afterPartyId : undefined
   const stageIdle = !state.isPlaying && !partyMusic.active
   const idleEnabled = stageIdle && idleMusicEnabled && idle > 0
@@ -358,6 +365,14 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
   return (
     <div className={`stage-screen relative min-h-screen overflow-hidden${christmas ? ' gauss-stage' : ''}`}>
+      {partyMusic.party?.mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={scheduleNow} playing={state.isPlaying} stage />}
+      {competitionFinished && !afterPartyId && !resultVisible && leader && (
+        <div className="pointer-events-none absolute left-4 top-4 z-[70] max-w-[45%] rounded-xl bg-black/80 px-4 py-2 text-white">
+          <div className="text-xs font-semibold uppercase tracking-wide text-amber-200">Winner</div>
+          <div className="truncate text-lg font-bold">{leader.singerName}</div>
+          <div className="text-sm tabular-nums">{leader.score} points</div>
+        </div>
+      )}
       {playback?.type === 'error' && (
         <div role="status" className="stage-playback-error absolute bottom-8 left-4 z-50 text-center text-lg text-white">
           {playback.message} Ask the host to stop the song and start another one.
@@ -489,8 +504,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
               {resultVisible && <StageLeaderboard key={resultId} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
             </AnimatePresence>
           )}
-          {!partyMusic.active && state.leaderboardVisible && !resultVisible && (
-            <StageStandings entries={leaderboard} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
+          {!partyMusic.active && (state.leaderboardVisible || finalMinutes) && !resultVisible && (
+            <StageStandings entries={finalMinutes ? leaderboard.slice(0, 3) : leaderboard} showGap={finalMinutes} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
           )}
         </div>
       </div>
@@ -499,7 +514,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}
       <figure className="stage-join-qr pointer-events-none absolute z-50">
         <img src="/images/karaoke-join-qr.svg" alt="Scan to open the karaoke artist page" width={192} height={192} />
-        <figcaption>karaoke.freekbos.de</figcaption>
+        <figcaption>{partyMusic.party?.mode === 'pre-party' && !partyMusic.showingVideo ? 'Karaoke sign-up open' : 'karaoke.freekbos.de'}</figcaption>
       </figure>
     </div>
   )

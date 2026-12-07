@@ -23,7 +23,7 @@ const router = createBrowserRouter([
       { path: 'songs', element: <ArtistSongs /> },
       { path: 'queue', element: <ArtistQueue /> },
       { path: 'leaderboard', element: <ArtistLeaderboard /> },
-      { path: 'party-songs', element: <Navigate to="/" replace /> },
+      { path: 'party-songs', element: <ArtistSongs /> },
     ],
   },
   // Legacy compatibility

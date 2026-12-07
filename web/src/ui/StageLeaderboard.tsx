@@ -31,13 +31,16 @@ function RankingLabel({ entry, badge }: { entry: LeaderboardEntry; badge: string
   )
 }
 
-export function StageStandings({ entries, scoreStyle }: { entries: LeaderboardEntry[]; scoreStyle: SingerScoreStyle }) {
+export function StageStandings({ entries, scoreStyle, showGap }: { entries: LeaderboardEntry[]; scoreStyle: SingerScoreStyle; showGap?: boolean }) {
   const slots = Math.max(1, entries.length)
   const scale = Math.max(1, entries[0]?.score ?? 0)
   return (
     <section className="stage-ranking stage-ranking-manual" aria-label="Current leaderboard"
       data-score-style={scoreStyle} style={rankingTheme(scoreStyle, slots)}>
       <h2>Leaderboard</h2>
+      {showGap && entries.length > 1 && <p className="text-center text-sm text-amber-200">
+        {entries[0].score === entries[1].score ? 'Tied for first' : `Second place · ${entries[0].score - entries[1].score} points behind`}
+      </p>}
       {entries.length ? (
         <div className="stage-ranking-lanes">
           {entries.map((entry, index) => (

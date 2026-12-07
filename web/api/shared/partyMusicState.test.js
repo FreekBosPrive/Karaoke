@@ -3,12 +3,34 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, requestPartySong, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify } = require('./partyMusicState')
+const { validKaraokeSchedule, scheduledPartyMusic, karaokeActionError } = require('./partyMusicState')
 const { reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startEncore } = require('./partyMusicState')
 
 test('party state defaults to karaoke and normalizes legacy or malformed data', () => {
   assert.equal(createPartyMusicState().mode, 'karaoke')
   assert.deepEqual(normalizePartyMusicState(null), createPartyMusicState())
   assert.equal(normalizePartyMusicState({ mode: 'invalid', queue: {} }).mode, 'karaoke')
+})
+
+test('scheduled karaoke permits early sign-ups and closes sign-ups and starts at the end', () => {
+  const schedule = { startsAt: 1000, endsAt: 2000 }
+  assert.equal(validKaraokeSchedule(schedule), true)
+  assert.equal(validKaraokeSchedule({ startsAt: 2000, endsAt: 1000 }), false)
+  const preParty = normalizePartyMusicState({
+    mode: 'pre-party', enabledModes: { 'pre-party': true }, schedule,
+    nowPlayingId: 'music', playbackId: 'playing', queue: [{ id: 'music', videoId: 'video' }],
+  })
+  assert.equal(scheduledPartyMusic(preParty, 999), preParty)
+  assert.equal(karaokeActionError(preParty, false, 999), null)
+  assert.equal(karaokeActionError(preParty, true, 999), 'karaoke_not_started')
+  const karaoke = scheduledPartyMusic(preParty, 1000)
+  assert.equal(karaoke.mode, 'karaoke')
+  assert.equal(karaoke.playbackId, null)
+  assert.deepEqual(karaoke.queue, preParty.queue)
+  assert.equal(karaokeActionError(karaoke, true, 1000), null)
+  assert.equal(karaokeActionError(karaoke, false, 2000), 'karaoke_closed')
+  assert.equal(karaokeActionError(karaoke, true, 2000), 'karaoke_closed')
+  assert.equal(karaokeActionError(createPartyMusicState(), true, 2000), null)
 })
 
 test('party queue remains independent and playlist changes clear only party queue', () => {

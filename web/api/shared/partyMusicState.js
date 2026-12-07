@@ -17,6 +17,22 @@ function resetPartyMusic(state) {
     ...(Number.isInteger(state.overlayInterval) ? { overlayInterval: state.overlayInterval } : {}) }
 }
 
+function validKaraokeSchedule(value) {
+  return Number.isSafeInteger(value?.startsAt) && Number.isSafeInteger(value?.endsAt) &&
+    value.startsAt > 0 && value.endsAt <= 8_640_000_000_000_000 && value.startsAt < value.endsAt
+}
+
+function scheduledPartyMusic(state, now = Date.now()) {
+  return state.schedule && now >= state.schedule.startsAt && state.mode === MODES.PRE_PARTY
+    ? changeMode(state, MODES.KARAOKE) : state
+}
+
+function karaokeActionError(state, startsPlayback, now = Date.now()) {
+  if (state.mode === MODES.AFTER_PARTY || (state.schedule && now >= state.schedule.endsAt)) return 'karaoke_closed'
+  if (startsPlayback && (state.mode !== MODES.KARAOKE || (state.schedule && now < state.schedule.startsAt))) return 'karaoke_not_started'
+  return null
+}
+
 function normalizePartyMusicState(value) {
   const defaults = createPartyMusicState()
   if (!value || typeof value !== 'object') return defaults
@@ -29,6 +45,7 @@ function normalizePartyMusicState(value) {
   return {
     mode,
     enabledModes,
+    ...(validKaraokeSchedule(value.schedule) ? { schedule: value.schedule } : {}),
     maxOnlineVideoSeconds: validPartyVideoLimit(value.maxOnlineVideoSeconds) ? value.maxOnlineVideoSeconds : DEFAULT_PARTY_VIDEO_SECONDS,
     playlistId: typeof value.playlistId === 'string' && value.playlistId.trim() ? value.playlistId : null,
     queue: Array.isArray(value.queue) ? value.queue.filter(entry => entry && typeof entry.id === 'string' && typeof entry.videoId === 'string') : [],
@@ -166,6 +183,6 @@ function resumeFromSpotify(state) {
   return state.spotifyTakeover ? startNextPartyVideo({ ...state, spotifyTakeover: false }) : state
 }
 
-module.exports = { resetPartyMusic, createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
+module.exports = { validKaraokeSchedule, scheduledPartyMusic, karaokeActionError, resetPartyMusic, createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
 module.exports.DEFAULT_PARTY_VIDEO_SECONDS = DEFAULT_PARTY_VIDEO_SECONDS
 module.exports.validPartyVideoLimit = validPartyVideoLimit

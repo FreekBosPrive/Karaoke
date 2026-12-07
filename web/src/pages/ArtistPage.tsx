@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
+import { useScheduleTime } from '../app/useScheduleTime'
+import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { Shell } from '../ui/Shell'
 import { useDeviceIdentity, type DeviceIdentity } from '../app/useDeviceIdentity'
 import { useGuestPartyStatus, type PartyStatus } from '../app/useGuestPartyStatus'
@@ -45,6 +47,7 @@ type ArtistContext = {
   enqueue: (songId: string) => Promise<void>
   queueLocks: ReadonlySet<string>
   queueError: boolean
+  queueClosed: boolean
 }
 
 export function ArtistPage() {
@@ -57,10 +60,15 @@ export function ArtistPage() {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const partyStatus = useGuestPartyStatus()
-  const mode = state.isPlaying ? 'karaoke' : partyStatus?.mode ?? 'karaoke'
+  const schedule = partyStatus?.schedule
+  const now = useScheduleTime(schedule)
+  const scheduledStart = Boolean(schedule && now >= schedule.startsAt)
+  const queueClosed = Boolean(schedule && now >= schedule.endsAt)
+  const mode = state.isPlaying || (partyStatus?.mode === 'pre-party' && scheduledStart) ? 'karaoke' : partyStatus?.mode ?? 'karaoke'
   const karaoke = mode === 'karaoke'
   const preParty = mode === 'pre-party'
   const christmas = state.themeId === 'gauss-fusion-christmas'
+  const partySongs = preParty && (pathname === '/' || pathname === '/party-songs')
   const showIdentity = !karaoke || pathname === '/'
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
@@ -101,6 +109,7 @@ export function ArtistPage() {
   const readyToken = readyEntry?.readyToken
 
   const enqueue = useCallback(async (songId: string) => {
+    if (queueClosed) return
     if (!identity.displayName) {
       setNeedsName(true)
       return
@@ -121,7 +130,7 @@ export function ArtistPage() {
       unlock()
       setQueueError(true)
     }
-  }, [dispatch, identity.deviceId, identity.displayName])
+  }, [dispatch, identity.deviceId, identity.displayName, queueClosed])
 
   async function dismissReady(entryId: string, readyToken: string) {
     setDismissedNotice(readyToken)
@@ -145,12 +154,23 @@ export function ArtistPage() {
     <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}
       className={christmas ? 'gauss-artist' : undefined}>
       {christmas && <ChristmasArtistSnow />}
+      {preParty && <nav aria-label="Song requests" className="mb-3 grid grid-cols-2 gap-2 text-sm font-semibold">
+        <Link to="/party-songs" aria-current={partySongs ? 'page' : undefined}
+          className={`grid min-h-11 place-items-center rounded-xl border ${partySongs ? 'border-transparent bg-emerald-300 text-black' : 'border-white/15'}`}>Pre-party music</Link>
+        <Link to="/songs" aria-current={!partySongs ? 'page' : undefined}
+          className={`grid min-h-11 place-items-center rounded-xl border ${!partySongs ? 'border-transparent bg-[var(--accent-a)] text-black' : 'border-white/15'}`}>Karaoke sign-up</Link>
+      </nav>}
       {karaoke && <nav aria-label="Karaoke sections" className="sticky top-[53px] z-[9] -mx-4 -mt-6 mb-4 grid grid-cols-4 gap-1.5 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur sm:gap-2">
         {sections.map(({ path, label }) => (
           <NavLink key={path} to={path} end className={({ isActive }) => `flex min-h-11 items-center justify-center rounded-xl border ${isActive ? 'border-transparent bg-[var(--accent-a)] font-semibold text-black' : 'border-white/15'}`}>
             {label}
           </NavLink>
         ))}
+      </nav>}
+      {mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={now} playing={state.isPlaying} />}
+      {preParty && !partySongs && <nav aria-label="Karaoke sign-up sections" className="mb-3 flex gap-3 text-sm">
+        <NavLink to="/songs" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Find a song</NavLink>
+        <NavLink to="/queue" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Karaoke queue</NavLink>
       </nav>}
       {karaoke && readyEntry && readyToken && (
         <ReadyNotice
@@ -198,10 +218,12 @@ export function ArtistPage() {
         </div>
       )}
 
-      {karaoke ? (
-        <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
-      ) : preParty ? (
-        partyStatus?.open ? <GuestPartySongs identity={identity} queuedVideoIds={partyStatus.queuedVideoIds} queuedSongs={partyStatus.queuedSongs} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null} /> : <p role="status">Waiting for the host to open song requests.</p>
+      {partySongs ? (
+        partyStatus?.open ? <GuestPartySongs identity={identity} preParty queuedVideoIds={partyStatus.queuedVideoIds} queuedSongs={partyStatus.queuedSongs} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null} /> : <p role="status">Pre-party requests are closed.</p>
+      ) : karaoke && pathname === '/party-songs' ? (
+        <Navigate to="/songs" replace />
+      ) : karaoke || preParty ? (
+        <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, queueClosed, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
       ) : (
         <ArtistAfterParty identity={identity} status={partyStatus} />
       )}
@@ -278,9 +300,18 @@ export function ArtistNowPlaying() {
 }
 
 export function ArtistSongs() {
-  const { enqueue, queueLocks, queueError } = useOutletContext<ArtistContext>()
-  const { catalog, themeId } = useKaraokeState()
-  return <SongCatalog songs={catalog} themeId={themeId} onQueue={enqueue} queued={queueLocks} queueError={queueError ? 'Couldn’t queue the song. Please try again.' : undefined} />
+  const { deviceId, enqueue, queueLocks, queueError, queueClosed } = useOutletContext<ArtistContext>()
+  const state = useKaraokeState()
+  const mine = state.queue.filter(entry => entry.status === 'queued' && entry.singerDeviceId === deviceId)
+  return <>
+    {mine.length > 0 && <section aria-label="My karaoke songs" className="mb-3 rounded-xl border border-white/15 px-3 py-2 text-sm">
+      <h2 className="font-semibold">My karaoke songs</h2>
+      <ul className="text-white/75">{mine.map(entry => <li key={entry.id}>{getQueueSong(state, entry)?.title ?? 'Song'} <span className="text-emerald-200">· Queued</span></li>)}</ul>
+    </section>}
+    {queueClosed && <p className="mb-3 text-sm text-white/75">Karaoke sign-up closed</p>}
+    <SongCatalog songs={state.catalog} themeId={state.themeId} onQueue={enqueue} queueLabel="Sign up to sing" queueDisabled={queueClosed}
+      queued={queueLocks} queueError={queueError ? 'Couldn’t sign up. Please try again.' : undefined} />
+  </>
 }
 
 export function ArtistQueue() {
@@ -331,10 +362,16 @@ export function ArtistQueue() {
 }
 
 export function ArtistLeaderboard() {
-  const { leaderboard } = useKaraokeState()
+  const { leaderboard, history } = useKaraokeState()
+  const artist = useOutletContext<ArtistContext | undefined>()
+  const ownIds = new Set(history.filter(entry => artist && entry.singerDeviceId === artist.deviceId).map(entry => entry.id))
+  const ownRank = leaderboard.findIndex(entry => ownIds.has(entry.id))
   return (
     <section className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-5">
       <h2 className="text-xs uppercase tracking-widest text-white/65">Leaderboard</h2>
+      {ownRank >= 0 && <p className="mt-2 text-sm font-semibold text-amber-200">
+        Your best · #{ownRank + 1}{ownRank > 0 && ` · ${leaderboard[0].score - leaderboard[ownRank].score} points behind first`}
+      </p>}
       {leaderboard.length ? (
         <ol className="mt-3 space-y-2">
           {leaderboard.map((entry, index) => (

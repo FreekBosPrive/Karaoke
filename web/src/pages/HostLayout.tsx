@@ -3,6 +3,8 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Shell } from '../ui/Shell'
 import { HostGate } from './HostPage'
 import { useHostParty, type Mode } from '../app/useHostParty'
+import { useScheduleTime, type KaraokeSchedule } from '../app/useScheduleTime'
+import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { useKaraokeState } from '../state/store'
 
 const pages = [
@@ -95,10 +97,53 @@ function HostNavigation() {
         </details>
         {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
       </section>
+      {data && <ScheduleControls key={JSON.stringify(data.state.schedule ?? null)} schedule={data.state.schedule} busy={busy || unavailable} send={send} />}
       <AddYouTubeVideo />
       <Outlet context={party} />
     </>
   )
+}
+
+function dateTimeInput(value?: number) {
+  if (value === undefined) return ''
+  const date = new Date(value)
+  return new Date(value - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+function ScheduleControls({ schedule, busy, send }: {
+  schedule?: KaraokeSchedule | null; busy: boolean; send: ReturnType<typeof useHostParty>['send']
+}) {
+  const [start, setStart] = useState(dateTimeInput(schedule?.startsAt))
+  const [end, setEnd] = useState(dateTimeInput(schedule?.endsAt))
+  const [error, setError] = useState('')
+  const { isPlaying } = useKaraokeState()
+  const now = useScheduleTime(schedule)
+  const field = 'mt-1 block w-full min-w-0 rounded-lg border border-white/15 bg-black/40 p-2'
+  return <details className="mb-5 rounded-2xl border border-white/10 bg-white/5 p-4">
+    <summary className="cursor-pointer font-semibold">Karaoke schedule</summary>
+    <div className="mt-3"><KaraokeCountdown schedule={schedule} now={now} playing={isPlaying} /></div>
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={event => {
+      event.preventDefault()
+      const startsAt = new Date(start).getTime()
+      const endsAt = new Date(end).getTime()
+      if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) {
+        setError('Choose an end time after the start time.')
+        return
+      }
+      setError('')
+      void send({ type: 'schedule.set', schedule: { startsAt, endsAt } })
+    }}>
+      <label>Starts<input required type="datetime-local" value={start} onChange={event => setStart(event.target.value)} className={field} /></label>
+      <label>Ends<input required type="datetime-local" value={end} onChange={event => setEnd(event.target.value)} className={field} /></label>
+      <p className="text-sm text-white/65 sm:col-span-2">{Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+      {error && <p role="alert" className="text-rose-300 sm:col-span-2">{error}</p>}
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <button disabled={busy} className="rounded-lg bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40">Save schedule</button>
+        {schedule && <button type="button" disabled={busy} className="rounded-lg border border-white/20 px-4 py-2 disabled:opacity-40"
+          onClick={() => void send({ type: 'schedule.set', schedule: null })}>Clear schedule</button>}
+      </div>
+    </form>
+  </details>
 }
 
 function AddYouTubeVideo() {

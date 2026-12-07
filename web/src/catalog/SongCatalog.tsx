@@ -17,12 +17,13 @@ type Props = {
   themeId?: string
   onQueue: (songId: string) => void
   queued?: ReadonlySet<string>
+  queueLabel?: string
   queueDisabled?: boolean
   queueError?: string
   children?: React.ReactNode
 }
 
-export const SongCatalog = memo(function SongCatalog({ songs, themeId, onQueue, queued, queueDisabled, queueError, children }: Props) {
+export const SongCatalog = memo(function SongCatalog({ songs, themeId, onQueue, queued, queueLabel, queueDisabled, queueError, children }: Props) {
   const [search, setSearch] = useState('')
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picks, setPicks] = useState<string[]>([])
@@ -92,13 +93,13 @@ export const SongCatalog = memo(function SongCatalog({ songs, themeId, onQueue, 
         <p className="mt-3 text-sm text-white/65" role="status">{query ? 'No matching songs.' : themeId === undefined ? 'Enter a song title or artist to search.' : 'No songs in this collection.'}</p>
       )}
       {visible.length > 0 && (
-        <SongResults key={query ? `search:${query}` : selected} songs={visible} onQueue={onQueue} queueDisabled={queueDisabled} queued={queued} />
+        <SongResults key={query ? `search:${query}` : selected} songs={visible} onQueue={onQueue} queueLabel={queueLabel} queueDisabled={queueDisabled} queued={queued} />
       )}
     </div>
   )
 })
 
-function SongResults({ songs, onQueue, queueDisabled, queued }: Pick<Props, 'songs' | 'onQueue' | 'queueDisabled' | 'queued'>) {
+function SongResults({ songs, onQueue, queueLabel = 'Queue', queueDisabled, queued }: Pick<Props, 'songs' | 'onQueue' | 'queueLabel' | 'queueDisabled' | 'queued'>) {
   const [limit, setLimit] = useState(BATCH_SIZE)
   const sentinel = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -139,7 +140,7 @@ function SongResults({ songs, onQueue, queueDisabled, queued }: Pick<Props, 'son
                 <span className="block text-sm font-semibold">{song.title}</span>
                 <span className="block text-xs text-white/70">{song.artist}</span>
               </span>
-              <span className="shrink-0 rounded-lg bg-[var(--accent-a)] px-3 py-1 text-sm font-semibold text-black">{queued?.has(song.id) ? 'Queued' : 'Queue'}</span>
+              <span className="shrink-0 rounded-lg bg-[var(--accent-a)] px-3 py-1 text-sm font-semibold text-black">{queued?.has(song.id) ? 'Queued' : queueLabel}</span>
             </button>
           </li>
         ))}

@@ -1,7 +1,7 @@
 'use strict'
 
 const { TableClient } = require('@azure/data-tables')
-const { createPartyMusicState, normalizePartyMusicState } = require('./partyMusicState')
+const { createPartyMusicState, normalizePartyMusicState, scheduledPartyMusic } = require('./partyMusicState')
 
 const TABLE_NAME = process.env.KARAOKE_PARTY_MUSIC_TABLE || 'karaokepartymusic'
 const PARTITION_KEY = 'party-music'
@@ -104,7 +104,7 @@ async function readPartyMusic(table) {
   try {
     const row = await table.getEntity(PARTITION_KEY, ROW_KEY)
     return {
-      state: normalizePartyMusicState(JSON.parse(row.payload)),
+      state: scheduledPartyMusic(normalizePartyMusicState(JSON.parse(row.payload))),
       revision: Number(row.revision) || 0,
       etag: row.etag,
     }
@@ -117,7 +117,7 @@ async function readPartyMusic(table) {
 async function changePartyMusic(table, transition) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const current = await readPartyMusic(table)
-    const next = transition(current.state)
+    const next = scheduledPartyMusic(transition(current.state))
     if (next === current.state) return { ...current, changed: false }
     const entity = {
       partitionKey: PARTITION_KEY,

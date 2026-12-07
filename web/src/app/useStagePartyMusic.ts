@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { getStageBridge, type StageIdleEvent, type StagePlaybackEvent } from './stageBridge'
+import type { KaraokeSchedule } from './useScheduleTime'
 import { sendPlaybackProgress } from '../state/store'
 
 export type PartyState = {
   mode: 'karaoke' | 'pre-party' | 'after-party'
+  schedule?: KaraokeSchedule | null
   enabledModes: { 'pre-party': boolean; 'after-party': boolean }
   nowPlayingId: string | null
   playbackId: string | null

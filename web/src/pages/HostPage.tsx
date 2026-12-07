@@ -8,6 +8,7 @@ import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
 import { THEMES } from '../theme/themes'
 import type { KaraokeAction, KaraokeState } from '../state/types'
 import { SongCatalog } from '../catalog/SongCatalog'
+import { useScheduleTime } from '../app/useScheduleTime'
 import { getDeviceId } from '../app/useDeviceIdentity'
 
 const HOST_EMAIL = 'freek@freekbos.de'
@@ -28,7 +29,10 @@ export function HostPage() {
   const { dispatch } = useKaraokeActions()
   const { data: party, busy, unavailable, send: sendPartyAction } = useOutletContext<ReturnType<typeof useHostParty>>()
   const [resetting, setResetting] = useState(false)
-  const playbackLocked = busy || (!unavailable && !!party && party.state.mode !== 'karaoke')
+  const schedule = party?.state.schedule
+  const now = useScheduleTime(schedule)
+  const outsideSlot = Boolean(schedule && (now < schedule.startsAt || now >= schedule.endsAt))
+  const playbackLocked = busy || outsideSlot || (!unavailable && !!party && party.state.mode !== 'karaoke')
   const [partyError, setPartyError] = useState('')
 
   const sendAction = useCallback(async (action: KaraokeAction) => {

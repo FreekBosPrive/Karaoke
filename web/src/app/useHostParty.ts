@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { KaraokeSchedule } from './useScheduleTime'
 import { getState } from '../state/store'
 import { partyEndpoint, partyFetch } from './useGuestPartyStatus'
 import { refreshForRelease, startSiteMutation, withReleaseCheck, type ReleaseStatus } from './siteRelease'
@@ -6,7 +7,7 @@ import { refreshForRelease, startSiteMutation, withReleaseCheck, type ReleaseSta
 export type Mode = 'pre-party' | 'karaoke' | 'after-party'
 export type OptionalMode = Exclude<Mode, 'karaoke'>
 export type Encore = { id: string; singerName: string; songTitle: string }
-type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; nowPlayingId: string | null; playbackId: string | null; maxOnlineVideoSeconds: number; overlayInterval?: number; encore?: (Encore & { playbackId: string }) | null; queue: { id: string; videoId: string; requestedBy?: string; song?: { title: string; artist: string } }[] }
+type PartyMusicState = { mode: Mode; schedule?: KaraokeSchedule | null; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; nowPlayingId: string | null; playbackId: string | null; maxOnlineVideoSeconds: number; overlayInterval?: number; encore?: (Encore & { playbackId: string }) | null; queue: { id: string; videoId: string; requestedBy?: string; song?: { title: string; artist: string } }[] }
 type PartyMusicResponse = { state: PartyMusicState; revision: number; changed?: boolean } & ReleaseStatus
 
 export function useHostParty() {

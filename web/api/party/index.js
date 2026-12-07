@@ -1,3 +1,5 @@
+const { karaokeActionError } = require('../shared/partyMusicState')
+const { getPartyMusicTable, readPartyMusic } = require('../shared/partyMusicTable')
 const { getPresenceTable } = require('../shared/presenceTable')
 const { readParty, changeParty, changeViewer, isViewer, hasViewer } = require('../shared/partyTable')
 const { REACTIONS, THEMES, validAudioLevels } = require('../generated/party.cjs')
@@ -106,11 +108,21 @@ module.exports = async function (context, req) {
       return
     }
 
+    const startsPlayback = ['playback.startNext', 'playback.startEntry'].includes(action.type)
+    if (startsPlayback || action.type === 'queue.enqueue') {
+      const { state: music } = await readPartyMusic(await getPartyMusicTable())
+      const error = karaokeActionError(music, startsPlayback)
+      if (error) {
+        reply(409, { error })
+        return
+      }
+    }
+
     if (action.type === 'playback.ended' && !(await isViewer(await getPresenceTable(), action.viewerId))) {
       reply(409, { error: 'viewer_inactive' })
       return
     }
-    if (['playback.startNext', 'playback.startEntry'].includes(action.type) && !(await hasViewer(await getPresenceTable()))) {
+    if (startsPlayback && !(await hasViewer(await getPresenceTable()))) {
       reply(409, { error: 'viewer_inactive' })
       return
     }
