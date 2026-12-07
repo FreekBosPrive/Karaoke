@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
+import { BattleInvitation } from '../components/BattleInvitation'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { Shell } from '../ui/Shell'
@@ -161,6 +162,7 @@ export function ArtistPage() {
             if (!name) return
             if (!fighterDraft) return
             setFighter(fighterDraft)
+            void dispatch({ type: 'battle.setFighter', deviceId: identity.deviceId, fighter: fighterDraft })
             setDisplayName(name)
             setEditingName(false)
           }}>
@@ -212,6 +214,10 @@ export function ArtistPage() {
           </NavLink>
         ))}
       </nav>}
+      {(state.battles ?? []).filter(b => b.status === 'inviting' && b.singers.some(s => s.deviceId === identity.deviceId && !b.decisions[identity.deviceId])).map(b =>
+        <BattleInvitation key={b.id} battle={b} deviceId={identity.deviceId}
+          onRespond={choice => void dispatch({ type: 'battle.respond', battleId: b.id, deviceId: identity.deviceId, choice })} />
+      )}
       {mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={now} playing={state.isPlaying} />}
       {preParty && !partySongs && <nav aria-label="Karaoke sign-up sections" className="mb-3 flex gap-3 text-sm">
         <NavLink to="/songs" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Find a song</NavLink>
