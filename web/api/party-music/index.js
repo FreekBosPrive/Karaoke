@@ -123,7 +123,9 @@ async function handlePartyMusic(context, req, {
         const query = searchQuery(req.query.q)
         if (!query) { reply(400, { error: 'invalid_search' }); return }
         if (!guestOpen(state)) { reply(409, { error: 'requests_closed' }); return }
-        try { reply(200, await searchOnline(query, table, state.maxOnlineVideoSeconds)) }
+        try { reply(200, await searchOnline(query, table, state.maxOnlineVideoSeconds, {
+          continuation: req.query?.next, loadCatalog: () => listSongs(state.playlistId),
+        })) }
         catch (error) {
           context.log?.warn?.(`Online party search unavailable: ${error.name}`)
           reply(200, { available: false, songs: [] })

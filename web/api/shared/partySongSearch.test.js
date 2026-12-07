@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { discoverSongs, issueSongProof, readSongProof, reserveSearch } = require('./partySongSearch')
+const { discoverSongs, searchPartySongs, issueSongProof, readSongProof, reserveSearch } = require('./partySongSearch')
+const classified = (songs, { intent = 'artist', refinedQuery = null, channelIndex = null } = {}) => Response.json({
+  status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ intent, refinedQuery, channelIndex, songs }) }] }],
+})
 
 test('discovery filters YouTube candidates and accepts only provider IDs selected by the classifier', async () => {
   const ids = ['abcdefghijk', 'bcdefghijkl', 'cdefghijklm', 'defghijklmn', 'efghijklmno', 'fghijklmnop', 'ghijklmnopq', 'hijklmnopqr']
@@ -28,15 +31,63 @@ test('discovery filters YouTube candidates and accepts only provider IDs selecte
     assert.deepEqual(JSON.parse(input).candidates.map(candidate => candidate.title), [
       'ABBA - Dancing Queen (Official Music Video)', 'ABBA - Take A Chance On Me',
     ])
-    return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ songs: [
+    return classified([
       { index: 9, title: 'Fake', artist: 'ABBA' }, { index: 1, title: 'Made up', artist: 'ABBA' },
       { index: 0, title: 'Dancing Queen', artist: 'ABBA' }, { index: 0, title: 'Dancing Queen', artist: 'ABBA' },
-    ] }) }] }] })
+    ], { intent: 'song' })
   }
-  assert.deepEqual(await discoverSongs('ABBA', { youtubeKey: 'youtube-test-key', apiKey: 'fixture', fetcher }), [
+  assert.deepEqual((await discoverSongs('ABBA', { youtubeKey: 'youtube-test-key', apiKey: 'fixture', fetcher })).songs, [
     { videoId: ids[0], title: 'Dancing Queen', artist: 'ABBA', durationSeconds: 222 },
   ])
-  assert.deepEqual(await discoverSongs('ABBA', { youtubeKey: 'youtube-test-key', apiKey: 'fixture', maxVideoSeconds: 200, fetcher }), [])
+  assert.deepEqual((await discoverSongs('ABBA', { youtubeKey: 'youtube-test-key', apiKey: 'fixture', maxVideoSeconds: 200, fetcher })).songs, [])
+})
+
+test('artist search appends one signed refinement without repeating catalog or first-round tracks', async () => {
+  const channelId = `UC${'a'.repeat(22)}`
+  const titles = { catalog0001: 'Africa', catalogAlt1: 'Africa', firstTrack1: 'Pamela', firstAlt001: 'Pamela', secondSong1: 'Georgy Porgy' }
+  let searches = 0
+  let row
+  const table = {
+    async getEntity() { if (row) return row; throw Object.assign(new Error('not found'), { statusCode: 404 }) },
+    async createEntity(entity) { row = entity },
+    async updateEntity(entity) { row = entity },
+  }
+  const options = { signingKey: 'search-test-key', youtubeKey: 'fixture', apiKey: 'fixture',
+    loadCatalog: async () => [{ videoId: 'catalog0001', artist: 'Toto', title: 'Africa' }],
+    fetcher: async (url, request) => {
+      if (url.pathname?.endsWith('/search')) {
+        searches++
+        assert.equal(url.searchParams.get('channelId'), searches === 1 ? null : channelId)
+        assert.equal(url.searchParams.get('q'), searches === 1 ? 'Toto' : null)
+        const ids = searches === 1 ? ['catalogAlt1', 'firstTrack1'] : ['firstTrack1', 'firstAlt001', 'secondSong1']
+        return Response.json({ items: ids.map(videoId => ({ id: { videoId } })) })
+      }
+      if (url.pathname?.endsWith('/videos')) return Response.json({ items: url.searchParams.get('id').split(',').map(id => ({
+        id, snippet: { title: `Toto - ${titles[id]}`, channelId, channelTitle: 'TotoVEVO', categoryId: '10', liveBroadcastContent: 'none' },
+        status: { privacyStatus: 'public', uploadStatus: 'processed', embeddable: true }, contentDetails: { duration: 'PT4M' },
+      })) })
+      const input = JSON.parse(JSON.parse(request.body).input)
+      assert.equal(input.isFollowUp, searches === 2)
+      assert.equal(input.knownArtist, true)
+      return classified(input.candidates.map(({ index, title }) => ({ index, title: title.slice(7), artist: 'Toto' })), { refinedQuery: 'Toto Africa' })
+    },
+  }
+  assert.deepEqual(await searchPartySongs('Toto Africa', table, 300, options), { available: true, songs: [] })
+  assert.equal(searches, 0)
+  const first = await searchPartySongs('Toto', table, 300, options)
+  assert.deepEqual(first.songs.map(song => song.title), ['Pamela'])
+  assert.equal(searches, 1)
+  assert.equal(readSongProof(first.continuation, 'firstTrack1', options.signingKey), null)
+  const next = { ...options, continuation: first.continuation }
+  assert.equal((await searchPartySongs('Toto', table, 299, next)).available, false)
+  assert.equal((await searchPartySongs('Another artist', table, 300, next)).available, false)
+  const second = await searchPartySongs('Toto', table, 300, next)
+  assert.deepEqual(second.songs.map(song => song.title), ['Georgy Porgy'])
+  assert.equal(second.continuation, undefined)
+  assert.equal(readSongProof(second.songs[0].proof, 'secondSong1', options.signingKey).durationSeconds, 240)
+  await searchPartySongs('Toto', table, 300, next)
+  assert.equal(searches, 2)
+  assert.equal(row.used, 2)
 })
 
 test('queue proofs bind the approved video to the signing key and expiry', () => {

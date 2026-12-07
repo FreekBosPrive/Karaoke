@@ -6,7 +6,8 @@ import { PartySongPopularity, type PartySong } from '../ui/PartySongPopularity'
 
 type Playlist = { open: boolean; songs: PartySong[] }
 type Suggestion = PartySong & { proof?: string }
-type OnlineSearch = { query: string; available: boolean; songs: Suggestion[] }
+type OnlineBatch = { available: boolean; songs: Suggestion[]; continuation?: string }
+type OnlineSearch = OnlineBatch & { query: string; lookingForMore?: boolean }
 const searchKey = (value: string) => value.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, queuedSongs, nowPlayingVideoId }: {
@@ -27,16 +28,27 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
     if (!searchable || !playlist?.open) return
     const controller = new AbortController()
     const timer = window.setTimeout(async () => {
-      try {
-        const response = await fetch(`${partyEndpoint}?${new URLSearchParams({ view: 'guest-search', q: query })}`, {
-          cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(24000)]),
-        })
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(22000)])
+      const fetchBatch = async (next?: string): Promise<OnlineBatch> => {
+        const params = new URLSearchParams({ view: 'guest-search', q: query })
+        if (next) params.set('next', next)
+        const response = await fetch(`${partyEndpoint}?${params}`, { cache: 'no-store', signal })
         if (!response.ok) throw new Error('Search unavailable')
-        const result = await response.json() as Omit<OnlineSearch, 'query'>
-        if (!controller.signal.aborted) setOnline({ ...result, query })
+        return response.json()
+      }
+      let first: OnlineBatch
+      try {
+        first = await fetchBatch()
       } catch {
         if (!controller.signal.aborted) setOnline({ query, available: false, songs: [] })
+        return
       }
+      if (controller.signal.aborted) return
+      setOnline({ ...first, query, lookingForMore: !!first.continuation })
+      if (!first.continuation) return
+      const second = await fetchBatch(first.continuation).catch(() => undefined)
+      if (!controller.signal.aborted) setOnline({ query, available: first.available || !!second?.available,
+        songs: [...first.songs, ...(second?.songs ?? [])] })
     }, 650)
     return () => { controller.abort(); window.clearTimeout(timer) }
   }, [query, searchable, playlist?.open])
@@ -129,7 +141,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
       </ul>
       <p role="status" className="text-sm text-white/70">{!searchable
         ? (terms.length >= 3 ? 'Enter a song title or artist, not a link.' : 'Type at least three characters to see songs.')
-        : !onlineResult ? 'Finding more songs…'
+        : !onlineResult || onlineResult.lookingForMore ? 'Finding more songs…'
         : !onlineResult.available ? 'More results are temporarily unavailable.'
         : suggestions.length === 0 ? 'No matching music videos. Try another title or artist.' : ''}</p>
     </> : <p role="status">{message || (playlist ? 'Party requests are closed.' : 'Loading party songs…')}</p>}
