@@ -43,7 +43,6 @@ function useBurstLevel(buffer: ReactionBurst | undefined) {
 }
 
 type ArtistContext = {
-  preParty: boolean
   deviceId: string
   displayName: string
   burst: ReactionBurst | undefined
@@ -245,7 +244,7 @@ export function ArtistPage() {
       ) : karaoke && pathname === '/party-songs' ? (
         <Navigate to="/songs" replace />
       ) : karaoke || preParty ? (
-        <Outlet context={{ preParty, deviceId: identity.deviceId, displayName: identity.displayName, queueClosed, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
+        <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, queueClosed, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
       ) : (
         <ArtistAfterParty identity={identity} status={partyStatus} />
       )}
@@ -337,7 +336,7 @@ export function ArtistSongs() {
 }
 
 export function ArtistQueue() {
-  const { deviceId, displayName, preParty } = useOutletContext<ArtistContext>()
+  const { deviceId, displayName } = useOutletContext<ArtistContext>()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const [removing, setRemoving] = useState<string>()
@@ -365,7 +364,7 @@ export function ArtistQueue() {
             const isPlaying = entry.status === 'playing'
             const canRemove = entry.status === 'queued' && entry.singerDeviceId === deviceId
             const reserved = (state.battles ?? []).some(b => b.status !== 'declined' && b.singers.some(s => s.entryId === entry.id))
-            const canChallenge = preParty && entry.status === 'queued' && entry.singerDeviceId !== deviceId && !reserved && Boolean(displayName.trim())
+            const canChallenge = entry.status === 'queued' && entry.singerDeviceId !== deviceId && !reserved && Boolean(displayName.trim())
             return (
               <li key={entry.id} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'}`}>
                 <div className="min-w-0 break-words">
