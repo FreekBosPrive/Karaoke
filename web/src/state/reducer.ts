@@ -1,4 +1,5 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
+import { findBattlePair, proposeBattle, respondToBattle } from './battle'
 import { nowIso, uuid } from './util'
 import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
@@ -9,6 +10,8 @@ export function createDefaultState(): KaraokeState {
   return {
     catalog: [],
     queue: [],
+    battles: [],
+    battleFighters: {},
     history: [],
     nowPlayingEntryId: null,
     isPlaying: false,
@@ -124,6 +127,16 @@ export function fairQueueInsert(queue: QueueEntry[], entry: QueueEntry): QueueEn
 
 export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
   switch (action.type) {
+    case 'battle.setFighter': {
+      if (!action.deviceId || (action.fighter !== 'male' && action.fighter !== 'female')) return state
+      return { ...state, battleFighters: { ...state.battleFighters, [action.deviceId]: action.fighter } }
+    }
+    case 'battle.respond': {
+      const battle = state.battles?.find(item => item.id === action.battleId)
+      if (!battle) return state
+      const next = respondToBattle(battle, action.deviceId, action.choice)
+      return next === battle ? state : { ...state, battles: state.battles!.map(item => item.id === battle.id ? next : item) }
+    }
     case 'queue.enqueue': {
       const song = catalogSong ?? state.catalog.find(song => song.id === action.songId)
       if (!song) return state
@@ -140,7 +153,18 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         status: 'queued' as const,
         createdAt: nowIso(),
       }
-      return { ...state, queue: action.preParty ? fairQueueInsert(state.queue, entry) : [...state.queue, entry] }
+      const queue = action.preParty ? fairQueueInsert(state.queue, entry) : [...state.queue, entry]
+      const battles = state.battles ?? []
+      const excluded = new Set(battles.flatMap(b => b.singers.map(s => s.entryId)))
+      const pair = findBattlePair(queue, excluded)
+      if (!pair) return { ...state, queue }
+      const first = queue.find(item => item.id === pair[0])!
+      const second = queue.find(item => item.id === pair[1])!
+      const fighter = (item: QueueEntry) => state.battleFighters?.[item.singerDeviceId ?? ''] ?? 'male'
+      const battle = proposeBattle(uuid(), first.songId,
+        { entryId: first.id, deviceId: first.singerDeviceId!, name: first.singerName, fighter: fighter(first) },
+        { entryId: second.id, deviceId: second.singerDeviceId!, name: second.singerName, fighter: fighter(second) })
+      return { ...state, queue, battles: battle ? [...battles, battle] : battles }
     }
 
     case 'queue.move':
