@@ -149,6 +149,26 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     (b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId)))
   const battleSong = stageBattle ? state.catalog.find(song => song.id === stageBattle.songId) : undefined
 
+  // Only the Stage desktop bridge can play BOOM. Phones never receive an audio cue.
+  // Seed with existing invitations so a Stage reload cannot replay old challenges.
+  const seenChallengeIds = useRef<Set<string> | null>(null)
+  const invitingIds = (state.battles ?? []).filter(b => b.status === 'inviting').map(b => b.id)
+  useEffect(() => {
+    if (seenChallengeIds.current === null) {
+      seenChallengeIds.current = new Set((state.battles ?? []).map(b => b.id))
+      return
+    }
+    const fresh = invitingIds.filter(id => !seenChallengeIds.current!.has(id))
+    for (const id of invitingIds) seenChallengeIds.current.add(id)
+    if (!fresh.length) return
+    const bridge = getStageBridge()
+    if (!bridge) return
+    bridge.postMessage({ type: 'sound', cue: 'boom', playing: true })
+    const timer = window.setTimeout(() => bridge.postMessage({ type: 'sound', cue: 'boom', playing: false }), 1800)
+    return () => window.clearTimeout(timer)
+  }, [state.battles])
+
+
   const theme = useMemo(() => getTheme(state.themeId), [state.themeId])
   const christmas = theme.id === 'gauss-fusion-christmas'
 
