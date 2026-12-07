@@ -109,7 +109,7 @@ module.exports = async function (context, req) {
     if (!isValidAction(action)) { reply(400, { error: 'invalid_action' }); return }
 
     // Never trust a client-supplied device identity for battle participation or voting.
-    if (['battle.challenge', 'battle.challenge', 'battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)) {
+    if (['battle.challenge', 'battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)) {
       if (!validId(deviceId)) { reply(400, { error: 'invalid_device' }); return }
       action = { ...action, deviceId }
     }
@@ -122,7 +122,7 @@ module.exports = async function (context, req) {
       action = { type: action.type, entryId: action.entryId, emoji: action.emoji, deviceId }
     }
 
-    const artistAction = ['queue.enqueue', 'queue.dismissReady', 'queue.removeOwn', 'reaction.send', 'battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)
+    const artistAction = ['queue.enqueue', 'queue.dismissReady', 'queue.removeOwn', 'reaction.send', 'battle.challenge', 'battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)
     if (!artistAction && action.type !== 'playback.ended' && !host) {
       reply(403, { error: 'host_only' })
       return
@@ -131,8 +131,7 @@ module.exports = async function (context, req) {
     const startsPlayback = ['playback.startNext', 'playback.startEntry'].includes(action.type)
     if (startsPlayback || action.type === 'queue.enqueue' || action.type === 'battle.challenge') {
       const { state: music } = await readPartyMusic(await getPartyMusicTable())
-      if (action.type === 'queue.enqueue' || action.type === 'battle.challenge') action = { ...action, preParty: music.mode === MODES.PRE_PARTY }
-      if (action.type === 'battle.challenge' && !action.preParty) { reply(409, { error: 'pre_party_only' }); return }
+      if (action.type === 'queue.enqueue') action = { ...action, preParty: music.mode === MODES.PRE_PARTY }
       const error = karaokeActionError(music, startsPlayback)
       if (error) {
         reply(409, { error })
