@@ -102,7 +102,7 @@ export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: numbe
 ]
 
 export type KaraokeAction =
-  | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string }
+  | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string; preParty?: boolean }
   | { type: 'queue.move'; entryId: string; direction: 'up' | 'down' }
   | { type: 'queue.reorder'; entryId: string; targetEntryId: string }
   | { type: 'queue.remove'; entryId: string }
