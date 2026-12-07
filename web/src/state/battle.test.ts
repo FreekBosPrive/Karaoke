@@ -51,3 +51,25 @@ test('tiebreak retains all votes for winner takes all', () => {
 test('same device cannot battle itself', () => {
   assert.equal(proposeBattle('b1', 'song1', john, { ...mary, deviceId: john.deviceId }), null)
 })
+
+test('invalid identities and missing queue entries cannot create battles', () => {
+  assert.equal(proposeBattle('b1', 'song1', { ...john, entryId: '' }, mary), null)
+  assert.equal(proposeBattle('b1', 'song1', { ...john, name: ' ' }, mary), null)
+})
+test('invalid runtime decisions and votes are ignored', () => {
+  const invited = invitation()
+  assert.equal(respondToBattle(invited, 'd1', 'maybe' as 'accept'), invited)
+  const performingBattle = performing()
+  assert.equal(handoffBattle(performingBattle, 9 as 0), performingBattle)
+  const voting = openBattleVote(performingBattle)
+  assert.equal(voteBattle(voting, 'audience1', 7 as 0), voting)
+})
+test('a winner is finalized only once', () => {
+  let battle = openBattleVote(performing())
+  battle = voteBattle(battle, 'audience1', 0)
+  battle = closeBattleVote(battle)
+  assert.equal(battle.status, 'finished')
+  assert.equal(battle.awardedPoints, 1)
+  assert.equal(closeBattleVote(battle), battle)
+  assert.equal(voteBattle(battle, 'audience2', 1), battle)
+})
