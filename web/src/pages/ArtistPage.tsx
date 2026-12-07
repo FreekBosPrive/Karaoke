@@ -43,6 +43,7 @@ function useBurstLevel(buffer: ReactionBurst | undefined) {
 }
 
 type ArtistContext = {
+  preParty: boolean
   deviceId: string
   displayName: string
   burst: ReactionBurst | undefined
@@ -244,7 +245,7 @@ export function ArtistPage() {
       ) : karaoke && pathname === '/party-songs' ? (
         <Navigate to="/songs" replace />
       ) : karaoke || preParty ? (
-        <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, queueClosed, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
+        <Outlet context={{ preParty, deviceId: identity.deviceId, displayName: identity.displayName, queueClosed, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
       ) : (
         <ArtistAfterParty identity={identity} status={partyStatus} />
       )}
@@ -336,10 +337,11 @@ export function ArtistSongs() {
 }
 
 export function ArtistQueue() {
-  const { deviceId } = useOutletContext<ArtistContext>()
+  const { deviceId, displayName, preParty } = useOutletContext<ArtistContext>()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const [removing, setRemoving] = useState<string>()
+  const [challenging, setChallenging] = useState<string>()
   const [error, setError] = useState(false)
   const queue = state.queue.filter(entry => entry.status === 'queued' || entry.status === 'playing')
 
@@ -362,12 +364,25 @@ export function ArtistQueue() {
             const song = getQueueSong(state, entry)
             const isPlaying = entry.status === 'playing'
             const canRemove = entry.status === 'queued' && entry.singerDeviceId === deviceId
+            const reserved = (state.battles ?? []).some(b => b.status !== 'declined' && b.singers.some(s => s.entryId === entry.id))
+            const canChallenge = preParty && entry.status === 'queued' && entry.singerDeviceId !== deviceId && !reserved && Boolean(displayName.trim())
             return (
               <li key={entry.id} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'}`}>
                 <div className="min-w-0 break-words">
                   <div className="text-sm font-semibold">{entry.singerName}{isPlaying ? ' — NOW' : ''}</div>
                   <div className="text-xs text-white/70">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
                 </div>
+                {canChallenge && (
+                  <button type="button" className="min-h-11 shrink-0 rounded-lg border border-amber-300/60 px-3 text-sm font-bold text-amber-200 disabled:opacity-50"
+                    disabled={Boolean(challenging)}
+                    onClick={async () => {
+                      setChallenging(entry.id)
+                      setError(false)
+                      const ok = await dispatch({ type: 'battle.challenge', entryId: entry.id, deviceId, singerName: displayName })
+                      if (!ok) setError(true)
+                      setChallenging(undefined)
+                    }}>Challenge</button>
+                )}
                 {canRemove && (
                   <button type="button" className="min-h-11 shrink-0 rounded-lg border border-rose-300/40 px-2.5 text-sm font-semibold text-rose-200 disabled:opacity-50" aria-label={`Remove ${song?.title ?? 'song'} from the queue`} disabled={Boolean(removing)} onClick={() => void remove(entry.id)}>
                     {removing === entry.id ? 'Removing…' : 'Remove'}
