@@ -46,3 +46,22 @@ export function closeBattleVote(b: Battle): Battle {
   if (a === c) return { ...b, status: 'tiebreak', votes: {}, totalVotes }
   return { ...b, status: 'finished', winner: a > c ? 0 : 1, awardedPoints: totalVotes, totalVotes }
 }
+
+/** Find a safe invitation pair without changing queue order or playback. */
+export function findBattlePair(
+  queue: ReadonlyArray<{ id: string; songId: string; singerDeviceId?: string; singerName: string; status: string }>,
+  excludedEntryIds: ReadonlySet<string> = new Set(),
+): [string, string] | null {
+  for (let i = 0; i < queue.length; i++) {
+    const a = queue[i]
+    if (a.status !== 'queued' || !a.singerDeviceId || excludedEntryIds.has(a.id)) continue
+    for (let j = i + 1; j < queue.length; j++) {
+      const b = queue[j]
+      if (b.status === 'queued' && b.songId === a.songId && b.singerDeviceId &&
+          b.singerDeviceId !== a.singerDeviceId && !excludedEntryIds.has(b.id)) {
+        return [a.id, b.id]
+      }
+    }
+  }
+  return null
+}
