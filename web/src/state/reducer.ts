@@ -111,7 +111,7 @@ export function fairQueueInsert(queue: QueueEntry[], entry: QueueEntry): QueueEn
     const penalty = Number(before?.singerDeviceId === entry.singerDeviceId) +
       Number(after?.singerDeviceId === entry.singerDeviceId) -
       Number(before && after && before.singerDeviceId === after.singerDeviceId)
-    if (penalty < bestPenalty || (penalty === bestPenalty && index > bestIndex)) {
+    if (penalty < bestPenalty || (penalty === bestPenalty && lastOwn >= 0 && index < bestIndex)) {
       bestPenalty = penalty
       bestIndex = index
     }
