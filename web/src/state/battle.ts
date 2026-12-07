@@ -15,11 +15,11 @@ export type Battle = {
   totalVotes: number
 }
 export function proposeBattle(id: string, songId: string, a: BattleSinger, b: BattleSinger): Battle | null {
-  if (!id || !songId || !a.deviceId || !b.deviceId || a.deviceId === b.deviceId || a.entryId === b.entryId) return null
+  if (!id || !songId || !a.entryId || !b.entryId || !a.deviceId || !b.deviceId || !a.name.trim() || !b.name.trim() || a.deviceId === b.deviceId || a.entryId === b.entryId) return null
   return { id, songId, singers: [a, b], decisions: {}, status: 'inviting', activeSinger: 'both', votes: {}, totalVotes: 0 }
 }
 export function respondToBattle(b: Battle, deviceId: string, choice: BattleChoice): Battle {
-  if (b.status !== 'inviting' || !b.singers.some(s => s.deviceId === deviceId) || b.decisions[deviceId]) return b
+  if (b.status !== 'inviting' || (choice !== 'accept' && choice !== 'decline') || !b.singers.some(s => s.deviceId === deviceId) || b.decisions[deviceId]) return b
   const decisions = { ...b.decisions, [deviceId]: choice }
   return { ...b, decisions, status: choice === 'decline' ? 'declined' : b.singers.every(s => decisions[s.deviceId] === 'accept') ? 'confirmed' : 'inviting' }
 }
@@ -27,13 +27,13 @@ export function startBattle(b: Battle): Battle {
   return b.status === 'confirmed' ? { ...b, status: 'performing' } : b
 }
 export function handoffBattle(b: Battle, singer: 0 | 1 | 'both'): Battle {
-  return b.status === 'performing' ? { ...b, activeSinger: singer } : b
+  return b.status === 'performing' && (singer === 0 || singer === 1 || singer === 'both') ? { ...b, activeSinger: singer } : b
 }
 export function openBattleVote(b: Battle): Battle {
   return b.status === 'performing' ? { ...b, status: 'voting', votes: {}, totalVotes: 0 } : b
 }
 export function voteBattle(b: Battle, deviceId: string, singer: 0 | 1): Battle {
-  if (!['voting', 'tiebreak'].includes(b.status) || !deviceId || b.votes[deviceId] !== undefined || b.singers.some(s => s.deviceId === deviceId)) return b
+  if (!['voting', 'tiebreak'].includes(b.status) || !deviceId || (singer !== 0 && singer !== 1) || Object.hasOwn(b.votes, deviceId) || b.singers.some(s => s.deviceId === deviceId)) return b
   return { ...b, votes: { ...b.votes, [deviceId]: singer } }
 }
 export function closeBattleVote(b: Battle): Battle {
