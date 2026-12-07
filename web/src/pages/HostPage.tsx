@@ -1,3 +1,4 @@
+import { BattleHostControls } from '../components/BattleHostControls'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { useHostParty } from '../app/useHostParty'
@@ -130,6 +131,12 @@ export function HostPage() {
               <SongProgress entryId={state.isPlaying ? nowPlaying.entry?.id : undefined} />
             </div>
 
+            {(state.battles ?? []).filter(b => b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId)).map(b =>
+              <div key={b.id} className="mt-4">
+                <BattleHostControls battle={b} disabled={playbackLocked}
+                  onHandoff={singer => void sendAction({ type: 'battle.handoff', battleId: b.id, singer })} />
+              </div>
+            )}
             {partyError && <p role="alert" className="mt-4 text-sm text-rose-300">{partyError}</p>}
           </div>
 
