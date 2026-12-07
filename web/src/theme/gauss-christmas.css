@@ -15,6 +15,43 @@
 .gauss-artist .text-rose-200 { color: #922c46; }
 .gauss-artist :focus-visible, .gauss-ready :focus-visible { outline: 2px solid #2b6d34; outline-offset: 3px; }
 
+.gauss-artist-snow * { pointer-events: none; }
+.gauss-fallback-flake {
+  position: absolute;
+  top: -8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #2c827965;
+  opacity: .6;
+  animation: gauss-fallback-snow linear infinite;
+}
+.gauss-fallback-flake:nth-child(3n) { width: 3px; height: 3px; }
+.gauss-fallback-flake:nth-child(2n) { background: #8dc2c1; }
+
+@keyframes gauss-fallback-snow {
+  0% { transform: translate3d(-8px, 0, 0); }
+  50% { transform: translate3d(8px, 50vh, 0); }
+  100% { transform: translate3d(-8px, calc(100vh + 8px), 0); }
+}
+
+.gauss-snowdrift {
+  position: absolute;
+  inset: auto 0 0;
+  height: 18px;
+  transform-origin: bottom;
+  background: radial-gradient(ellipse at 12% 100%, #fff 60%, transparent 64%) left bottom / 42% 100% no-repeat,
+    radial-gradient(ellipse at 72% 100%, #edfafa 60%, transparent 64%) right bottom / 72% 92% no-repeat,
+    radial-gradient(ellipse at 46% 100%, #fff 65%, transparent 70%) center bottom / 69% 74% no-repeat;
+  animation: gauss-snowdrift 42s ease-in-out infinite;
+}
+
+@keyframes gauss-snowdrift {
+  0%, 100% { transform: scaleY(.12); opacity: .35; }
+  42%, 55% { transform: scaleY(1); opacity: .8; }
+}
+
 .gauss-light-string {
   position: relative;
   display: flex;
@@ -95,6 +132,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gauss-artist-snow { display: none; }
   .gauss-ready.bounceIn { animation: none; }
   .gauss-light-string i { transition: none; }
 }

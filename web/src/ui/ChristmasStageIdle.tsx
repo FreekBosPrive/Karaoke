@@ -1,48 +1,9 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import type { Container } from '@tsparticles/engine'
+import { ChristmasSnow } from './ChristmasSnow'
 
 const Aurora = lazy(() => import('./react-bits/Aurora'))
 const auroraColors = ['#45caad', '#8bdc46', '#ffc96b']
-let initSnow: Promise<typeof import('@tsparticles/engine').tsParticles> | undefined
-
-function ChristmasSnow() {
-  const host = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const element = host.current
-    if (!element) return
-    const layer = document.createElement('div')
-    layer.className = 'absolute inset-0'
-    element.append(layer)
-    let disposed = false
-    let snow: Container | undefined
-    initSnow ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/preset-snow')])
-      .then(async ([{ tsParticles }, { loadSnowPreset }]) => {
-        await loadSnowPreset(tsParticles)
-        return tsParticles
-      })
-    void initSnow.then(async engine => {
-      if (disposed) return
-      snow = await engine.load({ element: layer, options: {
-        preset: 'snow', fullScreen: { enable: false }, background: { color: 'transparent', opacity: 0 },
-        detectRetina: false, fpsLimit: 30,
-        pauseOnBlur: false, pauseOnOutsideViewport: true,
-        particles: { number: { value: 38 }, size: { value: { min: 1, max: 4 } },
-          color: { value: ['#ffffff', '#8ebdb8', '#b3c8d1'] }, move: { speed: { min: .5, max: 1.5 } } },
-      } })
-      if (disposed) snow?.destroy()
-    }).catch(() => layer.remove())
-    return () => {
-      disposed = true
-      snow?.destroy()
-      layer.remove()
-    }
-  }, [])
-
-  return <div ref={host} aria-hidden="true" className="pointer-events-none absolute inset-0" />
-}
-
 export default function ChristmasStageIdle({ animate, showLeader }: { animate: boolean; showLeader: boolean }) {
   const reducedMotion = useReducedMotion()
   return (
