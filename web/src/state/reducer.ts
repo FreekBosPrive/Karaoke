@@ -223,9 +223,9 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       // Merge only at playback start: invitations never remove a singer's request.
       // A declined or incomplete challenge always leaves two separate performances.
       const confirmed = ready.battles?.find(b => b.status === 'confirmed' &&
-        b.singers[0].entryId === selected.id &&
+        b.singers.some(s => s.entryId === selected.id) &&
         b.singers.every(s => ready.queue.some(item => item.id === s.entryId && item.status === 'queued')))
-      const partnerId = confirmed?.singers[1].entryId
+      const partnerId = confirmed?.singers.find(s => s.entryId !== selected.id)?.entryId
       const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? { ...b, status: 'performing' as const } : b) : ready.battles
 
       return {
