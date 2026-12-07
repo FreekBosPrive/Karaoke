@@ -15,6 +15,7 @@ import type { KaraokeState, ReactionEmoji } from '../state/types'
 import { ReactionBurstMeter } from '../ui/ReactionBurstMeter'
 import { GuestPartySongs } from './GuestPartySongs'
 import { ChristmasArtistSnow } from '../ui/ChristmasSnow'
+import { ChristmasStellarator } from '../ui/ChristmasStellarator'
 
 const sections = [
   { path: '/', label: 'React' },
@@ -51,6 +52,7 @@ type ArtistContext = {
 }
 
 export function ArtistPage() {
+  const [stellaratorCharge, setStellaratorCharge] = useState(0)
   useEffect(() => {
     document.title = 'Karaoke'
   }, [])
@@ -154,6 +156,7 @@ export function ArtistPage() {
     <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}
       className={christmas ? 'gauss-artist' : undefined}>
       {christmas && <ChristmasArtistSnow />}
+      {christmas && partySongs && <ChristmasStellarator charge={stellaratorCharge} />}
       {preParty && <nav aria-label="Song requests" className="mb-3 grid grid-cols-2 gap-2 text-sm font-semibold">
         <Link to="/party-songs" aria-current={partySongs ? 'page' : undefined}
           className={`grid min-h-11 place-items-center rounded-xl border ${partySongs ? 'border-transparent bg-emerald-300 text-black' : 'border-white/15'}`}>Pre-party music</Link>
@@ -219,7 +222,8 @@ export function ArtistPage() {
       )}
 
       {partySongs ? (
-        partyStatus?.open ? <GuestPartySongs identity={identity} preParty queuedVideoIds={partyStatus.queuedVideoIds} queuedSongs={partyStatus.queuedSongs} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null} /> : <p role="status">Pre-party requests are closed.</p>
+        partyStatus?.open ? <GuestPartySongs identity={identity} preParty queuedVideoIds={partyStatus.queuedVideoIds} queuedSongs={partyStatus.queuedSongs} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null}
+          onQueued={christmas ? () => setStellaratorCharge(charge => charge + 1) : undefined} /> : <p role="status">Pre-party requests are closed.</p>
       ) : karaoke && pathname === '/party-songs' ? (
         <Navigate to="/songs" replace />
       ) : karaoke || preParty ? (

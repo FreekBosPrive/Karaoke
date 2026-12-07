@@ -1,0 +1,28 @@
+.christmas-stellarator { position: fixed; inset: auto 0 0; z-index: -1; width: min(100%, 56rem); margin: auto; height: min(42vh, 30rem); pointer-events: none; }
+.christmas-stellarator * { pointer-events: none; }
+.christmas-stellarator .machine { position: absolute; left: -3%; bottom: 1%; width: min(86%, 41rem); height: 100%; overflow: visible; }
+.christmas-stellarator .ambient { animation: stellarator-shimmer 4.8s ease-in-out infinite alternate; }
+.christmas-stellarator .plasma-core { animation: stellarator-plasma-pulse 1.9s ease-in-out infinite; }
+.christmas-stellarator .plasma-aura { animation: stellarator-plasma-pulse 1.9s -.14s ease-in-out infinite; }
+.christmas-stellarator.charged .plasma-core, .christmas-stellarator.charged .plasma-aura { animation-duration: .48s; }
+.christmas-stellarator .plasma-current { animation: stellarator-plasma-flow var(--flow-speed) linear infinite; }
+.christmas-stellarator .lightning { opacity: 0; stroke-linejoin: bevel; filter: drop-shadow(0 0 3px #d670ff); }
+.christmas-stellarator .lap { opacity: 0; stroke-dasharray: 13 87; stroke-dashoffset: var(--lap-start, 100px); }
+.christmas-stellarator.charged .lap { animation: stellarator-lap 1.25s ease-out; }
+.christmas-stellarator .powder { opacity: 0; animation: stellarator-powder 7s ease-out infinite; }
+.christmas-stellarator .burst { animation: none; }
+.christmas-stellarator.charged .burst { animation: stellarator-powder 700ms .86s ease-out; }
+@keyframes stellarator-shimmer { from { opacity: .48; } to { opacity: .95; } }
+@keyframes stellarator-plasma-pulse { 0%, 100% { opacity: .55; } 32% { opacity: 1; } 55% { opacity: .72; } 72% { opacity: .88; } }
+@keyframes stellarator-plasma-flow {
+  from { stroke-dashoffset: var(--flow-start); }
+  to { stroke-dashoffset: calc(var(--flow-start) - var(--flow-repeat)); }
+}
+@keyframes stellarator-lap { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: var(--lap-end, 0px); } }
+@keyframes stellarator-powder { 0%, 16%, 100% { opacity: 0; } 5% { opacity: 1; } 16% { transform: translate(var(--drift), 26px); } }
+@media (prefers-reduced-motion: reduce) {
+  .christmas-stellarator .ambient, .christmas-stellarator .plasma-core, .christmas-stellarator .plasma-aura, .christmas-stellarator.charged .lap, .christmas-stellarator .powder, .christmas-stellarator.charged .burst { animation: none; }
+  .christmas-stellarator .plasma-current, .christmas-stellarator .lightning { display: none; }
+}
+
+.christmas-stellarator.is-paused * { animation-play-state: paused; }

@@ -10,8 +10,9 @@ type OnlineBatch = { available: boolean; songs: Suggestion[]; continuation?: str
 type OnlineSearch = OnlineBatch & { query: string; lookingForMore?: boolean }
 const searchKey = (value: string) => value.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, queuedSongs, nowPlayingVideoId, preParty }: {
+export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, queuedSongs, nowPlayingVideoId, preParty, onQueued }: {
   preParty?: boolean; identity: DeviceIdentity; queuedVideoIds: string[]; queuedSongs?: PartySong[]; nowPlayingVideoId: string | null
+  onQueued?: () => void
 }) {
   const [playlist, setPlaylist] = useState<Playlist>()
   const [search, setSearch] = useState('')
@@ -96,6 +97,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
       })
       setSubmitted(song)
       setMessage('Added to the party queue.')
+      onQueued?.()
     } catch { setMessage('Couldn’t add that song. It may already be queued, requests may be closed, or you may have two requests waiting.') }
     finally { done(); setBusy(false) }
   }
