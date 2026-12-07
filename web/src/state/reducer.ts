@@ -101,7 +101,8 @@ function finishPlayback(state: KaraokeState, now: number, stopped: boolean): Kar
 // Prefer separating adjacent requests by the same device, then preserve arrival order.
 export function fairQueueInsert(queue: QueueEntry[], entry: QueueEntry): QueueEntry[] {
   const waiting = queue.filter(item => item.status === 'queued')
-  const lastOwn = waiting.findLastIndex(item => item.singerDeviceId === entry.singerDeviceId)
+  let lastOwn = -1
+  waiting.forEach((item, index) => { if (item.singerDeviceId === entry.singerDeviceId) lastOwn = index })
   let bestIndex = waiting.length
   let bestPenalty = Infinity
   for (let index = Math.max(0, lastOwn + 1); index <= waiting.length; index++) {
