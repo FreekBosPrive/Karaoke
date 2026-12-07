@@ -5,11 +5,13 @@ export function Shell({
   children,
   showNav = true,
   className,
+  headerAction,
 }: {
   title: string
   children: React.ReactNode
   showNav?: boolean
   className?: string
+  headerAction?: React.ReactNode
 }) {
   return (
     <div className={`min-h-screen${className ? ` ${className}` : ''}`}>
@@ -26,6 +28,7 @@ export function Shell({
               </Link>
             </nav>
           ) : null}
+          {headerAction}
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>

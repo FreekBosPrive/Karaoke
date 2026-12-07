@@ -71,10 +71,10 @@ export function ArtistPage() {
   const preParty = mode === 'pre-party'
   const christmas = state.themeId === 'gauss-fusion-christmas'
   const partySongs = preParty && (pathname === '/' || pathname === '/party-songs')
-  const showIdentity = !karaoke || pathname === '/'
+  const hasName = Boolean(identity.displayName.trim())
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
-  const [needsName, setNeedsName] = useState(!identity.displayName)
+  const [editingName, setEditingName] = useState(false)
   const [queueLocks, setQueueLocks] = useState<ReadonlySet<string>>(new Set())
   const queueLocksRef = useRef(new Set<string>())
   const queueTimers = useRef(new Map<string, number>())
@@ -111,11 +111,7 @@ export function ArtistPage() {
   const readyToken = readyEntry?.readyToken
 
   const enqueue = useCallback(async (songId: string) => {
-    if (queueClosed) return
-    if (!identity.displayName) {
-      setNeedsName(true)
-      return
-    }
+    if (queueClosed || !identity.displayName.trim()) return
     if (queueLocksRef.current.has(songId)) return
     queueLocksRef.current.add(songId)
     setQueueLocks(new Set(queueLocksRef.current))
@@ -143,6 +139,7 @@ export function ArtistPage() {
 
   // Presence heartbeat (for the Host party people list)
   useEffect(() => {
+    if (!hasName) return
     const tick = () =>
       sendArtistHeartbeat({ deviceId: identity.deviceId, displayName: identity.displayName })
 
@@ -150,11 +147,42 @@ export function ArtistPage() {
     tick()
     const t = window.setInterval(tick, 3000)
     return () => window.clearInterval(t)
-  }, [identity.deviceId, identity.displayName])
+  }, [hasName, identity.deviceId, identity.displayName])
+
+  const themeClass = christmas ? 'gauss-artist' : undefined
+  if (!hasName || editingName) {
+    return (
+      <Shell title="Karaoke" showNav={false} className={themeClass}>
+        <form className="mx-auto mt-6 max-w-sm space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5"
+          onSubmit={event => {
+            event.preventDefault()
+            const name = nameDraft.trim()
+            if (!name) return
+            setDisplayName(name)
+            setEditingName(false)
+          }}>
+          <h1 className="text-2xl font-semibold">{editingName ? 'Change your name' : 'Welcome to Karaoke!'}</h1>
+          <label className="block text-sm font-medium">Your name
+            <input className="mt-1 block min-h-11 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-base"
+              autoComplete="nickname" enterKeyHint="go" required maxLength={80} value={nameDraft}
+              onChange={event => setNameDraft(event.currentTarget.value)} />
+          </label>
+          <button type="submit" disabled={!nameDraft.trim()}
+            className="min-h-11 w-full rounded-xl bg-[var(--accent-a)] px-4 font-semibold text-black disabled:opacity-40">
+            {editingName ? 'Save name' : 'Join the party'}
+          </button>
+          {editingName && <button type="button" className="min-h-11 w-full text-sm underline" onClick={() => setEditingName(false)}>Cancel</button>}
+        </form>
+      </Shell>
+    )
+  }
 
   return (
     <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}
-      className={christmas ? 'gauss-artist' : undefined}>
+      className={themeClass} headerAction={
+        <button type="button" className="-my-2 ml-2 min-h-11 shrink-0 text-sm text-white/75 underline"
+          onClick={() => { setNameDraft(identity.displayName); setEditingName(true) }}>Change name</button>
+      }>
       {christmas && <ChristmasArtistSnow />}
       {christmas && partySongs && <ChristmasStellarator charge={stellaratorCharge} />}
       {preParty && <nav aria-label="Song requests" className="mb-3 grid grid-cols-2 gap-2 text-sm font-semibold">
@@ -183,44 +211,6 @@ export function ArtistPage() {
           onDismiss={() => void dismissReady(readyEntry.id, readyToken)}
         />
       )}
-      {needsName ? (
-        <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-5">
-          <div className="text-sm text-white/70">Welcome! Pick a display name.</div>
-          <div className="mt-3 flex gap-2">
-            <input
-              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2"
-              placeholder="Your name"
-              value={nameDraft}
-              onChange={(e) => setNameDraft(e.target.value)}
-            />
-            <button
-              className="rounded-xl bg-fuchsia-500 px-4 py-2 font-semibold text-black"
-              onClick={() => {
-                const next = nameDraft.trim()
-                if (!next) return
-                setDisplayName(next)
-                setNeedsName(false)
-              }}
-            >
-              Save
-            </button>
-          </div>
-        </div>
-      ) : showIdentity && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
-          <div className="min-w-0 break-words">
-            <div className="text-xs uppercase tracking-widest text-white/50">You</div>
-            <div className="text-xl font-semibold">{identity.displayName}</div>
-          </div>
-          <button
-            className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80 hover:bg-black/40"
-            onClick={() => { setNameDraft(identity.displayName); setNeedsName(true) }}
-          >
-            Change name
-          </button>
-        </div>
-      )}
-
       {partySongs ? (
         partyStatus?.open ? <GuestPartySongs identity={identity} preParty queuedVideoIds={partyStatus.queuedVideoIds} queuedSongs={partyStatus.queuedSongs} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null}
           onQueued={christmas ? () => setStellaratorCharge(charge => charge + 1) : undefined} /> : <p role="status">Pre-party requests are closed.</p>
