@@ -36,7 +36,7 @@ export const scoreProfiles: Record<SingerScoreStyle, Profile> = {
       'M10 81C33 76 43 60 62 47C56 60 56 69 67 72L79 81Z',
       'M20 81C36 78 49 69 56 65C52 72 56 78 66 81Z'
     ],
-    colors: ['#ffffff', '#cbd5e1', '#5fb030', '#a8ef73', '#9ad9ef'],
+    colors: ['#f5fff8', '#dcf7ec', '#5fb030', '#a8ef73', '#ffc96b'],
     columns: 15
   },
 }

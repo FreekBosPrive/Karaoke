@@ -140,7 +140,8 @@ export function ArtistPage() {
   }, [identity.deviceId, identity.displayName])
 
   return (
-    <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}>
+    <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}
+      className={state.themeId === 'gauss-fusion-christmas' ? 'gauss-artist' : undefined}>
       {karaoke && <nav aria-label="Karaoke sections" className="sticky top-[53px] z-[9] -mx-4 -mt-6 mb-4 grid grid-cols-4 gap-1.5 border-b border-white/10 bg-black/75 px-4 py-2 text-sm font-medium backdrop-blur sm:gap-2">
         {sections.map(({ path, label }) => (
           <NavLink key={path} to={path} end className={({ isActive }) => `flex min-h-11 items-center justify-center rounded-xl border ${isActive ? 'border-transparent bg-[var(--accent-a)] font-semibold text-black' : 'border-white/15'}`}>
@@ -151,6 +152,7 @@ export function ArtistPage() {
       {karaoke && readyEntry && readyToken && (
         <ReadyNotice
           key={readyToken}
+          christmas={state.themeId === 'gauss-fusion-christmas'}
           songTitle={getQueueSong(state, readyEntry)?.title}
           onDismiss={() => void dismissReady(readyEntry.id, readyToken)}
         />

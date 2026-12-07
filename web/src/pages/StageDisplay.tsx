@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
 import { useStagePartyMusic } from '../app/useStagePartyMusic'
@@ -10,6 +10,8 @@ import { getTheme } from '../theme/getTheme'
 import { SingerScoreBar } from '../ui/SingerScoreBar'
 import { StageLeaderboard, StageStandings, type StageResult } from '../ui/StageLeaderboard'
 import { AfterPartyStage, EncoreEffects } from '../ui/AfterPartyStage'
+
+const ChristmasStageIdle = lazy(() => import('../ui/ChristmasStageIdle'))
 
 type Floaty = {
   id: string
@@ -141,6 +143,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
 
   const theme = useMemo(() => getTheme(state.themeId), [state.themeId])
+  const christmas = theme.id === 'gauss-fusion-christmas'
 
   const leader = state.leaderboard[0]
   const showLeader = Boolean(leader)
@@ -198,10 +201,10 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
   // Refresh spotlight movement/colors while idle.
   useEffect(() => {
-    if (state.isPlaying) return
+    if (state.isPlaying || christmas) return
     const t = window.setInterval(() => setSpotlights(makeSpotlights()), 6500)
     return () => window.clearInterval(t)
-  }, [state.isPlaying])
+  }, [state.isPlaying, christmas])
 
   // Emoji floaties: only when people actually tap an emoji.
   useEffect(() => {
@@ -228,7 +231,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
   // Idle bubbles: gentle, low-energy movement.
   useEffect(() => {
-    if (state.isPlaying) return
+    if (state.isPlaying || christmas) return
 
     const t = window.setInterval(() => {
       const hue = Math.floor(Math.random() * 360)
@@ -253,7 +256,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     }, 640)
 
     return () => window.clearInterval(t)
-  }, [state.isPlaying])
+  }, [state.isPlaying, christmas])
 
 
   const youtubeId = nowPlaying.song?.youtubeId
@@ -337,6 +340,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [bridge, entryId, viewerId, youtubeId])
 
   const ended = playback?.type === 'ended'
+  const welcomeVisible = playback?.type !== 'ready' && !partyMusic.showingVideo
   useEffect(() => {
     if (!entryId || !ended) return
     let cancelled = false
@@ -353,7 +357,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   }, [dispatch, ended, entryId, viewerId])
 
   return (
-    <div className="stage-screen relative min-h-screen overflow-hidden">
+    <div className={`stage-screen relative min-h-screen overflow-hidden${christmas ? ' gauss-stage' : ''}`}>
       {playback?.type === 'error' && (
         <div role="status" className="stage-playback-error absolute bottom-8 left-4 z-50 text-center text-lg text-white">
           {playback.message} Ask the host to stop the song and start another one.
@@ -361,18 +365,21 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       )}
       {/* Welcome image overlay (idle). Fades out before video shows. */}
       <motion.div
-        className="pointer-events-none absolute inset-0 z-10 bg-black"
-        animate={{ opacity: playback?.type === 'ready' || partyMusic.showingVideo ? 0 : 1 }}
+        className={`pointer-events-none absolute inset-0 z-10 ${christmas ? 'gauss-stage-welcome' : 'bg-black'}`}
+        aria-hidden={!welcomeVisible}
+        animate={{ opacity: welcomeVisible ? 1 : 0 }}
         transition={{ duration: 0.9, ease: 'easeInOut' }}
       >
-        <div
+        {christmas ? <Suspense fallback={null}>
+          <ChristmasStageIdle animate={!state.isPlaying && welcomeVisible} showLeader={showLeader} />
+        </Suspense> : <div
           className={`absolute inset-x-4 bottom-6 bg-contain bg-center bg-no-repeat sm:inset-x-8 ${showLeader ? 'top-36' : 'top-24'}`}
           style={{ backgroundImage: `url(${theme.welcomeImageUrl ?? '/images/karaoke-party-welcome.png'})` }}
-        />
+        />}
       </motion.div>
 
       {/* Spotlights (idle only) */}
-      {!state.isPlaying && !partyMusic.showingVideo && (
+      {!christmas && !state.isPlaying && !partyMusic.showingVideo && (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
           {spotlights.map((s) => (
             <motion.div
@@ -413,7 +420,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       {/* Bubbles (idle) + emoji floaties (reactions) */}
       <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden" hidden={partyMusic.showingVideo}>
         <AnimatePresence>
-          {floaties.map((b) => (
+          {floaties.filter(floaty => !christmas || floaty.kind === 'emoji').map((b) => (
             <motion.div
               key={b.id}
               className="absolute bottom-6"
@@ -455,7 +462,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
             {showLeader && (
               <div className="relative z-0 h-10 overflow-hidden rounded-full bg-white/10">
                 <motion.div
-                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"
+                  className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${christmas ? 'from-[#1c2158] via-[#285918] to-[#4c9429]' : 'from-sky-400 to-emerald-400'}`}
                   animate={{ width: `${leaderBar}%` }}
                   transition={{ type: 'spring', stiffness: 220, damping: 30 }}
                 />

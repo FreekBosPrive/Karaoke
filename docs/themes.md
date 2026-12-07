@@ -161,15 +161,19 @@ The image uses the available width where possible and fits within the padded are
 
 ## Gauss Fusion Christmas
 
-Select **Gauss Fusion Christmas** in the Host dropdown. The theme uses green `#5FB030` and navy `#1C2158`, sampled from the published company logo, with white and silver festive details. Darker navy shades preserve contrast behind the existing white UI text.
+Select **Gauss Fusion Christmas** in the Host dropdown. The Artist page and idle Stage use snow white `#F5FFF8`, mint `#DCF7EC`, and champagne gold `#FFC96B`, with Gauss green `#5FB030` for accents and navy `#1C2158` for readable text. The Host controls retain their dark surfaces.
 
-- Welcome image: `/images/karaoke-gauss-fusion-christmas-welcome.png`
+- Original welcome artwork (retained as an asset): `/images/karaoke-gauss-fusion-christmas-welcome.png`
 - Original white company emblem: `/images/gauss-fusion-logo-white.png`
 - Company website: https://gauss-fusion.com/
 - Logo reference used for image generation and palette sampling: https://www.bayern-innovativ.de/fileadmin/map/bilder/logos/kompetenzprofile/gauss-fusion.jpg
 - Original white emblem source: https://gauss-fusion.com/api/media/file/gauss-fusion-logo-white-contact.png?u=1788759443738
 
 The welcome artwork uses the company logo as its reference, alongside a stylised stellarator coil wreath, snow, and pine branches. It is an illustration, not an engineering rendering of the facility.
+
+The personal reaction buffer displays a string of bulbs based on [Toby's Pure CSS Christmas Lights](https://codepen.io/tobyj/pen/QjvEex). The bulbs follow the existing buffer charge and cooldown instead of flashing independently. The centered Get Ready notice uses the [Animate.css `bounceIn` entrance](https://animate.style/) once.
+
+The Windows Stage's web overlay uses a bright welcome card, the [React Bits Aurora](https://reactbits.dev/backgrounds/aurora) (vendored at `c11eb578ae1c50f0cc04116554a4f23d58ccb24f` with its [license](../web/public/licenses/react-bits.txt)), and the [tsParticles Snow preset](https://www.npmjs.com/package/@tsparticles/preset-snow). Idle effects are detached when video takes over. The lead crossing keeps the existing shake, shockwave and boom timing, then adds green-and-gold fireworks and silver snowflakes using the [canvas-confetti fireworks and custom-shape examples](https://catdad.github.io/canvas-confetti/). The canvas is confined to the top of the Stage and is removed when the celebration ends or the singer falls behind. Reduced-motion users see the static welcome card, steady bulbs and an unanimated notice.
 
 ## Arcade Games
 

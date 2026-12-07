@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { SingerScoreStyle } from '../theme/types'
 import { ElectricRim, LeadAtmosphere, SparkBurst } from './SingerScoreEffects'
+import { ChristmasLeadFireworks } from './ChristmasLeadFireworks'
 import { scoreProfiles } from './singer-score-profiles'
 import './singer-score-bar.css'
 
@@ -133,7 +134,7 @@ export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playi
             animate={{ opacity: [0, .85, 0], scale: [.2, 1.3, 5] }}
             transition={{ duration: .78, delay: .12, ease: 'easeOut' }}
           />
-          <SparkBurst scoreStyle={scoreStyle} />
+          {scoreStyle === 'whiteout' && !compact ? <ChristmasLeadFireworks /> : <SparkBurst scoreStyle={scoreStyle} />}
         </div>
       )}
     </div>

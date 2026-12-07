@@ -4,13 +4,15 @@ export function Shell({
   title,
   children,
   showNav = true,
+  className,
 }: {
   title: string
   children: React.ReactNode
   showNav?: boolean
+  className?: string
 }) {
   return (
-    <div className="min-h-screen">
+    <div className={`min-h-screen${className ? ` ${className}` : ''}`}>
       <header className="sticky top-0 z-10 border-b border-white/10 bg-black/30 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="text-lg font-semibold tracking-tight">{title}</div>
