@@ -42,9 +42,11 @@ test('discovery filters YouTube candidates and accepts only provider IDs selecte
   assert.deepEqual((await discoverSongs('ABBA', { youtubeKey: 'youtube-test-key', apiKey: 'fixture', maxVideoSeconds: 200, fetcher })).songs, [])
 })
 
-test('artist search appends one signed refinement without repeating catalog or first-round tracks', async () => {
+test('artist search returns more than eight verified tracks and still appends one deduplicated refinement', async () => {
   const channelId = `UC${'a'.repeat(22)}`
   const titles = { catalog0001: 'Africa', catalogAlt1: 'Africa', firstTrack1: 'Pamela', firstAlt001: 'Pamela', secondSong1: 'Georgy Porgy' }
+  const extraIds = Array.from({ length: 23 }, (_, index) => `extraSong${String(index).padStart(2, '0')}`)
+  for (const [index, id] of extraIds.entries()) titles[id] = `Example Song ${index + 1}`
   let searches = 0
   let row
   const table = {
@@ -59,7 +61,7 @@ test('artist search appends one signed refinement without repeating catalog or f
         searches++
         assert.equal(url.searchParams.get('channelId'), searches === 1 ? null : channelId)
         assert.equal(url.searchParams.get('q'), searches === 1 ? 'Toto' : null)
-        const ids = searches === 1 ? ['catalogAlt1', 'firstTrack1'] : ['firstTrack1', 'firstAlt001', 'secondSong1']
+        const ids = searches === 1 ? ['catalogAlt1', 'firstTrack1', ...extraIds] : ['firstTrack1', 'firstAlt001', 'secondSong1']
         return Response.json({ items: ids.map(videoId => ({ id: { videoId } })) })
       }
       if (url.pathname?.endsWith('/videos')) return Response.json({ items: url.searchParams.get('id').split(',').map(id => ({
@@ -75,7 +77,7 @@ test('artist search appends one signed refinement without repeating catalog or f
   assert.deepEqual(await searchPartySongs('Toto Africa', table, 300, options), { available: true, songs: [] })
   assert.equal(searches, 0)
   const first = await searchPartySongs('Toto', table, 300, options)
-  assert.deepEqual(first.songs.map(song => song.title), ['Pamela'])
+  assert.deepEqual(first.songs.map(song => song.title), ['Pamela', ...extraIds.map(id => titles[id])])
   assert.equal(searches, 1)
   assert.equal(readSongProof(first.continuation, 'firstTrack1', options.signingKey), null)
   const next = { ...options, continuation: first.continuation }

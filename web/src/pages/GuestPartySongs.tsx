@@ -103,7 +103,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
   const cachedMatches = searchable ? (playlist?.songs ?? []).filter(song => {
     const label = searchKey(`${song.artist} ${song.title}`)
     return terms.split(' ').every(term => label.includes(term))
-  }).slice(0, 20) : []
+  }) : []
   const suggestions: Suggestion[] = [...cachedMatches, ...(searchable ? onlineResult?.songs ?? [] : [])
     .filter(song => !cachedMatches.some(cached => cached.videoId === song.videoId ||
       searchKey(`${cached.artist} ${cached.title}`) === searchKey(`${song.artist} ${song.title}`))) ]

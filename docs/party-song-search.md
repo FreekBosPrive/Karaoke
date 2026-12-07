@@ -6,7 +6,7 @@ After a brief typing pause, the API searches YouTube Data API v3 and fetches met
 
 ## Production settings
 
-Artist searches append up to eight distinct online tracks beyond the catalog matches already shown. The classifier can recommend one focused follow-up if the first batch is thin. Specific-song searches stop at a catalog match or the best verified online match. The server allows at most one continuation per search flow, bound to the original query, duration limit, and remaining time; the browser keeps the first batch if the follow-up fails and aborts obsolete requests when the query changes.
+Artist searches append all distinct verified online tracks found in the available search rounds, without a fixed track cap. The classifier can recommend one focused follow-up. Specific-song searches stop at an exact catalog match or after a round finds verified online matches. The server allows at most one continuation per search flow within a shared 20-second search window, bound to the original query, duration limit, and remaining time; the browser keeps the first batch if the follow-up fails and aborts obsolete requests when the query changes.
 
 On either host party page, **Online party song search** sets the maximum length for newly discovered videos in both modes. The default is 300 seconds (5 minutes); the host can set a limit from 61 to 3,600 seconds. Live search excludes medleys and other multi-song videos. The duration limit also applies when a guest queues an online result, even if they found it before the limit changed. It does not retroactively remove queued tracks, filter the party catalog, or change Karaoke.
 
