@@ -83,14 +83,18 @@ function finishPlayback(state: KaraokeState, now: number, stopped: boolean): Kar
   const entry = state.queue.find(item => item.id === state.nowPlayingEntryId)
   const song = entry && getQueueSong(state, entry)
   const finishedAt = new Date(now).toISOString()
-  const performance = song && entry ? {
+  // Battle points come exclusively from the audience vote, never reaction scoring.
+  const battlePerformance = (state.battles ?? []).some(b =>
+    b.status !== 'declined' && b.singers.some(s => s.entryId === entry?.id) &&
+    ['performing', 'voting', 'tiebreak', 'finished'].includes(b.status))
+  const performance = !battlePerformance && song && entry ? {
     id: entry.id, singerName: entry.singerName, songTitle: `${song.artist} — ${song.title}`, score: state.score, finishedAt,
   } : null
 
   return {
     ...state,
     queue: state.queue.filter(item => item !== entry),
-    history: entry ? [{ ...historyDetails(entry), song, finishedAt, score: state.score, stopped }, ...state.history] : state.history,
+    history: entry ? [{ ...historyDetails(entry), song, finishedAt, score: battlePerformance ? undefined : state.score, stopped }, ...state.history] : state.history,
     nowPlayingEntryId: null,
     isPlaying: false,
     score: 0,
