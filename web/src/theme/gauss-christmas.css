@@ -1,19 +1,25 @@
 .gauss-artist,
 .gauss-stage-welcome {
-  background: radial-gradient(ellipse at 88% 8%, #ffedc5, transparent 42%),
-    radial-gradient(ellipse at 8% 30%, #e0f7bd, transparent 50%),
-    linear-gradient(160deg, #f5fff8, #dcf7ec);
-  color: #1c2158;
+  background: radial-gradient(ellipse at 88% 0%, #374768 0, transparent 52%),
+    radial-gradient(ellipse at 0% 30%, #23584f 0, transparent 66%), #101c2e;
+  color: #f7fcff;
 }
 
-.gauss-artist { color-scheme: light; }
-.gauss-artist :is(header, nav[aria-label="Karaoke sections"], nav[aria-label="After-party sections"]) { background-color: #f5fff8f5; }
-.gauss-artist :is([class*="border-white/"], header) { border-color: #1c215828; }
-.gauss-artist :is([class*="bg-white/"], input, select, [class*="bg-black/"]:not(header, nav)) { background-color: #ffffffd9; }
-.gauss-artist :is(.text-white, [class*="text-white/"], .hover\:text-white:hover) { color: #3c465e; }
-.gauss-artist .text-emerald-200 { color: #285918; }
-.gauss-artist .text-rose-200 { color: #922c46; }
-.gauss-artist :focus-visible, .gauss-ready :focus-visible { outline: 2px solid #2b6d34; outline-offset: 3px; }
+.gauss-artist { color-scheme: dark; isolation: isolate; }
+.gauss-artist :is(header, nav[aria-label="Karaoke sections"], nav[aria-label="After-party sections"]) { background-color: #132637f5; }
+.gauss-artist :focus-visible { outline: 2px solid #ffc96b; outline-offset: 3px; }
+.gauss-ready :focus-visible { outline-color: #2b6d34; }
+
+.gauss-snowman {
+  position: fixed;
+  right: max(.65rem, env(safe-area-inset-right));
+  bottom: max(.35rem, env(safe-area-inset-bottom));
+  z-index: -1;
+  width: clamp(4rem, 20vw, 7rem);
+  height: auto;
+  opacity: .75;
+  pointer-events: none;
+}
 
 .gauss-artist-snow * { pointer-events: none; }
 .gauss-fallback-flake {
@@ -107,6 +113,7 @@
 .gauss-ready .ready-message > :is(:first-child, :last-child) { color: #285918; }
 
 .gauss-stage-card {
+  color: #1c2158;
   border: 2px solid #ffffffb0;
   border-radius: 4vw;
   background: radial-gradient(ellipse at 50% 36%, #ffffffeb, #f5fff8bf 64%, #dcf7ec85);
