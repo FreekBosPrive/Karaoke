@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { closeBattleVote, handoffBattle, openBattleVote, proposeBattle, respondToBattle, startBattle, voteBattle } from './battle.ts'
+import { closeBattleVote, findBattlePair, handoffBattle, openBattleVote, proposeBattle, respondToBattle, startBattle, voteBattle } from './battle.ts'
 
 const john = { entryId: 'q1', deviceId: 'd1', name: 'John', fighter: 'male' as const }
 const mary = { entryId: 'q2', deviceId: 'd2', name: 'Mary', fighter: 'female' as const }
@@ -72,4 +72,17 @@ test('a winner is finalized only once', () => {
   assert.equal(battle.awardedPoints, 1)
   assert.equal(closeBattleVote(battle), battle)
   assert.equal(voteBattle(battle, 'audience2', 1), battle)
+})
+
+test('battle pairing matches only queued requests from distinct devices', () => {
+  const queue = [
+    { id: 'q1', songId: 'song1', singerDeviceId: 'd1', singerName: 'John', status: 'queued' },
+    { id: 'q2', songId: 'song2', singerDeviceId: 'd2', singerName: 'Mary', status: 'queued' },
+    { id: 'q3', songId: 'song1', singerDeviceId: 'd1', singerName: 'John', status: 'queued' },
+    { id: 'q4', songId: 'song1', singerDeviceId: 'd2', singerName: 'Mary', status: 'queued' },
+  ]
+  assert.deepEqual(findBattlePair(queue), ['q1', 'q4'])
+  assert.deepEqual(findBattlePair(queue, new Set(['q1'])), ['q3', 'q4'])
+  assert.equal(findBattlePair(queue, new Set(['q1', 'q3'])), null)
+  assert.equal(findBattlePair(queue.map(entry => ({ ...entry, status: 'playing' }))), null)
 })
