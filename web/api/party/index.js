@@ -1,3 +1,4 @@
+const { MODES } = require('../shared/partyModes')
 const { karaokeActionError } = require('../shared/partyMusicState')
 const { getPartyMusicTable, readPartyMusic } = require('../shared/partyMusicTable')
 const { getPresenceTable } = require('../shared/presenceTable')
@@ -111,6 +112,7 @@ module.exports = async function (context, req) {
     const startsPlayback = ['playback.startNext', 'playback.startEntry'].includes(action.type)
     if (startsPlayback || action.type === 'queue.enqueue') {
       const { state: music } = await readPartyMusic(await getPartyMusicTable())
+      if (action.type === 'queue.enqueue') action = { ...action, preParty: music.mode === MODES.PRE_PARTY }
       const error = karaokeActionError(music, startsPlayback)
       if (error) {
         reply(409, { error })
