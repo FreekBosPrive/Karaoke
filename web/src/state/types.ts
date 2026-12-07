@@ -108,6 +108,7 @@ export type KaraokeAction =
   | { type: 'battle.setFighter'; deviceId: string; fighter: Fighter }
   | { type: 'battle.respond'; battleId: string; deviceId: string; choice: BattleChoice }
   | { type: 'battle.handoff'; battleId: string; singer: 0 | 1 | 'both' }
+  | { type: 'battle.challenge'; entryId: string; deviceId: string; singerName: string; preParty?: boolean }
   | { type: 'battle.openVote'; battleId: string }
   | { type: 'battle.vote'; battleId: string; deviceId: string; singer: 0 | 1 }
   | { type: 'battle.closeVote'; battleId: string }
