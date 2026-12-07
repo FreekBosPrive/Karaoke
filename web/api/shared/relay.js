@@ -136,7 +136,7 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
         const valid = action.type === 'audio.setLevels' ? validAudioLevels(action.levels) : typeof action.visible === 'boolean'
         if (!valid) { json(response, 400, { error: 'invalid_action' }); return }
       }
-      const battleArtist = ['battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)
+      const battleArtist = ['battle.challenge', 'battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)
       const battleHost = ['battle.handoff', 'battle.openVote', 'battle.closeVote'].includes(action.type)
       if (battleHost && host !== true) { json(response, 403, { error: 'forbidden' }); return }
       if (battleArtist && !validId(deviceId)) { json(response, 400, { error: 'invalid_device' }); return }
