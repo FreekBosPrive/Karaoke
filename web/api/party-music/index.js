@@ -5,7 +5,7 @@ const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
   finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, canRequestPartySongs, requestPartySong, setOverlay, startEncore,
-  reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo,
+  reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo, validPartyVideoLimit,
 } = require('../shared/partyMusicState')
 const { getPresenceTable } = require('../shared/presenceTable')
 const { isViewer, readParty } = require('../shared/partyTable')
@@ -46,6 +46,9 @@ function transition(action) {
     case 'playlist.select':
       return typeof action.playlistId === 'string' && action.playlistId.trim() && action.playlistId.length <= 100
         ? state => selectPlaylist(state, action.playlistId) : null
+    case 'search.setMaxVideoSeconds':
+      return validPartyVideoLimit(action.seconds)
+        ? state => state.maxOnlineVideoSeconds === action.seconds ? state : { ...state, maxOnlineVideoSeconds: action.seconds } : null
     case 'queue.enqueue':
       return typeof action.entryId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(action.entryId) &&
         typeof action.videoId === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(action.videoId) &&
@@ -120,7 +123,7 @@ async function handlePartyMusic(context, req, {
         const query = searchQuery(req.query.q)
         if (!query) { reply(400, { error: 'invalid_search' }); return }
         if (!guestOpen(state)) { reply(409, { error: 'requests_closed' }); return }
-        try { reply(200, await searchOnline(query, table)) }
+        try { reply(200, await searchOnline(query, table, state.maxOnlineVideoSeconds)) }
         catch (error) {
           context.log?.warn?.(`Online party search unavailable: ${error.name}`)
           reply(200, { available: false, songs: [] })
@@ -166,8 +169,10 @@ async function handlePartyMusic(context, req, {
       const { state } = await readPartyMusic(table)
       if (!guestOpen(state)) { reply(409, { error: 'song_not_available' }); return }
       const onlineSong = verifySong(proof, videoId)
-      if (!onlineSong && !await lookupSong(state.playlistId, videoId)) { reply(409, { error: 'song_not_available' }); return }
-      const result = await changePartyMusic(table, current => requestPartySong(current, state.playlistId, videoId, deviceId, requestedBy.trim(), onlineSong))
+      const fits = current => validPartyVideoLimit(onlineSong?.durationSeconds) && onlineSong.durationSeconds <= current.maxOnlineVideoSeconds
+      if (onlineSong ? !fits(state) : !await lookupSong(state.playlistId, videoId)) { reply(409, { error: 'song_not_available' }); return }
+      const result = await changePartyMusic(table, current => onlineSong && !fits(current) ? current
+        : requestPartySong(current, state.playlistId, videoId, deviceId, requestedBy.trim(), onlineSong))
       if (!result) { reply(503, { error: 'party_music_busy' }); return }
       if (!result.changed) { reply(409, { error: 'request_not_accepted' }); return }
       reply(200, { queued: true })

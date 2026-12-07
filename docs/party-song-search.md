@@ -6,6 +6,8 @@ After a brief typing pause, the API searches YouTube Data API v3 and fetches met
 
 ## Production settings
 
+On either host party page, **Online party song search** sets the maximum length for newly discovered videos in both modes. The default is 300 seconds (5 minutes); the host can set a limit from 61 to 3,600 seconds. Live search excludes medleys and other multi-song videos. The duration limit also applies when a guest queues an online result, even if they found it before the limit changed. It does not retroactively remove queued tracks, filter the party catalog, or change Karaoke.
+
 Set these as server-side Azure Static Web Apps application settings, never as browser environment variables or in source control:
 
 | Setting | Purpose |

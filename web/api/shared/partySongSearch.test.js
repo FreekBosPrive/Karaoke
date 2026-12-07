@@ -3,7 +3,7 @@ const test = require('node:test')
 const { discoverSongs, issueSongProof, readSongProof, reserveSearch } = require('./partySongSearch')
 
 test('discovery filters YouTube candidates and accepts only provider IDs selected by the classifier', async () => {
-  const ids = ['abcdefghijk', 'bcdefghijkl', 'cdefghijklm', 'defghijklmn', 'efghijklmno']
+  const ids = ['abcdefghijk', 'bcdefghijkl', 'cdefghijklm', 'defghijklmn', 'efghijklmno', 'fghijklmnop', 'ghijklmnopq', 'hijklmnopqr']
   const video = (id, title, extra = {}) => ({ id, snippet: { title, channelTitle: 'ABBA', categoryId: '10', liveBroadcastContent: 'none' },
     status: { privacyStatus: 'public', uploadStatus: 'processed', embeddable: true }, contentDetails: { duration: 'PT3M42S' }, ...extra })
   const fetcher = async (url, options) => {
@@ -17,7 +17,10 @@ test('discovery filters YouTube candidates and accepts only provider IDs selecte
       video(ids[1], 'ABBA - Dancing Queen (Karaoke)'),
       video(ids[2], 'ABBA - Mamma Mia (Official Music Video)', { contentDetails: { duration: 'PT3M', regionRestriction: { blocked: ['DE'] } } }),
       video(ids[3], 'ABBA - Waterloo (Official Music Video)', { status: { privacyStatus: 'private', uploadStatus: 'processed', embeddable: true } }),
-      video(ids[4], 'ABBA - Take A Chance On Me'),
+      video(ids[4], 'ABBA - Take A Chance On Me', { contentDetails: { duration: 'PT5M' } }),
+      video(ids[5], 'ABBA - Fernando', { contentDetails: { duration: 'PT5M1S' } }),
+      video(ids[6], 'ABBA - Mamma Mia Medley'),
+      video(ids[7], 'ABBA - Waterloo, Mamma Mia, Dancing Queen & Fernando (live)'),
     ] })
     assert.equal(url, 'https://api.openai.com/v1/responses')
     const { input, tools } = JSON.parse(options.body)
@@ -31,8 +34,9 @@ test('discovery filters YouTube candidates and accepts only provider IDs selecte
     ] }) }] }] })
   }
   assert.deepEqual(await discoverSongs('ABBA', { youtubeKey: 'youtube-test-key', apiKey: 'fixture', fetcher }), [
-    { videoId: ids[0], title: 'Dancing Queen', artist: 'ABBA' },
+    { videoId: ids[0], title: 'Dancing Queen', artist: 'ABBA', durationSeconds: 222 },
   ])
+  assert.deepEqual(await discoverSongs('ABBA', { youtubeKey: 'youtube-test-key', apiKey: 'fixture', maxVideoSeconds: 200, fetcher }), [])
 })
 
 test('queue proofs bind the approved video to the signing key and expiry', () => {

@@ -145,6 +145,20 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                 onClick={() => void send({ type: 'encore.start', performanceId: performance.id })}>{performance.singerName} — {performance.songTitle}</button>)}
             </div>
           </section>}
+          <section aria-label="Online party song search" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+            <h2 className="text-lg font-semibold">Online party song search</h2>
+            <form key={data.state.maxOnlineVideoSeconds} className="flex flex-wrap items-end gap-2" onSubmit={event => {
+              event.preventDefault()
+              void send({ type: 'search.setMaxVideoSeconds', seconds: Number(new FormData(event.currentTarget).get('seconds')) })
+            }}>
+              <label>Maximum video length (seconds)
+                <input name="seconds" type="number" min={61} max={3600} step={1} required defaultValue={data.state.maxOnlineVideoSeconds ?? 300}
+                  disabled={busy || unavailable} className="mt-1 block w-28 rounded-lg bg-black/40 px-3 py-2" />
+              </label>
+              <button type="submit" disabled={busy || unavailable} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40">Save limit</button>
+            </form>
+            <p className="text-sm text-white/70">300 seconds is 5 minutes. This limit applies to new online requests in Pre-party and After-party, not the catalog or the existing queue.</p>
+          </section>
           <section aria-label="Party song catalog" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 className="text-lg font-semibold">Party song catalog</h2>
           <button type="button" disabled={controlsLocked || playlist === 'seventies'} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"

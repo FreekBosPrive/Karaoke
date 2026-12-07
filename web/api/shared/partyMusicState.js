@@ -2,15 +2,18 @@
 
 const { MODES, isPartyMode } = require('./partyModes')
 const { randomUUID } = require('node:crypto')
+const DEFAULT_PARTY_VIDEO_SECONDS = 300
+const validPartyVideoLimit = seconds => Number.isInteger(seconds) && seconds >= 61 && seconds <= 3600
 
 // Separate from the existing karaoke queue and scoring state.
 // Pure transitions can be tested without touching production Azure tables.
 function createPartyMusicState() {
-  return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false }
+  return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false, maxOnlineVideoSeconds: DEFAULT_PARTY_VIDEO_SECONDS }
 }
 
 function resetPartyMusic(state) {
   return { ...createPartyMusicState(), enabledModes: { ...state.enabledModes }, playlistId: state.playlistId,
+    maxOnlineVideoSeconds: state.maxOnlineVideoSeconds ?? DEFAULT_PARTY_VIDEO_SECONDS,
     ...(Number.isInteger(state.overlayInterval) ? { overlayInterval: state.overlayInterval } : {}) }
 }
 
@@ -26,6 +29,7 @@ function normalizePartyMusicState(value) {
   return {
     mode,
     enabledModes,
+    maxOnlineVideoSeconds: validPartyVideoLimit(value.maxOnlineVideoSeconds) ? value.maxOnlineVideoSeconds : DEFAULT_PARTY_VIDEO_SECONDS,
     playlistId: typeof value.playlistId === 'string' && value.playlistId.trim() ? value.playlistId : null,
     queue: Array.isArray(value.queue) ? value.queue.filter(entry => entry && typeof entry.id === 'string' && typeof entry.videoId === 'string') : [],
     nowPlayingId: playbackId ? value.nowPlayingId : null,
@@ -163,3 +167,5 @@ function resumeFromSpotify(state) {
 }
 
 module.exports = { resetPartyMusic, createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
+module.exports.DEFAULT_PARTY_VIDEO_SECONDS = DEFAULT_PARTY_VIDEO_SECONDS
+module.exports.validPartyVideoLimit = validPartyVideoLimit

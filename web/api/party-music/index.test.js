@@ -163,8 +163,8 @@ test('host, guest, and leased Stage share only party state and disabling returns
     getTable: async () => table,
     listSongs: async partition => partition === 'seventies' ? videos.map(videoId => ({ videoId })) : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
-    searchOnline: async query => ({ available: true, songs: [query] }),
-    verifySong: (proof, id) => proof === 'verified' && id === 'notinlist01' ? { videoId: id, title: 'Online track', artist: 'Online artist' } : null,
+    searchOnline: async (query, _, seconds) => ({ available: true, songs: [query, seconds] }),
+    verifySong: (proof, id) => proof === 'verified' && id === 'notinlist01' ? { videoId: id, title: 'Online track', artist: 'Online artist', durationSeconds: 300 } : null,
     ownsStage: async id => id === 'leased_stage',
     readKaraoke: async () => ({ isPlaying: karaokePlaying, history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
       finishedAt: '2026-12-03T20:00:00Z', song: { title: 'Winner’s song', youtubeId: 'cdefghijklm' } }] }),
@@ -252,10 +252,17 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body,
     { mode: 'after-party', open: true, queuedVideoIds: videos, nowPlayingVideoId: videos[0], queuedSongs: [] })
   assert.equal((await call('GET', undefined, host)).body.state.queue[1].requestedBy, 'Guest')
-  assert.deepEqual((await search()).body, { available: true, songs: ['Online track'] })
+  assert.deepEqual((await search()).body, { available: true, songs: ['Online track', 300] })
+  const setLimit = { type: 'search.setMaxVideoSeconds', seconds: 299 }
+  assert.equal((await call('POST', setLimit)).status, 403)
+  assert.equal((await action({ ...setLimit, seconds: 60 })).status, 400)
+  assert.equal((await action(setLimit)).body.state.maxOnlineVideoSeconds, 299)
+  assert.deepEqual((await search()).body, { available: true, songs: ['Online track', 299] })
+  assert.equal((await onlineRequest()).status, 409)
+  assert.equal((await action({ ...setLimit, seconds: 300 })).status, 200)
   assert.equal((await onlineRequest()).status, 200)
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body.queuedSongs,
-    [{ videoId: 'notinlist01', title: 'Online track', artist: 'Online artist' }])
+    [{ videoId: 'notinlist01', title: 'Online track', artist: 'Online artist', durationSeconds: 300 }])
   await action({ type: 'playback.stop' })
   assert.equal((await autoFill(autoAdvance.body.state.playbackId)).body.changed, false)
   assert.equal((await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })).body.changed, false)
