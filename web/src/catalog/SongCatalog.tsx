@@ -56,8 +56,7 @@ export const SongCatalog = memo(function SongCatalog({ songs, themeId, onQueue, 
     setSearch('')
     setSelection(next)
     if (next !== 'surprise') return
-    const recommended = collectionSongs(byId, featured ?? 'classics')
-    setPicks(previous => pickSongs(recommended.length ? recommended : songs, previous))
+    setPicks(previous => pickSongs(songs, previous))
   }
 
   return (
