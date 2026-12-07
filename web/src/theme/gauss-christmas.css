@@ -42,24 +42,6 @@
   100% { transform: translate3d(-8px, calc(100vh + 8px), 0); }
 }
 
-.gauss-snowdrift {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: min(46vw, 15rem);
-  height: clamp(1.75rem, 8vw, 3.5rem);
-  transform-origin: bottom right;
-  background: radial-gradient(ellipse at 94% 115%, #f7fcff 54%, transparent 56%),
-    radial-gradient(ellipse at 71% 112%, #cde8f3 44%, transparent 46%) right bottom / 100% 70% no-repeat,
-    radial-gradient(ellipse at 55% 135%, #f7fcff 52%, transparent 54%) right bottom / 100% 38% no-repeat;
-  animation: gauss-snowdrift 8s ease-out both;
-}
-
-@keyframes gauss-snowdrift {
-  from { transform: scale(.55, .15); }
-  to { transform: scale(1); }
-}
-
 .gauss-light-string {
   position: relative;
   display: flex;

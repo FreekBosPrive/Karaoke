@@ -79,7 +79,6 @@ export function ChristmasArtistSnow() {
     {!reducedMotion && (
       <div aria-hidden="true" className="gauss-artist-snow pointer-events-none fixed inset-0 z-20 overflow-hidden">
         <ChristmasSnow artist />
-        <div className="gauss-snowdrift" />
       </div>
     )}
   </>
