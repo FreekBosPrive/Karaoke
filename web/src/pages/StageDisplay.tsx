@@ -1,3 +1,4 @@
+import { BattleStageOverlay } from '../components/BattleStageOverlay'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -143,6 +144,10 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
+  const stageBattle = (state.battles ?? []).find(b =>
+    b.status === 'inviting' || b.status === 'confirmed' ||
+    (b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId)))
+  const battleSong = stageBattle ? state.catalog.find(song => song.id === stageBattle.songId) : undefined
 
   const theme = useMemo(() => getTheme(state.themeId), [state.themeId])
   const christmas = theme.id === 'gauss-fusion-christmas'
@@ -509,6 +514,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </div>
       </div>
+      {!partyMusic.showingVideo && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
+        songTitle={battleSong ? `${battleSong.artist} • ${battleSong.title}` : 'Same song challenge'} />}
       {afterPartyId && <AfterPartyStage key={afterPartyId} session={afterPartyId} viewerId={viewerId}
         interval={partyMusic.party?.overlayInterval ?? 120} command={partyMusic.party?.overlay} paused={!!partyMusic.encore} />}
       {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}
