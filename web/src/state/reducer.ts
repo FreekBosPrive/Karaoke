@@ -175,7 +175,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       return next === battle ? state : { ...state, battles: state.battles!.map(item => item.id === battle.id ? next : item) }
     }
     case 'battle.challenge': {
-      if (!action.preParty || !action.deviceId || !action.singerName.trim()) return state
+      if (!action.deviceId || !action.singerName.trim()) return state
       const target = state.queue.find(q => q.id === action.entryId && q.status === 'queued')
       if (!target || !target.singerDeviceId || target.singerDeviceId === action.deviceId) return state
       const battles = state.battles ?? []
@@ -209,7 +209,6 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         createdAt: nowIso(),
       }
       const queue = action.preParty ? fairQueueInsert(state.queue, entry) : [...state.queue, entry]
-      if (!action.preParty) return { ...state, queue }
       const battles = state.battles ?? []
       const excluded = new Set(battles.filter(b => b.status !== 'declined').flatMap(b => b.singers.map(s => s.entryId)))
       // The newly queued request can challenge only one available earlier request.
