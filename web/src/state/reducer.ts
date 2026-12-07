@@ -1,5 +1,5 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
-import { findBattlePair, proposeBattle, respondToBattle } from './battle'
+import { findBattlePair, handoffBattle, proposeBattle, respondToBattle } from './battle'
 import { nowIso, uuid } from './util'
 import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
@@ -127,6 +127,13 @@ export function fairQueueInsert(queue: QueueEntry[], entry: QueueEntry): QueueEn
 
 export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
   switch (action.type) {
+    case 'battle.handoff': {
+      const battle = state.battles?.find(item => item.id === action.battleId)
+      if (!battle || !state.isPlaying || !state.nowPlayingEntryId ||
+          !battle.singers.some(s => s.entryId === state.nowPlayingEntryId)) return state
+      const next = handoffBattle(battle, action.singer)
+      return next === battle ? state : { ...state, battles: state.battles!.map(item => item.id === battle.id ? next : item) }
+    }
     case 'battle.setFighter': {
       if (!action.deviceId || (action.fighter !== 'male' && action.fighter !== 'female')) return state
       return { ...state, battleFighters: { ...state.battleFighters, [action.deviceId]: action.fighter } }
