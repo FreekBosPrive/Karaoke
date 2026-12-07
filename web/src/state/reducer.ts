@@ -97,6 +97,30 @@ function finishPlayback(state: KaraokeState, now: number, stopped: boolean): Kar
   }
 }
 
+// Insert without moving existing requests or changing the Host's manual ordering.
+// Prefer separating adjacent requests by the same device, then preserve arrival order.
+export function fairQueueInsert(queue: QueueEntry[], entry: QueueEntry): QueueEntry[] {
+  const waiting = queue.filter(item => item.status === 'queued')
+  const lastOwn = waiting.findLastIndex(item => item.singerDeviceId === entry.singerDeviceId)
+  let bestIndex = waiting.length
+  let bestPenalty = Infinity
+  for (let index = Math.max(0, lastOwn + 1); index <= waiting.length; index++) {
+    const before = waiting[index - 1]
+    const after = waiting[index]
+    const penalty = Number(before?.singerDeviceId === entry.singerDeviceId) +
+      Number(after?.singerDeviceId === entry.singerDeviceId) -
+      Number(before && after && before.singerDeviceId === after.singerDeviceId)
+    if (penalty < bestPenalty || (penalty === bestPenalty && index > bestIndex)) {
+      bestPenalty = penalty
+      bestIndex = index
+    }
+  }
+  const result = [...queue]
+  const target = waiting[bestIndex]
+  result.splice(target ? result.indexOf(target) : result.length, 0, entry)
+  return result
+}
+
 export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
   switch (action.type) {
     case 'queue.enqueue': {
@@ -115,7 +139,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         status: 'queued' as const,
         createdAt: nowIso(),
       }
-      return { ...state, queue: [...state.queue, entry] }
+      return { ...state, queue: action.preParty ? fairQueueInsert(state.queue, entry) : [...state.queue, entry] }
     }
 
     case 'queue.move':
