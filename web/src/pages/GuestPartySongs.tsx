@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DeviceIdentity } from '../app/useDeviceIdentity'
 import { partyEndpoint, partyFetch } from '../app/useGuestPartyStatus'
 import { startSiteMutation } from '../app/siteRelease'
@@ -16,6 +16,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
 }) {
   const [playlist, setPlaylist] = useState<Playlist>()
   const [search, setSearch] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [submitted, setSubmitted] = useState<Suggestion>()
@@ -127,9 +128,11 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
         </ol> : <p>No songs waiting. Request one below!</p>}
       </div>
       <h2 className="text-xl font-semibold">{preParty ? 'Find a pre-party song' : 'Find a party song'}</h2>
-      <label className="block">Search artist or song
-        <input type="search" value={search} maxLength={100} placeholder="e.g. ABBA or Dancing Queen" onChange={event => { setSearch(event.currentTarget.value); setMessage('') }} className="mt-1 block w-full rounded-xl bg-black/40 p-3" />
-      </label>
+      <form role="search" onSubmit={event => { event.preventDefault(); searchInput.current?.blur() }}>
+        <label className="block">Search artist or song
+          <input ref={searchInput} type="search" enterKeyHint="search" value={search} maxLength={100} placeholder="e.g. ABBA or Dancing Queen" onChange={event => { setSearch(event.currentTarget.value); setMessage('') }} className="mt-1 block w-full rounded-xl bg-black/40 p-3" />
+        </label>
+      </form>
       <p role="status">{message}</p>
       <ul className="space-y-2">
         {suggestions.map(song => {
@@ -137,7 +140,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
           return <li key={song.videoId} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3">
             <span><strong>{song.title}</strong><br />{song.artist}</span>
             <button type="button" className="min-h-11 rounded-xl bg-[var(--accent-a)] px-3 font-semibold text-black disabled:opacity-40"
-              disabled={busy || queued} onClick={() => void request(song)}>{queued ? 'Queued' : preParty ? 'Request for pre-party' : 'Add to queue'}</button>
+              disabled={busy || queued} onClick={() => void request(song)}>{queued ? 'Queued' : preParty ? 'Queue' : 'Add to queue'}</button>
           </li>
         })}
       </ul>
