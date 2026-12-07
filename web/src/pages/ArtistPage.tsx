@@ -57,7 +57,7 @@ export function ArtistPage() {
     document.title = 'Karaoke'
   }, [])
 
-  const { identity, setDisplayName } = useDeviceIdentity()
+  const { identity, setDisplayName, setFighter } = useDeviceIdentity()
   const { pathname } = useLocation()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
@@ -74,6 +74,7 @@ export function ArtistPage() {
   const hasName = Boolean(identity.displayName.trim())
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
+  const [fighterDraft, setFighterDraft] = useState<'male' | 'female' | null>(identity.fighter)
   const [editingName, setEditingName] = useState(false)
   const [queueLocks, setQueueLocks] = useState<ReadonlySet<string>>(new Set())
   const queueLocksRef = useRef(new Set<string>())
@@ -158,6 +159,8 @@ export function ArtistPage() {
             event.preventDefault()
             const name = nameDraft.trim()
             if (!name) return
+            if (!fighterDraft) return
+            setFighter(fighterDraft)
             setDisplayName(name)
             setEditingName(false)
           }}>
@@ -167,7 +170,18 @@ export function ArtistPage() {
               autoComplete="nickname" enterKeyHint="go" required maxLength={80} value={nameDraft}
               onChange={event => setNameDraft(event.currentTarget.value)} />
           </label>
-          <button type="submit" disabled={!nameDraft.trim()}
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Choose your battle fighter</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {(['male', 'female'] as const).map(fighter => (
+                <button key={fighter} type="button" aria-pressed={fighterDraft === fighter}
+                  className={`min-h-11 rounded-xl border px-3 py-2 font-semibold ${fighterDraft === fighter ? 'border-amber-300 bg-amber-300 text-black' : 'border-white/20'}`}
+                  onClick={() => setFighterDraft(fighter)}>{fighter === 'male' ? 'Male fighter' : 'Female fighter'}</button>
+              ))}
+            </div>
+            <p className="text-xs text-white/60">Only your arcade character changes, not your singing profile.</p>
+          </fieldset>
+          <button type="submit" disabled={!nameDraft.trim() || !fighterDraft}
             className="min-h-11 w-full rounded-xl bg-[var(--accent-a)] px-4 font-semibold text-black disabled:opacity-40">
             {editingName ? 'Save name' : 'Join the party'}
           </button>
@@ -181,7 +195,7 @@ export function ArtistPage() {
     <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}
       className={themeClass} headerAction={
         <button type="button" className="-my-2 ml-2 min-h-11 shrink-0 text-sm text-white/75 underline"
-          onClick={() => { setNameDraft(identity.displayName); setEditingName(true) }}>Change name</button>
+          onClick={() => { setNameDraft(identity.displayName); setFighterDraft(identity.fighter); setEditingName(true) }}>Change name</button>
       }>
       {christmas && <ChristmasArtistSnow />}
       {christmas && partySongs && <ChristmasStellarator charge={stellaratorCharge} />}
