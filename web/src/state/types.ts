@@ -1,3 +1,4 @@
+import type { Battle, BattleChoice, Fighter } from './battle'
 import type { ReactionBurst } from './reactionBurst'
 
 export type PlaybackProgress = {
@@ -77,6 +78,8 @@ export type ReactionEvent = {
 export type KaraokeState = {
   catalog: Song[]
   queue: QueueEntry[]
+  battles?: Battle[]
+  battleFighters?: Record<string, Fighter>
   history: HistoryEntry[]
   nowPlayingEntryId: string | null
   isPlaying: boolean
@@ -102,6 +105,8 @@ export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: numbe
 ]
 
 export type KaraokeAction =
+  | { type: 'battle.setFighter'; deviceId: string; fighter: Fighter }
+  | { type: 'battle.respond'; battleId: string; deviceId: string; choice: BattleChoice }
   | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string; preParty?: boolean }
   | { type: 'queue.move'; entryId: string; direction: 'up' | 'down' }
   | { type: 'queue.reorder'; entryId: string; targetEntryId: string }
