@@ -1,5 +1,5 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
-import { findBattlePair, handoffBattle, proposeBattle, respondToBattle } from './battle'
+import { closeBattleVote, findBattlePair, handoffBattle, openBattleVote, proposeBattle, respondToBattle, voteBattle } from './battle'
 import { nowIso, uuid } from './util'
 import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
@@ -127,6 +127,32 @@ export function fairQueueInsert(queue: QueueEntry[], entry: QueueEntry): QueueEn
 
 export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
   switch (action.type) {
+    case 'battle.openVote':
+    case 'battle.vote':
+    case 'battle.closeVote': {
+      const battle = state.battles?.find(item => item.id === action.battleId)
+      if (!battle) return state
+      const next = action.type === 'battle.openVote' ? openBattleVote(battle)
+        : action.type === 'battle.vote' ? voteBattle(battle, action.deviceId, action.singer)
+        : closeBattleVote(battle)
+      if (next === battle) return state
+      const battles = state.battles!.map(item => item.id === battle.id ? next : item)
+      if (next.status !== 'finished' || battle.status === 'finished' || next.winner === undefined) return { ...state, battles }
+      const winner = next.singers[next.winner]
+      const points = next.awardedPoints ?? 0
+      const song = state.catalog.find(item => item.id === next.songId) ??
+        state.queue.find(item => item.songId === next.songId)?.song
+      const result: LeaderboardEntry = {
+        id: `battle:${next.id}`, singerName: winner.name,
+        songTitle: song ? `${song.artist} — ${song.title}` : 'Karaoke battle',
+        score: points, finishedAt: new Date(now).toISOString(),
+      }
+      return {
+        ...state, battles,
+        leaderboard: [...state.leaderboard, result].sort((a, b) => b.score - a.score).slice(0, 20),
+        lastPerformance: result,
+      }
+    }
     case 'battle.handoff': {
       const battle = state.battles?.find(item => item.id === action.battleId)
       if (!battle || !state.isPlaying || !state.nowPlayingEntryId ||
