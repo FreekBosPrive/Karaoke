@@ -163,6 +163,8 @@ test('host, guest, and leased Stage share only party state and disabling returns
     getTable: async () => table,
     listSongs: async partition => partition === 'seventies' ? videos.map(videoId => ({ videoId })) : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
+    searchOnline: async query => ({ available: true, songs: [query] }),
+    verifySong: (proof, id) => proof === 'verified' && id === 'notinlist01' ? { videoId: id, title: 'Online track', artist: 'Online artist' } : null,
     ownsStage: async id => id === 'leased_stage',
     readKaraoke: async () => ({ isPlaying: karaokePlaying, history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
       finishedAt: '2026-12-03T20:00:00Z', song: { title: 'Winner’s song', youtubeId: 'cdefghijklm' } }] }),
@@ -213,6 +215,10 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal(disabled.playbackId, null)
   assert.equal(disabled.queue.length, 1)
   assert.equal((await call('GET', undefined, {}, { view: 'guest' })).body.open, false)
+  const search = () => call('GET', undefined, {}, { view: 'guest-search', q: 'Online track' })
+  const onlineRequest = () => call('POST', { type: 'queue.request', videoId: 'notinlist01', deviceId: 'online_guest', requestedBy: 'Guest', proof: 'verified' })
+  assert.equal((await search()).status, 409)
+  assert.equal((await onlineRequest()).status, 409)
   await action({ type: 'mode.setEnabled', mode: 'after-party', enabled: true })
   const after = (await action({ type: 'mode.set', mode: 'after-party' })).body.state
   const guestCatalog = (await call('GET', undefined, {}, { view: 'guest' })).body
@@ -244,11 +250,18 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal((await request(videos[0])).status, 409)
   assert.equal((await request(videos[1])).status, 200)
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body,
-    { mode: 'after-party', open: true, queuedVideoIds: videos, nowPlayingVideoId: videos[0] })
+    { mode: 'after-party', open: true, queuedVideoIds: videos, nowPlayingVideoId: videos[0], queuedSongs: [] })
   assert.equal((await call('GET', undefined, host)).body.state.queue[1].requestedBy, 'Guest')
+  assert.deepEqual((await search()).body, { available: true, songs: ['Online track'] })
+  assert.equal((await onlineRequest()).status, 200)
+  assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body.queuedSongs,
+    [{ videoId: 'notinlist01', title: 'Online track', artist: 'Online artist' }])
   await action({ type: 'playback.stop' })
   assert.equal((await autoFill(autoAdvance.body.state.playbackId)).body.changed, false)
   assert.equal((await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })).body.changed, false)
   await action({ type: 'mode.setEnabled', mode: 'after-party', enabled: false })
   assert.equal((await request(videos[1])).status, 409)
+  await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: true })
+  await action({ type: 'mode.set', mode: 'pre-party' })
+  assert.equal((await search()).status, 200)
 })

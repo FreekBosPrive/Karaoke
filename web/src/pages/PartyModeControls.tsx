@@ -30,7 +30,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const playbackId = data?.state.encore?.playbackId ?? data?.state.playbackId
   const songsById = new Map(songs.map(song => [song.videoId, song]))
   const songLabel = (videoId: string) => {
-    const song = songsById.get(videoId)
+    const song = songsById.get(videoId) ?? data?.state.queue.find(entry => entry.videoId === videoId)?.song
     return song ? `${song.artist} — ${song.title}` : videoId
   }
   const reorder = useCallback(async (entryId: string, targetEntryId: string) => { await send({ type: 'queue.reorder', entryId, targetEntryId }) }, [send])

@@ -64,7 +64,7 @@ jobs:
       - name: Verify the catalog, realtime relay, and party status
         run: |
           npm ci --omit=dev --prefix web/api
-          node --test web/api/shared/catalogTable.test.js web/api/shared/relay.test.js web/api/party-music/index.test.js
+          node --test web/api/shared/*.test.js web/api/party-music/index.test.js
 
       - name: Sign in to Azure for realtime deployment
         if: vars.KARAOKE_REALTIME_DEPLOY == 'true'

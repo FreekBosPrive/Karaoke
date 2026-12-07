@@ -196,7 +196,7 @@ export function ArtistPage() {
       {karaoke ? (
         <Outlet context={{ deviceId: identity.deviceId, displayName: identity.displayName, enqueue, queueLocks, queueError, react, burst: optimisticBurst ?? deviceBurst(state, identity.deviceId) } satisfies ArtistContext} />
       ) : preParty ? (
-        partyStatus?.open ? <GuestPartySongs identity={identity} queuedVideoIds={partyStatus.queuedVideoIds} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null} /> : <p role="status">Waiting for the host to open song requests.</p>
+        partyStatus?.open ? <GuestPartySongs identity={identity} queuedVideoIds={partyStatus.queuedVideoIds} queuedSongs={partyStatus.queuedSongs} nowPlayingVideoId={partyStatus.nowPlayingVideoId ?? null} /> : <p role="status">Waiting for the host to open song requests.</p>
       ) : (
         <ArtistAfterParty identity={identity} status={partyStatus} />
       )}
@@ -213,7 +213,7 @@ function ArtistAfterParty({ identity, status }: { identity: DeviceIdentity; stat
         onClick={() => { setSection(label); window.scrollTo(0, 0) }}>{label}</button>)}
     </nav>
     {section === 'Queue' ? (
-      status?.open ? <GuestPartySongs identity={identity} queuedVideoIds={status.queuedVideoIds} nowPlayingVideoId={status.nowPlayingVideoId ?? null} />
+      status?.open ? <GuestPartySongs identity={identity} queuedVideoIds={status.queuedVideoIds} queuedSongs={status.queuedSongs} nowPlayingVideoId={status.nowPlayingVideoId ?? null} />
         : <p role="status">Waiting for the host to open song requests.</p>
     ) : <>
       <h1 className="text-xl font-semibold">Tonight’s karaoke scores</h1>

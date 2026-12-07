@@ -6,7 +6,7 @@ import { refreshForRelease, startSiteMutation, withReleaseCheck, type ReleaseSta
 export type Mode = 'pre-party' | 'karaoke' | 'after-party'
 export type OptionalMode = Exclude<Mode, 'karaoke'>
 export type Encore = { id: string; singerName: string; songTitle: string }
-type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; nowPlayingId: string | null; playbackId: string | null; overlayInterval?: number; encore?: (Encore & { playbackId: string }) | null; queue: { id: string; videoId: string; requestedBy?: string }[] }
+type PartyMusicState = { mode: Mode; enabledModes: Record<OptionalMode, boolean>; playlistId: string | null; nowPlayingId: string | null; playbackId: string | null; overlayInterval?: number; encore?: (Encore & { playbackId: string }) | null; queue: { id: string; videoId: string; requestedBy?: string; song?: { title: string; artist: string } }[] }
 type PartyMusicResponse = { state: PartyMusicState; revision: number; changed?: boolean } & ReleaseStatus
 
 export function useHostParty() {

@@ -10,6 +10,7 @@ const {
 const { getPresenceTable } = require('../shared/presenceTable')
 const { isViewer, readParty } = require('../shared/partyTable')
 const { afterPartyResults } = require('../shared/afterPartyResults')
+const { searchQuery, searchPartySongs, readSongProof } = require('../shared/partySongSearch')
 
 let deployedRelease
 try { deployedRelease = require('../generated/release.json').release } catch (error) {
@@ -85,6 +86,8 @@ async function handlePartyMusic(context, req, {
   getTable = getPartyMusicTable,
   listSongs = readPartySongs,
   lookupSong = findPartySong,
+  searchOnline = searchPartySongs,
+  verifySong = (proof, id) => readSongProof(proof, id, process.env.KARAOKE_PARTY_SEARCH_SIGNING_KEY),
   ownsStage = async viewerId => isViewer(await getPresenceTable(), viewerId),
   readKaraoke = async () => (await readParty(await getPresenceTable())).state,
   release = deployedRelease,
@@ -111,7 +114,19 @@ async function handlePartyMusic(context, req, {
         reply(200, { songs: await listSongs(req.query.playlist) })
         return
       }
-      const { state, revision } = await readPartyMusic(await getTable())
+      const table = await getTable()
+      const { state, revision } = await readPartyMusic(table)
+      if (req.query?.view === 'guest-search') {
+        const query = searchQuery(req.query.q)
+        if (!query) { reply(400, { error: 'invalid_search' }); return }
+        if (!guestOpen(state)) { reply(409, { error: 'requests_closed' }); return }
+        try { reply(200, await searchOnline(query, table)) }
+        catch (error) {
+          context.log?.warn?.(`Online party search unavailable: ${error.name}`)
+          reply(200, { available: false, songs: [] })
+        }
+        return
+      }
       if (req.query?.view === 'results') {
         const viewerId = req.headers['x-karaoke-viewer']
         if (!validId(viewerId) || !await ownsStage(viewerId)) { reply(403, { error: 'stage_only' }); return }
@@ -134,7 +149,8 @@ async function handlePartyMusic(context, req, {
       if (req.query?.view === 'guest-status') {
         const open = guestOpen(state)
         const nowPlayingVideoId = open ? state.queue.find(entry => entry.id === state.nowPlayingId)?.videoId ?? null : null
-        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [], nowPlayingVideoId, ...await releaseStatus() })
+        const queuedSongs = open ? state.queue.filter(entry => entry.song).map(entry => entry.song) : []
+        reply(200, { mode: state.mode, open, queuedVideoIds: open ? state.queue.map(entry => entry.videoId) : [], nowPlayingVideoId, queuedSongs, ...await releaseStatus() })
         return
       }
       const host = isHost(req)
@@ -143,13 +159,15 @@ async function handlePartyMusic(context, req, {
     }
     if (req.method !== 'POST') { reply(405, { error: 'method_not_allowed' }); return }
     if (req.body?.type === 'queue.request') {
-      const { videoId, deviceId, requestedBy } = req.body
+      const { videoId, deviceId, requestedBy, proof } = req.body
       if (!validId(deviceId) || typeof videoId !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(videoId) ||
           typeof requestedBy !== 'string' || !requestedBy.trim() || requestedBy.length > 80) { reply(400, { error: 'invalid_request' }); return }
       const table = await getTable()
       const { state } = await readPartyMusic(table)
-      if (!guestOpen(state) || !await lookupSong(state.playlistId, videoId)) { reply(409, { error: 'song_not_available' }); return }
-      const result = await changePartyMusic(table, current => requestPartySong(current, state.playlistId, videoId, deviceId, requestedBy.trim()))
+      if (!guestOpen(state)) { reply(409, { error: 'song_not_available' }); return }
+      const onlineSong = verifySong(proof, videoId)
+      if (!onlineSong && !await lookupSong(state.playlistId, videoId)) { reply(409, { error: 'song_not_available' }); return }
+      const result = await changePartyMusic(table, current => requestPartySong(current, state.playlistId, videoId, deviceId, requestedBy.trim(), onlineSong))
       if (!result) { reply(503, { error: 'party_music_busy' }); return }
       if (!result.changed) { reply(409, { error: 'request_not_accepted' }); return }
       reply(200, { queued: true })

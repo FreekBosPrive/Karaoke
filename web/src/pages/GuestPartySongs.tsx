@@ -5,15 +5,41 @@ import { startSiteMutation } from '../app/siteRelease'
 import { PartySongPopularity, type PartySong } from '../ui/PartySongPopularity'
 
 type Playlist = { open: boolean; songs: PartySong[] }
+type Suggestion = PartySong & { proof?: string }
+type OnlineSearch = { query: string; available: boolean; songs: Suggestion[] }
+const searchKey = (value: string) => value.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, nowPlayingVideoId }: {
-  identity: DeviceIdentity; queuedVideoIds: string[]; nowPlayingVideoId: string | null
+export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, queuedSongs, nowPlayingVideoId }: {
+  identity: DeviceIdentity; queuedVideoIds: string[]; queuedSongs?: PartySong[]; nowPlayingVideoId: string | null
 }) {
   const [playlist, setPlaylist] = useState<Playlist>()
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [submitted, setSubmitted] = useState<string>()
+  const [submitted, setSubmitted] = useState<Suggestion>()
+  const [online, setOnline] = useState<OnlineSearch>()
+  const query = search.trim().replace(/\s+/g, ' ')
+  const terms = searchKey(query)
+  const searchable = terms.length >= 3 && /^[\p{L}\p{M}\p{N}\p{Zs}.'’&!?,+()\-]+$/u.test(query)
+  const onlineResult = online?.query === query ? online : undefined
+
+  useEffect(() => {
+    if (!searchable || !playlist?.open) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`${partyEndpoint}?${new URLSearchParams({ view: 'guest-search', q: query })}`, {
+          cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(24000)]),
+        })
+        if (!response.ok) throw new Error('Search unavailable')
+        const result = await response.json() as Omit<OnlineSearch, 'query'>
+        if (!controller.signal.aborted) setOnline({ ...result, query })
+      } catch {
+        if (!controller.signal.aborted) setOnline({ query, available: false, songs: [] })
+      }
+    }, 650)
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [query, searchable, playlist?.open])
 
   useEffect(() => {
     if (!submitted) return
@@ -46,7 +72,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
     return () => { lifetime.abort(); window.clearInterval(interval) }
   }, [])
 
-  const request = async (videoId: string) => {
+  const request = async (song: Suggestion) => {
     const requestedBy = displayName.trim().slice(0, 80)
     if (!requestedBy) { setMessage('Set your display name before requesting a track.'); return }
     const done = startSiteMutation()
@@ -54,17 +80,24 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
     try {
       await partyFetch(partyEndpoint, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ type: 'queue.request', deviceId, requestedBy, videoId }),
+        body: JSON.stringify({ type: 'queue.request', deviceId, requestedBy, videoId: song.videoId, proof: song.proof }),
       })
-      setSubmitted(videoId)
+      setSubmitted(song)
       setMessage('Added to the party queue.')
     } catch { setMessage('Couldn’t add that song. It may already be queued, requests may be closed, or you may have two requests waiting.') }
     finally { done(); setBusy(false) }
   }
 
-  const songsById = new Map(playlist?.songs.map(song => [song.videoId, song]))
+  const cachedMatches = searchable ? (playlist?.songs ?? []).filter(song => {
+    const label = searchKey(`${song.artist} ${song.title}`)
+    return terms.split(' ').every(term => label.includes(term))
+  }).slice(0, 20) : []
+  const suggestions: Suggestion[] = [...cachedMatches, ...(searchable ? onlineResult?.songs ?? [] : [])
+    .filter(song => !cachedMatches.some(cached => cached.videoId === song.videoId ||
+      searchKey(`${cached.artist} ${cached.title}`) === searchKey(`${song.artist} ${song.title}`))) ]
+  const songsById = new Map([...(playlist?.songs ?? []), ...(queuedSongs ?? []), ...(submitted ? [submitted] : [])].map(song => [song.videoId, song]))
   const playing = nowPlayingVideoId ? songsById.get(nowPlayingVideoId) : undefined
-  const upcoming = [...queuedVideoIds, ...(submitted && !queuedVideoIds.includes(submitted) ? [submitted] : [])]
+  const upcoming = [...queuedVideoIds, ...(submitted && !queuedVideoIds.includes(submitted.videoId) ? [submitted.videoId] : [])]
     .filter(videoId => videoId !== nowPlayingVideoId)
 
   return <section className="space-y-3" aria-label="Party song requests">
@@ -79,21 +112,26 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
           })}
         </ol> : <p>No songs waiting. Request one below!</p>}
       </div>
-      <h2 className="text-xl font-semibold">1970s party requests</h2>
+      <h2 className="text-xl font-semibold">Find a party song</h2>
       <label className="block">Search artist or song
-        <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="mt-1 block w-full rounded-xl bg-black/40 p-3" />
+        <input type="search" value={search} maxLength={100} placeholder="e.g. ABBA or Dancing Queen" onChange={event => { setSearch(event.currentTarget.value); setMessage('') }} className="mt-1 block w-full rounded-xl bg-black/40 p-3" />
       </label>
       <p role="status">{message}</p>
       <ul className="space-y-2">
-        {playlist.songs.filter(song => `${song.artist} ${song.title}`.toLowerCase().includes(search.trim().toLowerCase())).map(song => {
-          const queued = song.videoId === submitted || queuedVideoIds.includes(song.videoId)
+        {suggestions.map(song => {
+          const queued = song.videoId === submitted?.videoId || queuedVideoIds.includes(song.videoId)
           return <li key={song.videoId} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3">
             <span><strong>{song.title}</strong><br />{song.artist}</span>
             <button type="button" className="min-h-11 rounded-xl bg-[var(--accent-a)] px-3 font-semibold text-black disabled:opacity-40"
-              disabled={busy || queued} onClick={() => void request(song.videoId)}>{queued ? 'Queued' : 'Request'}</button>
+              disabled={busy || queued} onClick={() => void request(song)}>{queued ? 'Queued' : 'Add to queue'}</button>
           </li>
         })}
       </ul>
+      <p role="status" className="text-sm text-white/70">{!searchable
+        ? (terms.length >= 3 ? 'Enter a song title or artist, not a link.' : 'Type at least three characters to see songs.')
+        : !onlineResult ? 'Finding more songs…'
+        : !onlineResult.available ? 'More results are temporarily unavailable.'
+        : suggestions.length === 0 ? 'No matching music videos. Try another title or artist.' : ''}</p>
     </> : <p role="status">{message || (playlist ? 'Party requests are closed.' : 'Loading party songs…')}</p>}
   </section>
 }

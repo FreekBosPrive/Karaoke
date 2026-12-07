@@ -79,10 +79,10 @@ function canRequestPartySongs(state, playlistId) {
   return (state.mode === MODES.PRE_PARTY || state.mode === MODES.AFTER_PARTY) && Boolean(playlistId) && state.playlistId === playlistId
 }
 
-function requestPartySong(state, playlistId, videoId, deviceId, requestedBy) {
+function requestPartySong(state, playlistId, videoId, deviceId, requestedBy, song) {
   if (!canRequestPartySongs(state, playlistId) || state.queue.length >= 100 ||
       state.queue.some(item => item.videoId === videoId) || state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
-  return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy }] }
+  return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy, ...(song ? { song } : {}) }] }
 }
 
 function canAutoQueuePartyVideo(state, playbackId, playlistId) {

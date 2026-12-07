@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getState } from '../state/store'
 import { refreshForRelease, startSiteMutation, withReleaseCheck, type ReleaseStatus } from './siteRelease'
+import type { PartySong } from '../ui/PartySongPopularity'
 
 export const partyEndpoint = '/api/party-music'
-export type PartyStatus = { mode: 'pre-party' | 'karaoke' | 'after-party'; open: boolean; queuedVideoIds: string[]; nowPlayingVideoId: string | null } & ReleaseStatus
+export type PartyStatus = { mode: 'pre-party' | 'karaoke' | 'after-party'; open: boolean; queuedVideoIds: string[]; nowPlayingVideoId: string | null; queuedSongs?: PartySong[] } & ReleaseStatus
 
 export async function partyFetch(path: string, init?: RequestInit, parent?: AbortSignal) {
   const controller = new AbortController()
