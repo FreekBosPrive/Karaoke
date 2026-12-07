@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
+import { BattleVote } from '../components/BattleVote'
 import { BattleInvitation } from '../components/BattleInvitation'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
@@ -217,6 +218,12 @@ export function ArtistPage() {
       {(state.battles ?? []).filter(b => b.status === 'inviting' && b.singers.some(s => s.deviceId === identity.deviceId && !b.decisions[identity.deviceId])).map(b =>
         <BattleInvitation key={b.id} battle={b} deviceId={identity.deviceId}
           onRespond={choice => void dispatch({ type: 'battle.respond', battleId: b.id, deviceId: identity.deviceId, choice })} />
+      )}
+      {(state.battles ?? []).filter(b => b.status === 'voting' || b.status === 'tiebreak').map(b =>
+        <div key={b.id} className="mb-4">
+          <BattleVote battle={b} deviceId={identity.deviceId}
+            onVote={singer => void dispatch({ type: 'battle.vote', battleId: b.id, deviceId: identity.deviceId, singer })} />
+        </div>
       )}
       {mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={now} playing={state.isPlaying} />}
       {preParty && !partySongs && <nav aria-label="Karaoke sign-up sections" className="mb-3 flex gap-3 text-sm">
