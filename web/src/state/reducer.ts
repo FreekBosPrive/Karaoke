@@ -220,10 +220,18 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       const selected = state.queue.find(item => item.status === 'queued' && (action.type !== 'playback.startEntry' || item.id === action.entryId))
       if (!selected || !getQueueSong(state, selected)) return state
       const ready = finishPlayback(state, now, true)
+      // Merge only at playback start: invitations never remove a singer's request.
+      // A declined or incomplete challenge always leaves two separate performances.
+      const confirmed = ready.battles?.find(b => b.status === 'confirmed' &&
+        b.singers[0].entryId === selected.id &&
+        b.singers.every(s => ready.queue.some(item => item.id === s.entryId && item.status === 'queued')))
+      const partnerId = confirmed?.singers[1].entryId
+      const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? { ...b, status: 'performing' as const } : b) : ready.battles
 
       return {
         ...ready,
-        queue: ready.queue.map(item => item === selected ? { ...item, status: 'playing', readyToken: undefined } : item),
+        battles: nextBattles,
+        queue: ready.queue.filter(item => item.id !== partnerId).map(item => item.id === selected.id ? { ...item, status: 'playing', readyToken: undefined } : item),
         nowPlayingEntryId: selected.id,
         isPlaying: true,
         score: 0,
