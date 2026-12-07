@@ -12,10 +12,11 @@ export type Battle = {
   votes: Record<string, 0 | 1>
   winner?: 0 | 1
   awardedPoints?: number
+  totalVotes: number
 }
 export function proposeBattle(id: string, songId: string, a: BattleSinger, b: BattleSinger): Battle | null {
   if (!id || !songId || !a.deviceId || !b.deviceId || a.deviceId === b.deviceId || a.entryId === b.entryId) return null
-  return { id, songId, singers: [a, b], decisions: {}, status: 'inviting', activeSinger: 'both', votes: {} }
+  return { id, songId, singers: [a, b], decisions: {}, status: 'inviting', activeSinger: 'both', votes: {}, totalVotes: 0 }
 }
 export function respondToBattle(b: Battle, deviceId: string, choice: BattleChoice): Battle {
   if (b.status !== 'inviting' || !b.singers.some(s => s.deviceId === deviceId) || b.decisions[deviceId]) return b
@@ -29,7 +30,7 @@ export function handoffBattle(b: Battle, singer: 0 | 1 | 'both'): Battle {
   return b.status === 'performing' ? { ...b, activeSinger: singer } : b
 }
 export function openBattleVote(b: Battle): Battle {
-  return b.status === 'performing' ? { ...b, status: 'voting', votes: {} } : b
+  return b.status === 'performing' ? { ...b, status: 'voting', votes: {}, totalVotes: 0 } : b
 }
 export function voteBattle(b: Battle, deviceId: string, singer: 0 | 1): Battle {
   if (!['voting', 'tiebreak'].includes(b.status) || !deviceId || b.votes[deviceId] !== undefined || b.singers.some(s => s.deviceId === deviceId)) return b
@@ -40,6 +41,8 @@ export function closeBattleVote(b: Battle): Battle {
   const votes = Object.values(b.votes)
   const a = votes.filter(v => v === 0).length
   const c = votes.length - a
-  if (a === c) return { ...b, status: 'tiebreak', votes: {} }
-  return { ...b, status: 'finished', winner: a > c ? 0 : 1, awardedPoints: votes.length }
+  if (votes.length === 0) return b
+  const totalVotes = b.totalVotes + votes.length
+  if (a === c) return { ...b, status: 'tiebreak', votes: {}, totalVotes }
+  return { ...b, status: 'finished', winner: a > c ? 0 : 1, awardedPoints: totalVotes, totalVotes }
 }
