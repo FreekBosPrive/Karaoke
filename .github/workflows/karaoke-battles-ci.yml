@@ -28,6 +28,8 @@ jobs:
         run: npm run build --prefix web
       - name: Test battle state machine
         run: node --experimental-strip-types --test web/src/state/battle.test.ts
+      - name: Test battle lead effects
+        run: node --experimental-strip-types --test web/src/ui/battleLeadImpact.test.ts
       - name: Test battle singer portraits
         run: node --test web/src/components/BattleSingers.test.js
       - name: Test party mode activation
