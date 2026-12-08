@@ -25,6 +25,13 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const afterParty = active && mode === 'after-party'
   const playlist = data?.state.playlistId
   const queue = data?.state.queue ?? []
+  const preferences = data?.state.preferredVideoIds?.[mode] ?? []
+  const [preferenceSearch, setPreferenceSearch] = useState('')
+  const [showOnlyPreferred, setShowOnlyPreferred] = useState(false)
+  const togglePreferred = (videoId: string) => {
+    const videoIds = preferences.includes(videoId) ? preferences.filter(id => id !== videoId) : [...preferences, videoId]
+    void send({ type: 'autodj.preferences.set', mode, videoIds })
+  }
   const nowPlaying = queue.find(entry => entry.id === data?.state.nowPlayingId)
   const pending = queue.filter(entry => entry.id !== data?.state.nowPlayingId)
   const playbackId = data?.state.encore?.playbackId ?? data?.state.playbackId
@@ -137,6 +144,20 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                 onClick={() => void send({ type: 'encore.start', performanceId: performance.id })}>{performance.singerName} — {performance.songTitle}</button>)}
             </div>
           </section>}
+          <section aria-label="Auto DJ preferences" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+            <h2 className="text-lg font-semibold">Auto DJ preferences: {mode === 'pre-party' ? 'Pre-party' : 'After-party'}</h2>
+            <p className="text-sm text-white/70">Auto DJ chooses only approved songs for this mode. Played songs are excluded for the rest of the event. {preferences.length} approved.</p>
+            <label className="block">Find songs <input type="search" value={preferenceSearch} onChange={event => setPreferenceSearch(event.currentTarget.value)} className="ml-2 rounded-lg bg-black/40 px-2 py-1" /></label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={showOnlyPreferred} onChange={event => setShowOnlyPreferred(event.currentTarget.checked)} /> Show approved only</label>
+            {playlist !== 'seventies' && <p>Select the 1970s playlist in Settings to edit preferences.</p>}
+            {catalogStatus && <p role="status">{catalogStatus}</p>}
+            <ul className="max-h-72 space-y-1 overflow-y-auto">
+              {songs.filter(song => (!showOnlyPreferred || preferences.includes(song.videoId)) && `${song.artist} ${song.title}`.toLowerCase().includes(preferenceSearch.toLowerCase().trim())).map(song => <li key={song.videoId} className="flex items-center justify-between gap-2 py-1">
+                <span>{song.artist} - {song.title}</span>
+                <button type="button" disabled={busy || unavailable} aria-pressed={preferences.includes(song.videoId)} className={`rounded-lg px-3 py-1 disabled:opacity-40 ${preferences.includes(song.videoId) ? 'bg-emerald-400 text-black' : 'bg-white/10'}`} onClick={() => togglePreferred(song.videoId)}>{preferences.includes(song.videoId) ? 'Approved' : 'Approve'}</button>
+              </li>)}
+            </ul>
+          </section>
           <section aria-label="Party song catalog" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 className="text-lg font-semibold">Party song catalog</h2>
           {playlist !== 'seventies' && <p className="text-sm text-white/70">Select the 1970s playlist in <Link to="/host/audio" className="underline">Settings</Link> to browse party songs.</p>}
