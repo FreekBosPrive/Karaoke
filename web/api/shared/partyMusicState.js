@@ -8,11 +8,11 @@ const validPartyVideoLimit = seconds => Number.isInteger(seconds) && seconds >= 
 // Separate from the existing karaoke queue and scoring state.
 // Pure transitions can be tested without touching production Azure tables.
 function createPartyMusicState() {
-  return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false, maxOnlineVideoSeconds: DEFAULT_PARTY_VIDEO_SECONDS }
+  return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, preferredVideoIds: [], playedVideoIds: [], queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false, maxOnlineVideoSeconds: DEFAULT_PARTY_VIDEO_SECONDS }
 }
 
 function resetPartyMusic(state) {
-  return { ...createPartyMusicState(), enabledModes: { ...state.enabledModes }, playlistId: state.playlistId,
+  return { ...createPartyMusicState(), enabledModes: { ...state.enabledModes }, playlistId: state.playlistId, preferredVideoIds: state.preferredVideoIds || [],
     maxOnlineVideoSeconds: state.maxOnlineVideoSeconds ?? DEFAULT_PARTY_VIDEO_SECONDS,
     ...(Number.isInteger(state.overlayInterval) ? { overlayInterval: state.overlayInterval } : {}) }
 }
@@ -47,6 +47,8 @@ function normalizePartyMusicState(value) {
     enabledModes,
     ...(validKaraokeSchedule(value.schedule) ? { schedule: value.schedule } : {}),
     maxOnlineVideoSeconds: validPartyVideoLimit(value.maxOnlineVideoSeconds) ? value.maxOnlineVideoSeconds : DEFAULT_PARTY_VIDEO_SECONDS,
+    preferredVideoIds: Array.isArray(value.preferredVideoIds) ? [...new Set(value.preferredVideoIds.filter(id => typeof id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(id)))].slice(0, 500) : [],
+    playedVideoIds: Array.isArray(value.playedVideoIds) ? [...new Set(value.playedVideoIds.filter(id => typeof id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(id)))].slice(-1000) : [],
     playlistId: typeof value.playlistId === 'string' && value.playlistId.trim() ? value.playlistId : null,
     queue: Array.isArray(value.queue) ? value.queue.filter(entry => entry && typeof entry.id === 'string' && typeof entry.videoId === 'string') : [],
     nowPlayingId: playbackId ? value.nowPlayingId : null,
@@ -106,6 +108,11 @@ function requestPartySong(state, playlistId, videoId, deviceId, requestedBy, son
   return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy, ...(song ? { song } : {}) }] }
 }
 
+function setPreferredVideos(state, videoIds) {
+  if (!Array.isArray(videoIds) || videoIds.length > 500 || videoIds.some(id => typeof id !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(id))) return state
+  return { ...state, preferredVideoIds: [...new Set(videoIds)] }
+}
+
 function canAutoQueuePartyVideo(state, playbackId, playlistId) {
   return state.mode !== MODES.KARAOKE && !state.spotifyTakeover && !state.encore &&
     Boolean(playlistId) && state.playlistId === playlistId && state.playbackId === playbackId && state.autoQueuedFor !== playbackId &&
@@ -114,6 +121,7 @@ function canAutoQueuePartyVideo(state, playbackId, playlistId) {
 
 function autoQueuePartyVideo(state, playbackId, playlistId, videoId) {
   if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) return state
+  if (!state.preferredVideoIds?.includes(videoId) || state.playedVideoIds?.includes(videoId)) return state
   const next = enqueuePartyVideo(state, { id: randomUUID(), videoId, requestedBy: 'Auto DJ' })
   return next === state ? state : { ...next, autoQueuedFor: playbackId }
 }
@@ -142,7 +150,8 @@ function removePartyVideo(state, entryId) {
 
 function startPartyEntry(state, entryId) {
   if (state.mode === MODES.KARAOKE || entryId === state.nowPlayingId || !state.queue.some(entry => entry.id === entryId)) return state
-  return { ...state, queue: state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue,
+  const selected = state.queue.find(entry => entry.id === entryId)
+  return { ...state, playedVideoIds: [...new Set([...(state.playedVideoIds || []), selected.videoId])].slice(-1000), queue: state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue,
     nowPlayingId: entryId, playbackId: randomUUID(), crossfadeFromId: state.encore?.playbackId ?? state.playbackId ?? null,
     encore: null, spotifyTakeover: false }
 }
@@ -183,6 +192,6 @@ function resumeFromSpotify(state) {
   return state.spotifyTakeover ? startNextPartyVideo({ ...state, spotifyTakeover: false }) : state
 }
 
-module.exports = { validKaraokeSchedule, scheduledPartyMusic, karaokeActionError, resetPartyMusic, createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore }
+module.exports = { validKaraokeSchedule, scheduledPartyMusic, karaokeActionError, resetPartyMusic, createPartyMusicState, normalizePartyMusicState, changeMode, setModeEnabled, selectPlaylist, enqueuePartyVideo, canRequestPartySongs, requestPartySong, autoQueuePartyVideo, canAutoQueuePartyVideo, reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, startNextPartyVideo, finishPartyVideo, advancePartyVideo, stopPartyVideo, startSpotifyTakeover, resumeFromSpotify, setOverlay, startEncore, setPreferredVideos }
 module.exports.DEFAULT_PARTY_VIDEO_SECONDS = DEFAULT_PARTY_VIDEO_SECONDS
 module.exports.validPartyVideoLimit = validPartyVideoLimit
