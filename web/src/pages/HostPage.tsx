@@ -84,9 +84,9 @@ export function HostPage() {
               {nowPlaying.song ? (
                 <div className="mt-2">
                   <div className="font-semibold">{nowPlaying.song.artist} — {nowPlaying.song.title}</div>
-                  <div className="text-sm text-white/60">Singer: {battle ? battle.singers[activeBattleSinger(battle)].name : nowPlaying.entry?.singerName}</div>
+                  <div className="text-sm text-white/60">Singer: {battle ? activeBattleSinger(battle) === 'both' ? battle.singers.map(singer => singer.name).join(' & ') : battle.singers[activeBattleSinger(battle) as 0 | 1].name : nowPlaying.entry?.singerName}</div>
                   <div className="mt-2 text-sm">
-                    Score: <span className="font-extrabold">{battle ? battle.scores?.[activeBattleSinger(battle)] ?? 0 : state.score}</span> (High: {highScore})
+                    Score: <span className="font-extrabold">{battle ? activeBattleSinger(battle) === 'both' ? battle.scores?.join(' / ') : battle.scores?.[activeBattleSinger(battle) as 0 | 1] ?? 0 : state.score}</span> (High: {highScore})
                   </div>
                 </div>
               ) : (

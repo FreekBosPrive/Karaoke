@@ -111,7 +111,7 @@ export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: numbe
 export type KaraokeAction =
   | { type: 'battle.setFighter'; deviceId: string; fighter: Fighter; guestId?: string }
   | { type: 'battle.respond'; battleId: string; deviceId: string; choice: BattleChoice }
-  | { type: 'battle.handoff'; battleId: string; singer: 0 | 1 }
+  | { type: 'battle.handoff'; battleId: string; singer: 0 | 1 | 'both' }
   | { type: 'battle.challenge'; entryId: string; deviceId: string; singerName: string }
   | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string; preParty?: boolean }
   | { type: 'queue.move'; entryId: string; direction: 'up' | 'down' }

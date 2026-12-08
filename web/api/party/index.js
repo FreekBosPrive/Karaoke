@@ -31,7 +31,7 @@ function isValidAction(action) {
     case 'battle.respond':
       return validId(action.battleId) && validId(action.deviceId) && ['accept', 'decline'].includes(action.choice)
     case 'battle.handoff':
-      return validId(action.battleId) && [0, 1].includes(action.singer)
+      return validId(action.battleId) && [0, 1, 'both'].includes(action.singer)
     case 'queue.enqueue':
       return validId(action.songId) && validId(action.deviceId) && typeof action.singerName === 'string' && Boolean(action.singerName.trim())
     case 'queue.dismissReady':

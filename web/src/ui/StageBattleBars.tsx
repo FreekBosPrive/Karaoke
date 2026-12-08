@@ -49,7 +49,7 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
   useEffect(() => {
     const previous = previousSinger.current
     previousSinger.current = active
-    if (finished || reducedMotion || previous === active) return
+    if (finished || reducedMotion || previous === active || active === 'both') return
     let cancelled = false
     void import('canvas-confetti').then(({ default: confetti }) => {
       const bounds = bars.current?.getBoundingClientRect()
@@ -103,7 +103,7 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
   return (
     <div ref={bars} className="relative flex flex-col gap-3" aria-label="Karaoke battle score bars">
       {battle.singers.map((singer, index) => {
-        const onMic = !finished && active === index
+        const onMic = !finished && (active === 'both' || active === index)
         const shock = !reducedMotion && finished && newRecord && phase === 'impact' && winner === index
         return (
           <motion.div key={singer.entryId} layoutId={!reducedMotion && finished && winner === index ? `battle-winner-${battle.id}` : undefined}
@@ -119,7 +119,7 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
             <span className="absolute inset-y-0 right-5 z-10 flex items-center text-lg text-white drop-shadow">
               <PointCounter score={scores[index]} duration={reducedMotion ? 0 : finished ? .72 : .16} />
             </span>
-            {onMic && !reducedMotion && <motion.span layoutId="battle-mic-glow" className="pointer-events-none absolute inset-0 z-[2] rounded-full"
+            {onMic && !reducedMotion && <motion.span layoutId={active === 'both' ? undefined : 'battle-mic-glow'} className="pointer-events-none absolute inset-0 z-[2] rounded-full"
               style={{ boxShadow: `0 0 16px ${colors[2]}, inset 0 0 0 1px ${colors[1]}` }}
               transition={{ type: 'spring', stiffness: 400, damping: 27 }} />}
             {shock && <motion.span aria-hidden="true" className="absolute inset-0 z-20 rounded-full border-2"

@@ -8,7 +8,7 @@ export type Battle = {
   singers: [BattleSinger, BattleSinger]
   decisions: Record<string, BattleChoice>
   status: 'inviting' | 'declined' | 'confirmed' | 'performing' | 'finished'
-  activeSinger: 0 | 1
+  activeSinger: 0 | 1 | 'both'
   scores?: [number, number]
   winner?: 0 | 1
   awardedPoints?: number
@@ -25,17 +25,20 @@ export function respondToBattle(b: Battle, deviceId: string, choice: BattleChoic
 export function startBattle(b: Battle): Battle {
   return b.status === 'confirmed' ? { ...b, status: 'performing', activeSinger: 0, scores: [0, 0] } : b
 }
-export function handoffBattle(b: Battle, singer: 0 | 1): Battle {
-  return b.status === 'performing' && (singer === 0 || singer === 1) && singer !== b.activeSinger ? { ...b, activeSinger: singer } : b
+export function handoffBattle(b: Battle, singer: 0 | 1 | 'both'): Battle {
+  return b.status === 'performing' && (singer === 0 || singer === 1 || singer === 'both') && singer !== b.activeSinger ? { ...b, activeSinger: singer } : b
 }
-export function activeBattleSinger(b: Battle): 0 | 1 {
-  return b.activeSinger === 1 ? 1 : 0
+export function activeBattleSinger(b: Battle): 0 | 1 | 'both' {
+  return b.activeSinger === 'both' ? 'both' : b.activeSinger === 1 ? 1 : 0
 }
 export function scoreBattle(b: Battle, weight: number): Battle {
   if (b.status !== 'performing') return b
   const scores: [number, number] = [...(b.scores ?? [0, 0])]
   const singer = activeBattleSinger(b)
-  scores[singer] = Math.max(0, scores[singer] + weight)
+  if (singer === 'both') {
+    scores[0] = Math.max(0, scores[0] + weight)
+    scores[1] = Math.max(0, scores[1] + weight)
+  } else scores[singer] = Math.max(0, scores[singer] + weight)
   return { ...b, scores }
 }
 export function finishBattle(b: Battle): Battle {

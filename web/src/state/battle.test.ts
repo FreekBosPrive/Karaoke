@@ -45,6 +45,16 @@ test('the defender takes both scores on a tie, including zero', () => {
     assert.equal(finished.awardedPoints, points * 2)
   }
 })
+test('shared singing applies reactions to both singers and preserves tie rules', () => {
+  let battle = handoffBattle(performing(), 'both')
+  battle = scoreBattle(battle, 3)
+  assert.deepEqual(battle.scores, [3, 3])
+  battle = scoreBattle(battle, -1)
+  assert.deepEqual(battle.scores, [2, 2])
+  assert.equal(finishBattle(battle).winner, 0)
+  battle = scoreBattle(handoffBattle(battle, 1), 2)
+  assert.deepEqual(battle.scores, [2, 4])
+})
 test('same device cannot battle itself', () => {
   assert.equal(proposeBattle('b1', 'song1', john, { ...mary, deviceId: john.deviceId }), null)
 })
