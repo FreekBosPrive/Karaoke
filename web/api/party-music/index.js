@@ -124,10 +124,10 @@ async function handlePartyMusic(context, req, {
       }
       const table = await getTable()
       const { state, revision } = await readPartyMusic(table)
-      if (req.query?.view === 'guest-search') {
+      if (req.query?.view === 'guest-search' || req.query?.view === 'host-search') {
         const query = searchQuery(req.query.q)
         if (!query) { reply(400, { error: 'invalid_search' }); return }
-        if (!guestOpen(state)) { reply(409, { error: 'requests_closed' }); return }
+        if (req.query?.view === 'host-search' ? !isHost(req) : !guestOpen(state)) { reply(409, { error: 'requests_closed' }); return }
         try { reply(200, await searchOnline(query, table, state.maxOnlineVideoSeconds, {
           continuation: req.query?.next, loadCatalog: () => listSongs(state.playlistId),
         })) }
@@ -168,6 +168,18 @@ async function handlePartyMusic(context, req, {
       return
     }
     if (req.method !== 'POST') { reply(405, { error: 'method_not_allowed' }); return }
+    if (req.body?.type === 'queue.hostRequest') {
+      if (!isHost(req)) { reply(403, { error: 'host_only' }); return }
+      const { videoId, proof } = req.body
+      const song = verifySong(proof, videoId)
+      if (!song || !validPartyVideoLimit(song.durationSeconds)) { reply(400, { error: 'invalid_song' }); return }
+      const table = await getTable()
+      const result = await changePartyMusic(table, state => state.mode === MODES.KARAOKE || song.durationSeconds > state.maxOnlineVideoSeconds ? state :
+        enqueuePartyVideo(state, { id: randomUUID(), videoId, requestedBy: 'Host', song }))
+      if (!result) { reply(503, { error: 'party_music_busy' }); return }
+      reply(result.changed ? 200 : 409, { queued: result.changed })
+      return
+    }
     if (req.body?.type === 'queue.request') {
       const { videoId, deviceId, requestedBy, proof } = req.body
       if (!validId(deviceId) || typeof videoId !== 'string' || !/^[a-zA-Z0-9_-]{11}$/.test(videoId) ||
