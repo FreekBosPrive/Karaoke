@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { Encore, OptionalMode, useHostParty } from '../app/useHostParty'
+import { startSiteMutation } from '../app/siteRelease'
+import { usePartySongSearch, type PartySuggestion } from '../app/usePartySongSearch'
 import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
 import { SortableQueue } from '../ui/SortableQueue'
@@ -17,13 +19,15 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const lastPerformanceId = lastPerformance?.id
   const [songs, setSongs] = useState<PartySong[]>([])
   const [search, setSearch] = useState('')
-  const [onlineSongs, setOnlineSongs] = useState<(PartySong & { proof: string })[]>([])
-  const [onlineStatus, setOnlineStatus] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const [queueBusy, setQueueBusy] = useState(false)
+  const [queueMessage, setQueueMessage] = useState('')
   const [catalogStatus, setCatalogStatus] = useState('')
   const [encores, setEncores] = useState<Encore[]>([])
   const [encoreError, setEncoreError] = useState(false)
   const active = !unavailable && data?.state.mode === mode
-  const controlsLocked = busy || !active
+  const controlsLocked = busy || queueBusy || !active
+  const { suggestions, status: searchStatus } = usePartySongSearch(search, Boolean(data && !unavailable), 'host-search', songs)
   const afterParty = active && mode === 'after-party'
   const playlist = data?.state.playlistId
   const queue = data?.state.queue ?? []
@@ -57,21 +61,24 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
     return () => { lifetime.abort(); window.clearInterval(timer) }
   }, [playlist])
 
-  useEffect(() => {
-    const query = search.trim()
-    if (query.length < 3 || !active) { setOnlineSongs([]); return }
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      try {
-        const params = new URLSearchParams({ view: 'host-search', q: query })
-        const response = await fetch(`/api/party-music?${params}`, { signal: controller.signal, cache: 'no-store' })
-        if (!response.ok) throw new Error('Search unavailable')
-        const result = await response.json() as { songs: (PartySong & { proof: string })[]; available: boolean }
-        if (!controller.signal.aborted) { setOnlineSongs(result.songs); setOnlineStatus(result.available ? '' : 'Online search temporarily unavailable') }
-      } catch { if (!controller.signal.aborted) setOnlineStatus('Online search temporarily unavailable') }
-    }, 650)
-    return () => { controller.abort(); window.clearTimeout(timer) }
-  }, [search, active])
+  const request = async (song: PartySuggestion) => {
+    setQueueBusy(true)
+    setQueueMessage('')
+    const done = startSiteMutation()
+    try {
+      if (song.proof) {
+        const response = await fetch('/api/party-music', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ type: 'queue.hostRequest', videoId: song.videoId, proof: song.proof }) })
+        if (!response.ok) throw new Error('Could not queue song')
+      } else {
+        const entryId = uuid()
+        const next = await send({ type: 'queue.enqueue', entryId, videoId: song.videoId })
+        if (!next?.queue.some(entry => entry.id === entryId)) throw new Error('Could not queue song')
+      }
+      setQueueMessage('Added to the party queue.')
+    } catch { setQueueMessage('Could not queue song. Please try again.') }
+    finally { done(); setQueueBusy(false) }
+  }
 
   useEffect(() => {
     if (!afterParty || karaokePlaying) return
@@ -154,23 +161,25 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                 onClick={() => void send({ type: 'encore.start', performanceId: performance.id })}>{performance.singerName} — {performance.songTitle}</button>)}
             </div>
           </section>}
-          <section aria-label="Party song catalog" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
-          <h2 className="text-lg font-semibold">Party song catalog</h2>
-
-          <>
-            <label className="block">Search artist or song
-              <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="ml-2 rounded-lg bg-black/40 px-2 py-1" />
-            </label>
-            {onlineStatus && <p role="status">{onlineStatus}</p>}
+          <section aria-label="Party song search" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+            <h2 className="text-lg font-semibold">Find a party song</h2>
+            <form role="search" onSubmit={event => { event.preventDefault(); searchInput.current?.blur() }}>
+              <label className="block">Search artist or song
+                <input ref={searchInput} type="search" enterKeyHint="search" maxLength={100} placeholder="e.g. ABBA or Dancing Queen"
+                  value={search} onChange={event => { setSearch(event.currentTarget.value); setQueueMessage('') }} className="mt-1 block w-full rounded-xl bg-black/40 p-3" />
+              </label>
+            </form>
+            {!active && <p className="text-sm text-white/70">Go live with this party mode to add songs to its queue.</p>}
             {catalogStatus && <p role="status">{catalogStatus}</p>}
-            <ul className="max-h-56 space-y-1 overflow-y-auto">
-              {[...onlineSongs, ...songs.filter(song => !onlineSongs.some(online => online.videoId === song.videoId))].filter(song => `${song.artist} ${song.title}`.toLowerCase().includes(search.trim().toLowerCase())).map(song => <li key={song.videoId} className="flex items-center justify-between gap-2">
-                <span>{song.artist} — {song.title}</span>
-                <button type="button" disabled={controlsLocked} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
-                  onClick={() => 'proof' in song ? void fetch('/api/party-music', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'queue.hostRequest', videoId: song.videoId, proof: song.proof }) }).then(response => { if (!response.ok) setOnlineStatus('Could not queue song') }) : void send({ type: 'queue.enqueue', entryId: uuid(), videoId: song.videoId })}>Queue</button>
+            <p role="status">{queueMessage}</p>
+            <ul className="max-h-96 space-y-2 overflow-y-auto">
+              {suggestions.map(song => <li key={song.videoId} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3">
+                <span><strong>{song.title}</strong><br />{song.artist} <PartySongPopularity stars={song.popularityStars} /></span>
+                <button type="button" disabled={controlsLocked} className="min-h-11 rounded-xl bg-white/10 px-3 font-semibold disabled:opacity-40"
+                  onClick={() => void request(song)}>Queue</button>
               </li>)}
             </ul>
-          </>
+            <p role="status" className="text-sm text-white/70">{searchStatus}</p>
           </section>
         </div>
       )}
