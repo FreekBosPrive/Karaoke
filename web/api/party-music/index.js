@@ -2,6 +2,7 @@
 
 const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
 const { randomUUID } = require('node:crypto')
+const { curatedChoices } = require('../shared/christmasAutoDj')
 const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   validKaraokeSchedule, resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
@@ -197,7 +198,7 @@ async function handlePartyMusic(context, req, {
       if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) {
         reply(200, { state: publicState(state), revision, changed: false }); return
       }
-      const choices = (await listSongs(playlistId)).filter(song => song.videoId !== state.queue[0].videoId)
+      const choices = curatedChoices(state.mode, await listSongs(playlistId), [...(state.playedVideoIds || []), ...state.queue.map(entry => entry.videoId)])
       const song = choices[Math.floor(Math.random() * choices.length)]
       if (!song || (await readKaraoke()).isPlaying) {
         reply(200, { state: publicState(state), revision, changed: false }); return
@@ -228,7 +229,7 @@ async function handlePartyMusic(context, req, {
         latest.queue.every(entry => entry.id === latest.nowPlayingId)
       if (needsAutoDJ(state) && !(await readKaraoke()).isPlaying) {
         const playingVideoId = state.queue.find(entry => entry.id === state.nowPlayingId)?.videoId
-        const choices = (await listSongs(playlistId)).filter(song => song.videoId !== playingVideoId)
+        const choices = curatedChoices(state.mode, await listSongs(playlistId), [...(state.playedVideoIds || []), ...state.queue.map(entry => entry.videoId), playingVideoId])
         const song = choices[Math.floor(Math.random() * choices.length)]
         if (song) {
           const play = apply
