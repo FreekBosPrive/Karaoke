@@ -163,7 +163,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
     getTable: async () => table,
     listSongs: async partition => partition === 'seventies' ? videos.map(videoId => ({ videoId })) : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
-    searchOnline: async (query, _, seconds) => ({ available: true, songs: query === 'Gala Freed from Desire' ? [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] : [query, seconds] }),
+    searchOnline: async (query, _, seconds) => ({ available: true, songs: query === 'Gala Freed from Desire' ? [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] : query === 'Wham! Last Christmas' ? [{ videoId: 'djcurated02', artist: 'Wham!', title: 'Last Christmas', durationSeconds: 240 }] : [query, seconds] }),
     verifySong: (proof, id) => proof === 'verified' && id === 'notinlist01' ? { videoId: id, title: 'Online track', artist: 'Online artist', durationSeconds: 300 } : null,
     ownsStage: async id => id === 'leased_stage',
     readKaraoke: async () => ({ isPlaying: karaokePlaying, history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
