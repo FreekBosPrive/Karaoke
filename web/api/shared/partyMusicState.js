@@ -8,7 +8,7 @@ const validPartyVideoLimit = seconds => Number.isInteger(seconds) && seconds >= 
 // Separate from the existing karaoke queue and scoring state.
 // Pure transitions can be tested without touching production Azure tables.
 function createPartyMusicState() {
-  return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false, maxOnlineVideoSeconds: DEFAULT_PARTY_VIDEO_SECONDS }
+  return { mode: MODES.KARAOKE, enabledModes: { [MODES.PRE_PARTY]: false, [MODES.AFTER_PARTY]: false }, playlistId: null, playedVideoIds: [], queue: [], nowPlayingId: null, playbackId: null, spotifyTakeover: false, maxOnlineVideoSeconds: DEFAULT_PARTY_VIDEO_SECONDS }
 }
 
 function resetPartyMusic(state) {
@@ -48,6 +48,7 @@ function normalizePartyMusicState(value) {
     ...(validKaraokeSchedule(value.schedule) ? { schedule: value.schedule } : {}),
     maxOnlineVideoSeconds: validPartyVideoLimit(value.maxOnlineVideoSeconds) ? value.maxOnlineVideoSeconds : DEFAULT_PARTY_VIDEO_SECONDS,
     playlistId: typeof value.playlistId === 'string' && value.playlistId.trim() ? value.playlistId : null,
+    playedVideoIds: Array.isArray(value.playedVideoIds) ? [...new Set(value.playedVideoIds.filter(id => typeof id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(id)))].slice(-1000) : [],
     queue: Array.isArray(value.queue) ? value.queue.filter(entry => entry && typeof entry.id === 'string' && typeof entry.videoId === 'string') : [],
     nowPlayingId: playbackId ? value.nowPlayingId : null,
     playbackId,
@@ -92,8 +93,14 @@ function selectPlaylist(state, playlistId) {
 
 function enqueuePartyVideo(state, entry) {
   if (!state.playlistId || !entry || typeof entry.id !== 'string' || !entry.id || typeof entry.videoId !== 'string' || !entry.videoId) return state
-  if (state.queue.length >= 100 || state.queue.some(item => item.id === entry.id || item.videoId === entry.videoId)) return state
-  return { ...state, queue: [...state.queue, { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '' }] }
+  if (state.queue.length >= 100 || state.queue.some(item => item.id === entry.id) ||
+      (entry.requestedBy === 'Auto DJ' && ((state.playedVideoIds || []).includes(entry.videoId) || state.queue.some(item => item.videoId === entry.videoId)))) return state
+  const item = { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '', ...(entry.song ? { song: entry.song } : {}) }
+  const autoIndex = state.queue.findIndex(queued => queued.requestedBy === 'Auto DJ' && queued.id !== state.nowPlayingId)
+  const queue = [...state.queue]
+  if (item.requestedBy !== 'Auto DJ' && autoIndex >= 0) queue.splice(autoIndex, 0, item)
+  else queue.push(item)
+  return { ...state, queue }
 }
 
 function canRequestPartySongs(state, playlistId) {
@@ -102,7 +109,7 @@ function canRequestPartySongs(state, playlistId) {
 
 function requestPartySong(state, playlistId, videoId, deviceId, requestedBy, song) {
   if (!canRequestPartySongs(state, playlistId) || state.queue.length >= 100 ||
-      state.queue.some(item => item.videoId === videoId) || state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
+      state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
   return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy, ...(song ? { song } : {}) }] }
 }
 
@@ -112,9 +119,9 @@ function canAutoQueuePartyVideo(state, playbackId, playlistId) {
     state.queue.length === 1 && state.queue[0].id === state.nowPlayingId
 }
 
-function autoQueuePartyVideo(state, playbackId, playlistId, videoId) {
+function autoQueuePartyVideo(state, playbackId, playlistId, videoId, song) {
   if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) return state
-  const next = enqueuePartyVideo(state, { id: randomUUID(), videoId, requestedBy: 'Auto DJ' })
+  const next = enqueuePartyVideo(state, { id: randomUUID(), videoId, requestedBy: 'Auto DJ', song })
   return next === state ? state : { ...next, autoQueuedFor: playbackId }
 }
 
@@ -143,6 +150,7 @@ function removePartyVideo(state, entryId) {
 function startPartyEntry(state, entryId) {
   if (state.mode === MODES.KARAOKE || entryId === state.nowPlayingId || !state.queue.some(entry => entry.id === entryId)) return state
   return { ...state, queue: state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue,
+    playedVideoIds: [...new Set([...(state.playedVideoIds || []), state.queue.find(entry => entry.id === entryId).videoId])].slice(-1000),
     nowPlayingId: entryId, playbackId: randomUUID(), crossfadeFromId: state.encore?.playbackId ?? state.playbackId ?? null,
     encore: null, spotifyTakeover: false }
 }

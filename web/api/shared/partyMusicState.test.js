@@ -132,17 +132,20 @@ test('stopping an encore does not auto-start the party queue', () => {
   assert.equal(skipPartyVideo(encore, encore.encore.playbackId).nowPlayingId, 'song')
 })
 
-test('guest requests require the current party playlist and limit duplicates and pending requests', () => {
+test('guest requests allow repeated songs but require the current playlist and limit pending requests', () => {
   const karaoke = selectPlaylist(setModeEnabled(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'after-party', true), 'seventies')
   assert.equal(requestPartySong(karaoke, 'seventies', 'abcdefghijk', 'device', 'Guest'), karaoke)
   for (const mode of ['pre-party', 'after-party']) {
     const party = changeMode(karaoke, mode)
     assert.equal(requestPartySong(party, 'eighties', 'abcdefghijk', 'device', 'Guest'), party)
     const first = requestPartySong(party, 'seventies', 'abcdefghijk', 'device', 'Guest')
-    assert.equal(requestPartySong(first, 'seventies', 'abcdefghijk', 'other', 'Other'), first)
-    const second = requestPartySong(first, 'seventies', 'bcdefghijkl', 'device', 'Guest')
+    const repeat = requestPartySong(first, 'seventies', 'abcdefghijk', 'other', 'Other')
+    assert.equal(repeat.queue.length, 2)
+    const second = requestPartySong(repeat, 'seventies', 'abcdefghijk', 'device', 'Guest')
     assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'device', 'Guest'), second)
-    assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'other', 'Other').queue.length, 3)
+    assert.equal(requestPartySong(second, 'seventies', 'cdefghijklm', 'other', 'Other').queue.length, 4)
+    const played = { ...party, playedVideoIds: ['abcdefghijk'] }
+    assert.equal(requestPartySong(played, 'seventies', 'abcdefghijk', 'device', 'Guest').queue.length, 1)
   }
 })
 

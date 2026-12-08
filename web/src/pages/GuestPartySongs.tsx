@@ -99,7 +99,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
       setSubmitted(song)
       setMessage('Added to the party queue.')
       onQueued?.()
-    } catch { setMessage('Couldn’t add that song. It may already be queued, requests may be closed, or you may have two requests waiting.') }
+    } catch { setMessage('Couldn’t add that song. Requests may be closed, or you may have two requests waiting.') }
     finally { done(); setBusy(false) }
   }
 
@@ -113,7 +113,8 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
   const songsById = new Map([...(playlist?.songs ?? []), ...(queuedSongs ?? []), ...(submitted ? [submitted] : [])].map(song => [song.videoId, song]))
   const playing = nowPlayingVideoId ? songsById.get(nowPlayingVideoId) : undefined
   const upcoming = [...queuedVideoIds, ...(submitted && !queuedVideoIds.includes(submitted.videoId) ? [submitted.videoId] : [])]
-    .filter(videoId => videoId !== nowPlayingVideoId)
+  const playingIndex = nowPlayingVideoId ? upcoming.indexOf(nowPlayingVideoId) : -1
+  if (playingIndex >= 0) upcoming.splice(playingIndex, 1)
 
   return <section className="space-y-3" aria-label="Party song requests">
     {playlist?.open ? <>
@@ -121,9 +122,9 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
         <h1 className="text-xl font-semibold">{preParty ? 'Pre-party queue' : 'Party queue'}</h1>
         {playing && <p><strong>Now playing:</strong> {playing.title} — {playing.artist}{' '}<PartySongPopularity stars={playing.popularityStars} /></p>}
         {upcoming.length > 0 ? <ol className="list-decimal space-y-1 pl-6" aria-label="Upcoming songs">
-          {upcoming.map(videoId => {
+          {upcoming.map((videoId, index) => {
             const song = songsById.get(videoId)
-            return <li key={videoId}>{song ? `${song.title} — ${song.artist}` : 'Party track'}{' '}<PartySongPopularity stars={song?.popularityStars} /></li>
+            return <li key={`${videoId}-${index}`}>{song ? `${song.title} — ${song.artist}` : 'Party track'}{' '}<PartySongPopularity stars={song?.popularityStars} /></li>
           })}
         </ol> : <p>No songs waiting. Request one below!</p>}
       </div>
@@ -136,11 +137,10 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
       <p role="status">{message}</p>
       <ul className="space-y-2">
         {suggestions.map(song => {
-          const queued = song.videoId === submitted?.videoId || queuedVideoIds.includes(song.videoId)
           return <li key={song.videoId} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3">
             <span><strong>{song.title}</strong><br />{song.artist}</span>
             <button type="button" className="min-h-11 rounded-xl bg-[var(--accent-a)] px-3 font-semibold text-black disabled:opacity-40"
-              disabled={busy || queued} onClick={() => void request(song)}>{queued ? 'Queued' : preParty ? 'Queue' : 'Add to queue'}</button>
+              disabled={busy} onClick={() => void request(song)}>{preParty ? 'Queue' : 'Add to queue'}</button>
           </li>
         })}
       </ul>

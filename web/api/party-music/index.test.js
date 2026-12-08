@@ -5,6 +5,23 @@ const assert = require('node:assert/strict')
 const handler = require('./index')
 const { createPartyMusicState } = require('../shared/partyMusicState')
 
+test('Auto DJ online fallback requires both the curated artist and title', async () => {
+  const state = { ...createPartyMusicState(), playlistId: 'seventies' }
+  let queries = 0
+  const choice = await handler.chooseAutoDjSong('pre-party', state, {}, async () => [], async query => {
+    queries++
+    if (query !== 'José Feliciano Feliz Navidad') return { songs: [] }
+    return { songs: [
+      { videoId: 'wrong000001', artist: 'José Feliciano', title: 'Another Song' },
+      { videoId: 'right000001', artist: 'Jose Feliciano', title: 'Feliz Navidad' },
+    ] }
+  })
+  assert.equal(choice.videoId, 'right000001')
+  assert.ok(queries > 0)
+  const none = await handler.chooseAutoDjSong('pre-party', state, {}, async () => [], async query => ({ songs: query === 'Toto Africa' ? [{ videoId: 'wrong000001', artist: 'Toto', title: 'Hold the Line' }] : [] }))
+  assert.equal(none, null)
+})
+
 test('only agreed modes can be selected', () => {
   const valid = handler.transition({ type: 'mode.set', mode: 'after-party' })
   assert.equal(typeof valid, 'function')
@@ -158,12 +175,13 @@ test('host, guest, and leased Stage share only party state and disabling returns
   }
   const videos = ['abcdefghijk', 'bcdefghijkl']
   let karaokePlaying = false
+  let enablePrePartyCuration = false
   const deps = {
     release: null,
     getTable: async () => table,
     listSongs: async partition => partition === 'seventies' ? videos.map(videoId => ({ videoId })) : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
-    searchOnline: async (query, _, seconds) => ({ available: true, songs: [query, seconds] }),
+    searchOnline: async (query, _, seconds) => ({ available: true, songs: query === 'Gala Freed from Desire' ? [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] : enablePrePartyCuration && query === 'Wham! Last Christmas' ? [{ videoId: 'djcurated02', artist: 'Wham!', title: 'Last Christmas', durationSeconds: 240 }] : enablePrePartyCuration && query === 'Chris Rea Driving Home for Christmas' ? [{ videoId: 'djcurated03', artist: 'Chris Rea', title: 'Driving Home for Christmas', durationSeconds: 240 }] : enablePrePartyCuration && query === 'ABBA Dancing Queen' ? [{ videoId: 'djcurated04', artist: 'ABBA', title: 'Dancing Queen', durationSeconds: 240 }] : [query, seconds] }),
     verifySong: (proof, id) => proof === 'verified' && id === 'notinlist01' ? { videoId: id, title: 'Online track', artist: 'Online artist', durationSeconds: 300 } : null,
     ownsStage: async id => id === 'leased_stage',
     readKaraoke: async () => ({ isPlaying: karaokePlaying, history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
@@ -203,12 +221,9 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
   karaokePlaying = false
   const filled = await autoFill(advanced.playbackId)
-  assert.equal(filled.body.changed, true)
-  const [fallback] = filled.body.state.queue.slice(1)
-  assert.equal(fallback.videoId, videos[0])
-  assert.equal((await call('GET', undefined, host)).body.state.queue[1].requestedBy, 'Auto DJ')
+  assert.equal(filled.body.changed, false)
+  assert.equal(filled.body.state.queue.length, 1)
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
-  await action({ type: 'queue.remove', entryId: fallback.id })
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
   const disabled = (await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: false })).body.state
   assert.equal(disabled.mode, 'karaoke')
@@ -245,13 +260,15 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal(resume.body.state.nowPlayingId, disabled.queue[0].id)
   assert.equal((await autoFill(resume.body.state.playbackId)).body.changed, true)
   const autoAdvance = await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: resume.body.state.playbackId })
-  assert.equal(autoAdvance.body.state.queue[0].videoId, videos[0])
+  assert.equal(autoAdvance.body.state.queue[0].videoId, 'djcurated01')
   assert.equal(autoAdvance.body.state.nowPlayingId, autoAdvance.body.state.queue[0].id)
-  assert.equal((await request(videos[0])).status, 409)
+  assert.equal((await request(videos[0])).status, 200)
   assert.equal((await request(videos[1])).status, 200)
+  const repeated = (await call('GET', undefined, host)).body.state.queue.filter(entry => entry.deviceId === 'phone')
+  for (const entry of repeated) await action({ type: 'queue.remove', entryId: entry.id })
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body,
-    { mode: 'after-party', open: true, queuedVideoIds: videos, nowPlayingVideoId: videos[0], queuedSongs: [] })
-  assert.equal((await call('GET', undefined, host)).body.state.queue[1].requestedBy, 'Guest')
+    { mode: 'after-party', open: true, queuedVideoIds: ['djcurated01'], nowPlayingVideoId: 'djcurated01', queuedSongs: [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] })
+  assert.equal((await call('GET', undefined, host)).body.state.queue[0].requestedBy, 'Auto DJ')
   assert.deepEqual((await search()).body, { available: true, songs: ['Online track', 300] })
   const setLimit = { type: 'search.setMaxVideoSeconds', seconds: 299 }
   assert.equal((await call('POST', setLimit)).status, 403)
@@ -262,7 +279,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal((await action({ ...setLimit, seconds: 300 })).status, 200)
   assert.equal((await onlineRequest()).status, 200)
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body.queuedSongs,
-    [{ videoId: 'notinlist01', title: 'Online track', artist: 'Online artist', durationSeconds: 300 }])
+    [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }, { videoId: 'notinlist01', title: 'Online track', artist: 'Online artist', durationSeconds: 300 }])
   await action({ type: 'playback.stop' })
   assert.equal((await autoFill(autoAdvance.body.state.playbackId)).body.changed, false)
   assert.equal((await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })).body.changed, false)
@@ -272,6 +289,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   await action({ type: 'mode.set', mode: 'pre-party' })
   assert.equal((await search()).status, 200)
 
+  enablePrePartyCuration = true
   for (const mode of ['pre-party', 'after-party']) {
     await action({ type: 'party.reset' })
     await action({ type: 'mode.setEnabled', mode, enabled: true })
