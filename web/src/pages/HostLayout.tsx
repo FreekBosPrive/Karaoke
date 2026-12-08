@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Shell } from '../ui/Shell'
 import { HostGate } from './HostPage'
 import { useHostParty, type Mode } from '../app/useHostParty'
+import { activatePartyMode } from '../app/activatePartyMode'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { useKaraokeState } from '../state/store'
@@ -48,7 +49,7 @@ function HostNavigation() {
   async function goLive(mode: Mode) {
     setSwitching(mode)
     try {
-      await send({ type: 'mode.set', mode })
+      await activatePartyMode(mode, send)
     } finally {
       setSwitching(null)
     }
