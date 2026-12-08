@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import type { Encore, OptionalMode, useHostParty } from '../app/useHostParty'
 import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
@@ -124,14 +124,6 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                 <button key={kind} type="button" disabled={busy || karaokePlaying || !!data.state.encore} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
                   onClick={() => void send({ type: 'overlay.show', kind })}>{label}</button>)}
             </div>
-            <label className="block">Seconds between automatic overlays
-              <input key={data.state.overlayInterval} className="ml-2 w-24 rounded bg-black/40 px-2 py-1" type="number" min={15} max={600}
-                defaultValue={data.state.overlayInterval ?? 120} disabled={busy} onBlur={event => {
-                  const seconds = event.currentTarget.valueAsNumber
-                  if (event.currentTarget.validity.valid && Number.isInteger(seconds) && seconds !== (data.state.overlayInterval ?? 120)) void send({ type: 'overlay.interval', seconds })
-                  else event.currentTarget.value = String(data.state.overlayInterval ?? 120)
-                }} />
-            </label>
             <h3 className="font-semibold">Winner’s encore (unscored)</h3>
             {data.state.encore && <div>
               <p>Playing: {data.state.encore.singerName} — {data.state.encore.songTitle}</p>
@@ -145,24 +137,9 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
                 onClick={() => void send({ type: 'encore.start', performanceId: performance.id })}>{performance.singerName} — {performance.songTitle}</button>)}
             </div>
           </section>}
-          <section aria-label="Online party song search" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
-            <h2 className="text-lg font-semibold">Online party song search</h2>
-            <form key={data.state.maxOnlineVideoSeconds} className="flex flex-wrap items-end gap-2" onSubmit={event => {
-              event.preventDefault()
-              void send({ type: 'search.setMaxVideoSeconds', seconds: Number(new FormData(event.currentTarget).get('seconds')) })
-            }}>
-              <label>Maximum video length (seconds)
-                <input name="seconds" type="number" min={61} max={3600} step={1} required defaultValue={data.state.maxOnlineVideoSeconds ?? 300}
-                  disabled={busy || unavailable} className="mt-1 block w-28 rounded-lg bg-black/40 px-3 py-2" />
-              </label>
-              <button type="submit" disabled={busy || unavailable} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40">Save limit</button>
-            </form>
-            <p className="text-sm text-white/70">300 seconds is 5 minutes. This limit applies to new online requests in Pre-party and After-party, not the catalog or the existing queue.</p>
-          </section>
           <section aria-label="Party song catalog" className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 className="text-lg font-semibold">Party song catalog</h2>
-          <button type="button" disabled={controlsLocked || playlist === 'seventies'} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
-            onClick={() => void send({ type: 'playlist.select', playlistId: 'seventies' })}>Select 1970s playlist</button>
+          {playlist !== 'seventies' && <p className="text-sm text-white/70">Select the 1970s playlist in <Link to="/host/audio" className="underline">Settings</Link> to browse party songs.</p>}
           {playlist === 'seventies' && <>
             <label className="block">Search 1970s party songs
               <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="ml-2 rounded-lg bg-black/40 px-2 py-1" />

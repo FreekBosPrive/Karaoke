@@ -72,8 +72,7 @@ Audience: the host only.
 - The text-only **Play** button at the far right of a waiting song starts that specific song immediately, even if another song is playing. Replacing a song finalizes the previous performance as stopped and opens scoring from zero for the new song.
 - Stop song (closes scoring).
 - **Start next** starts the first waiting song when idle.
-- **Settings** opens a host-only page at `/host/audio`. Under **Stage audio**, the host sets the YouTube, Boom, Applause, and Idle Music channels independently from 0% (mute) to 100%. Adjusting a slider updates Karaoke Stage automatically without interrupting playback. Levels are saved across restarts and party resets.
-- **Reset party** sends guest pages back to the welcome screen, clears the saved guest name and battle fighter, and requires guests to enter both again. A browser that was offline or closed applies the reset when it next receives the current event.
+- The Pre-party and Karaoke host pages show the karaoke countdown when a schedule is set. Schedule editing is separate from live controls.
 - On natural completion or a host stop, move the performance out of the active queue and into the host-only **History** list, newest first. Show the song, singer, final score, and whether it finished or was stopped. Preserve history through restart; resetting the party clears it.
 
 Rules:
@@ -85,6 +84,14 @@ Rules:
 
 - The host can trigger a manual catalog refresh (scrape/import Karafun titles and update cache).
 
+### 4.5 Host settings
+
+- **Settings** opens a host-only page at `/host/audio`. Under **Event setup**, the host sets the shared theme, enables optional modes, and sets or clears karaoke start and end times.
+- **Party music** contains playlist selection and the maximum length for new online Pre-party and After-party requests. Searching songs and queueing from the selected catalog remain live controls.
+- **Stage audio** sets YouTube, Boom, Applause, and Idle Music independently from 0% (mute) to 100%, and controls the idle music player and its timing. Volume changes update Karaoke Stage automatically without interrupting playback. Levels persist across restarts and party resets. The after-party automatic overlay interval is configured in Settings; manual overlay actions stay on the live page.
+- **Catalog maintenance** allows the host to add a YouTube video to Karaoke or the party catalog.
+- **Danger Zone → Reset party** requires confirmation. It sends guest pages back to the welcome screen, clears the saved guest name and battle fighter, and requires guests to enter both again. A browser that was offline or closed applies the reset when it next receives the current event.
+
 ## 5) Windows stage app
 
 Audience: screen-only (viewer display).
@@ -94,7 +101,7 @@ Audience: screen-only (viewer display).
 - Fullscreen direct YouTube playback (KaraFun karaoke videos), without an iframe.
 - The Windows stage opens fullscreen on the last chosen display. The right-click display menu updates the saved choice without restarting playback. If the saved display is disconnected, the stage uses a connected display without overwriting the preference.
 - The stage app outputs audio and reuses a signed-in YouTube profile across launches.
-- Between performances, the stage shuffles original recordings from Azure Table Storage and plays excerpts starting partway through each track. The host’s Audio page sets the preview length (5–60 seconds, default 10) and crossfade length (0–10 seconds, default 2, capped at half the preview length). Preview length includes the fade-out; a crossfade of zero switches tracks without a fade. Both settings save automatically. The projector shows the track name but not its video; the two YouTube players stay in a movable Windows window on the host display. Starting karaoke cuts idle music immediately. No karaoke track is used as a fallback for a missing original.
+- Between performances, the stage shuffles original recordings from Azure Table Storage and plays excerpts starting partway through each track. The host’s Settings page sets the preview length (5–60 seconds, default 10) and crossfade length (0–10 seconds, default 2, capped at half the preview length). Preview length includes the fade-out; a crossfade of zero switches tracks without a fade. Both settings save automatically. The projector shows the track name but not its video; the two YouTube players stay in a movable Windows window on the host display. Starting karaoke cuts idle music immediately. No karaoke track is used as a fallback for a missing original.
 
 ## Optional party modes
 
