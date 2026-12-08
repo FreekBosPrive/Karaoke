@@ -8,10 +8,10 @@ import { SortableQueue } from '../ui/SortableQueue'
 import { useKaraokeActions, useKaraokeState, useRealtimePresence } from '../state/store'
 import { SongProgress } from '../ui/SongProgress'
 import { getNowPlaying, getHighScore, getQueueSong } from '../state/reducer'
-import { THEMES } from '../theme/themes'
 import type { KaraokeAction, KaraokeState } from '../state/types'
 import { SongCatalog } from '../catalog/SongCatalog'
 import { useScheduleTime } from '../app/useScheduleTime'
+import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { getDeviceId } from '../app/useDeviceIdentity'
 
 const HOST_EMAIL = 'freek@freekbos.de'
@@ -30,8 +30,7 @@ async function getAuthedUserEmail(): Promise<string | null> {
 export function HostPage() {
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
-  const { data: party, busy, unavailable, send: sendPartyAction } = useOutletContext<ReturnType<typeof useHostParty>>()
-  const [resetting, setResetting] = useState(false)
+  const { data: party, busy, unavailable } = useOutletContext<ReturnType<typeof useHostParty>>()
   const schedule = party?.state.schedule
   const now = useScheduleTime(schedule)
   const outsideSlot = Boolean(schedule && (now < schedule.startsAt || now >= schedule.endsAt))
@@ -44,29 +43,13 @@ export function HostPage() {
       : 'Couldn’t apply the change. Please try again.')
   }, [dispatch])
 
-  const resetEvent = async () => {
-    if (!window.confirm('Start a completely new event? This clears karaoke scores, history, reactions and all queues, stops playback, and sends guests back to choose their name and fighter again. This cannot be undone.')) return
-    setResetting(true)
-    setPartyError('')
-    try {
-      const cleared = await sendPartyAction({ type: 'party.reset' })
-      if (!cleared || cleared.mode !== 'karaoke' || cleared.queue.length || cleared.nowPlayingId || cleared.encore) {
-        setPartyError('Could not reset party music. Nothing else was cleared. Please retry.')
-        return
-      }
-      if (!await dispatch({ type: 'party.reset' })) {
-        setPartyError('Party music was reset, but karaoke reset failed. Please retry Reset party.')
-      }
-    } catch { setPartyError('Reset failed. Please retry.') }
-    finally { setResetting(false) }
-  }
-
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
   const battle = state.battles?.find(item => item.status === 'performing' && item.singers.some(singer => singer.entryId === state.nowPlayingEntryId))
   const highScore = useMemo(() => getHighScore(state), [state])
 
   return (
     <>
+        <KaraokeCountdown schedule={schedule} now={now} playing={state.isPlaying} />
         <section className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <div className="text-xs uppercase tracking-widest text-white/50">Controls</div>
@@ -94,28 +77,6 @@ export function HostPage() {
               >
                 {state.leaderboardVisible ? 'Hide Leaderboard' : 'Show Leaderboard'}
               </button>
-              <button
-                className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-white/80 hover:bg-black/40"
-                onClick={() => void resetEvent()}
-                disabled={resetting || busy}
-              >
-                {resetting ? 'Resetting…' : 'Reset party'}
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-black/30 p-3">
-              <div className="text-xs uppercase tracking-widest text-white/50">Theme</div>
-              <select
-                className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white/90"
-                value={state.themeId}
-                onChange={(e) => void sendAction({ type: 'theme.set', themeId: e.target.value })}
-              >
-                {THEMES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div className="mt-4 rounded-xl bg-black/30 p-3">

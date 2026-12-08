@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ArtistLeaderboard, ArtistNowPlaying, ArtistPage, ArtistQueue, ArtistSongs } from './pages/ArtistPage'
 import { HostPage } from './pages/HostPage'
-import { HostAudioPage } from './pages/HostAudioPage'
+import { HostSettingsPage } from './pages/HostSettingsPage'
 import { HostLayout } from './pages/HostLayout'
 import { PartyModeControls } from './pages/PartyModeControls'
 import { StageDisplay } from './pages/StageDisplay'
@@ -33,7 +33,7 @@ const router = createBrowserRouter([
     { index: true, element: <HostPage /> },
     { path: 'pre-party', element: <PartyModeControls key="pre-party" mode="pre-party" /> },
     { path: 'after-party', element: <PartyModeControls key="after-party" mode="after-party" /> },
-    { path: 'audio', element: <HostAudioPage /> },
+    { path: 'audio', element: <HostSettingsPage /> },
   ] },
   { path: '/stage-display', element: <StageDisplay /> },
   { path: '*', element: <NotFound /> },

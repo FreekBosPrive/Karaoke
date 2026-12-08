@@ -9,11 +9,7 @@ const channels = [
   { key: 'idle', label: 'Idle music' },
 ] as const
 
-export function HostAudioPage() {
-  return <AudioMixer />
-}
-
-function AudioMixer() {
+export function AudioMixer() {
   const { audioLevels } = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const [draft, setDraft] = useState<Partial<AudioLevels>>({})
@@ -48,9 +44,8 @@ function AudioMixer() {
   }, [pending, saving])
 
   return (
-    <section className="mt-4 max-w-xl rounded-2xl border border-white/10 bg-white/5 p-5" aria-labelledby="host-settings-heading">
-      <h1 id="host-settings-heading" className="text-xl font-semibold">Settings</h1>
-      <h2 className="mt-4 text-lg font-semibold">Stage audio</h2>
+    <section className="rounded-2xl border border-white/10 bg-white/5 p-5" aria-labelledby="stage-audio-heading">
+      <h2 id="stage-audio-heading" className="text-lg font-semibold">Stage audio</h2>
       <p className="mt-1 text-sm text-white/70">Volume changes apply automatically on the Windows video wall. Set a channel to 0% to mute it.</p>
       <div className="mt-5 space-y-4">
         {channels.map(({ key, label }) => (
@@ -83,7 +78,7 @@ function AudioMixer() {
             setMessage('')
           }} />
       </label>
-      <h2 className="mt-6 text-lg font-semibold">Idle music timing</h2>
+      <h3 className="mt-6 text-lg font-semibold">Idle music timing</h3>
       <p className="mt-1 text-sm text-white/70">The preview length includes the fade-out. Set the crossfade to 0 seconds for an instant switch.</p>
       <div className="mt-3 space-y-4">
         {timing.map(({ key, label, min, max }) => (
