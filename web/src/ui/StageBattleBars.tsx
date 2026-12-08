@@ -54,7 +54,7 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
     void import('canvas-confetti').then(({ default: confetti }) => {
       const bounds = bars.current?.getBoundingClientRect()
       if (cancelled || !bounds) return
-      void confetti({ particleCount: 24, spread: 28, angle: active === 0 ? 90 : 270,
+      void confetti({ particleCount: 24, spread: 28, angle: active === 0 ? 90 : active === 1 ? 270 : 180,
         origin: { x: (bounds.left + bounds.width * .12) / window.innerWidth, y: (bounds.top + bounds.height / 2) / window.innerHeight },
         startVelocity: 17, gravity: .35, ticks: 35, scalar: .75, colors: scoreProfiles[scoreStyle].colors, disableForReducedMotion: true })
     }).catch(() => undefined)
@@ -103,7 +103,7 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
   return (
     <div ref={bars} className="relative flex flex-col gap-3" aria-label="Karaoke battle score bars">
       {battle.singers.map((singer, index) => {
-        const onMic = !finished && active === index
+        const onMic = !finished && (active === 2 || active === index)
         const shock = !reducedMotion && finished && newRecord && phase === 'impact' && winner === index
         return (
           <motion.div key={singer.entryId} layoutId={!reducedMotion && finished && winner === index ? `battle-winner-${battle.id}` : undefined}
