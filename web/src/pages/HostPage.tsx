@@ -1,3 +1,4 @@
+import { BattleHostControls } from '../components/BattleHostControls'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { useHostParty } from '../app/useHostParty'
@@ -130,6 +131,27 @@ export function HostPage() {
               <SongProgress entryId={state.isPlaying ? nowPlaying.entry?.id : undefined} />
             </div>
 
+            {(state.battles ?? []).filter(b => b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId)).map(b =>
+              <div key={b.id} className="mt-4">
+                <BattleHostControls battle={b} disabled={playbackLocked}
+                  onHandoff={singer => void sendAction({ type: 'battle.handoff', battleId: b.id, singer })} />
+              </div>
+            )}
+            {(state.battles ?? []).filter(b => b.status === 'performing' || b.status === 'voting' || b.status === 'tiebreak').map(b =>
+              <div key={b.id} className="mt-4 rounded-xl border border-amber-400/50 bg-black/40 p-3">
+                <div className="mb-2 font-semibold">Battle: {b.singers[0].name} vs {b.singers[1].name}</div>
+                {b.status === 'performing' ? (
+                  <button type="button" disabled={b.singers.some(singer => singer.entryId === state.nowPlayingEntryId)} className="rounded bg-amber-400 px-3 py-2 font-bold text-black disabled:opacity-50"
+                    onClick={() => void sendAction({ type: 'battle.openVote', battleId: b.id })}>Open audience voting</button>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <span>{Object.keys(b.votes).length} votes this round</span>
+                    <button type="button" className="rounded bg-amber-400 px-3 py-2 font-bold text-black"
+                      onClick={() => void sendAction({ type: 'battle.closeVote', battleId: b.id })}>Close voting</button>
+                  </div>
+                )}
+              </div>
+            )}
             {partyError && <p role="alert" className="mt-4 text-sm text-rose-300">{partyError}</p>}
           </div>
 

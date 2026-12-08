@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
+import { BattleVote } from '../components/BattleVote'
+import { BattleInvitation } from '../components/BattleInvitation'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { Shell } from '../ui/Shell'
@@ -57,7 +59,7 @@ export function ArtistPage() {
     document.title = 'Karaoke'
   }, [])
 
-  const { identity, setDisplayName } = useDeviceIdentity()
+  const { identity, setDisplayName, setFighter } = useDeviceIdentity()
   const { pathname } = useLocation()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
@@ -74,6 +76,7 @@ export function ArtistPage() {
   const hasName = Boolean(identity.displayName.trim())
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
+  const [fighterDraft, setFighterDraft] = useState<'male' | 'female' | null>(identity.fighter)
   const [editingName, setEditingName] = useState(false)
   const [queueLocks, setQueueLocks] = useState<ReadonlySet<string>>(new Set())
   const queueLocksRef = useRef(new Set<string>())
@@ -158,6 +161,9 @@ export function ArtistPage() {
             event.preventDefault()
             const name = nameDraft.trim()
             if (!name) return
+            if (!fighterDraft) return
+            setFighter(fighterDraft)
+            void dispatch({ type: 'battle.setFighter', deviceId: identity.deviceId, fighter: fighterDraft })
             setDisplayName(name)
             setEditingName(false)
           }}>
@@ -167,7 +173,18 @@ export function ArtistPage() {
               autoComplete="nickname" enterKeyHint="go" required maxLength={80} value={nameDraft}
               onChange={event => setNameDraft(event.currentTarget.value)} />
           </label>
-          <button type="submit" disabled={!nameDraft.trim()}
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Choose your battle fighter</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {(['male', 'female'] as const).map(fighter => (
+                <button key={fighter} type="button" aria-pressed={fighterDraft === fighter}
+                  className={`min-h-11 rounded-xl border px-3 py-2 font-semibold ${fighterDraft === fighter ? 'border-amber-300 bg-amber-300 text-black' : 'border-white/20'}`}
+                  onClick={() => setFighterDraft(fighter)}>{fighter === 'male' ? 'Male fighter' : 'Female fighter'}</button>
+              ))}
+            </div>
+            <p className="text-xs text-white/60">Only your arcade character changes, not your singing profile.</p>
+          </fieldset>
+          <button type="submit" disabled={!nameDraft.trim() || !fighterDraft}
             className="min-h-11 w-full rounded-xl bg-[var(--accent-a)] px-4 font-semibold text-black disabled:opacity-40">
             {editingName ? 'Save name' : 'Join the party'}
           </button>
@@ -181,7 +198,7 @@ export function ArtistPage() {
     <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}
       className={themeClass} headerAction={
         <button type="button" className="-my-2 ml-2 min-h-11 shrink-0 text-sm text-white/75 underline"
-          onClick={() => { setNameDraft(identity.displayName); setEditingName(true) }}>Change name</button>
+          onClick={() => { setNameDraft(identity.displayName); setFighterDraft(identity.fighter); setEditingName(true) }}>Change name</button>
       }>
       {christmas && <ChristmasArtistSnow />}
       {christmas && partySongs && <ChristmasStellarator charge={stellaratorCharge} />}
@@ -198,6 +215,16 @@ export function ArtistPage() {
           </NavLink>
         ))}
       </nav>}
+      {(state.battles ?? []).filter(b => b.status === 'inviting' && b.singers.some(s => s.deviceId === identity.deviceId && !b.decisions[identity.deviceId])).map(b =>
+        <BattleInvitation key={b.id} battle={b} deviceId={identity.deviceId}
+          onRespond={choice => void dispatch({ type: 'battle.respond', battleId: b.id, deviceId: identity.deviceId, choice })} />
+      )}
+      {(state.battles ?? []).filter(b => b.status === 'voting' || b.status === 'tiebreak').map(b =>
+        <div key={b.id} className="mb-4">
+          <BattleVote battle={b} deviceId={identity.deviceId}
+            onVote={singer => void dispatch({ type: 'battle.vote', battleId: b.id, deviceId: identity.deviceId, singer })} />
+        </div>
+      )}
       {mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={now} playing={state.isPlaying} />}
       {preParty && !partySongs && <nav aria-label="Karaoke sign-up sections" className="mb-3 flex gap-3 text-sm">
         <NavLink to="/songs" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Find a song</NavLink>
@@ -309,10 +336,11 @@ export function ArtistSongs() {
 }
 
 export function ArtistQueue() {
-  const { deviceId } = useOutletContext<ArtistContext>()
+  const { deviceId, displayName } = useOutletContext<ArtistContext>()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
   const [removing, setRemoving] = useState<string>()
+  const [challenging, setChallenging] = useState<string>()
   const [error, setError] = useState(false)
   const queue = state.queue.filter(entry => entry.status === 'queued' || entry.status === 'playing')
 
@@ -335,12 +363,25 @@ export function ArtistQueue() {
             const song = getQueueSong(state, entry)
             const isPlaying = entry.status === 'playing'
             const canRemove = entry.status === 'queued' && entry.singerDeviceId === deviceId
+            const reserved = (state.battles ?? []).some(b => b.status !== 'declined' && b.singers.some(s => s.entryId === entry.id))
+            const canChallenge = entry.status === 'queued' && entry.singerDeviceId !== deviceId && !reserved && Boolean(displayName.trim())
             return (
               <li key={entry.id} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'}`}>
                 <div className="min-w-0 break-words">
                   <div className="text-sm font-semibold">{entry.singerName}{isPlaying ? ' — NOW' : ''}</div>
                   <div className="text-xs text-white/70">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
                 </div>
+                {canChallenge && (
+                  <button type="button" className="min-h-11 shrink-0 rounded-lg border border-amber-300/60 px-3 text-sm font-bold text-amber-200 disabled:opacity-50"
+                    disabled={Boolean(challenging)}
+                    onClick={async () => {
+                      setChallenging(entry.id)
+                      setError(false)
+                      const ok = await dispatch({ type: 'battle.challenge', entryId: entry.id, deviceId, singerName: displayName })
+                      if (!ok) setError(true)
+                      setChallenging(undefined)
+                    }}>Challenge</button>
+                )}
                 {canRemove && (
                   <button type="button" className="min-h-11 shrink-0 rounded-lg border border-rose-300/40 px-2.5 text-sm font-semibold text-rose-200 disabled:opacity-50" aria-label={`Remove ${song?.title ?? 'song'} from the queue`} disabled={Boolean(removing)} onClick={() => void remove(entry.id)}>
                     {removing === entry.id ? 'Removing…' : 'Remove'}

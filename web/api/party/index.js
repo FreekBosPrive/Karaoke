@@ -23,6 +23,20 @@ function isHost(req) {
 function isValidAction(action) {
   if (!action || typeof action !== 'object') return false
   switch (action.type) {
+    case 'battle.challenge':
+      return validId(action.entryId) && validId(action.deviceId) &&
+        typeof action.singerName === 'string' && Boolean(action.singerName.trim())
+    case 'battle.setFighter':
+      return validId(action.deviceId) && ['male', 'female'].includes(action.fighter)
+    case 'battle.respond':
+      return validId(action.battleId) && validId(action.deviceId) && ['accept', 'decline'].includes(action.choice)
+    case 'battle.vote':
+      return validId(action.battleId) && validId(action.deviceId) && [0, 1].includes(action.singer)
+    case 'battle.handoff':
+      return validId(action.battleId) && [0, 1, 'both'].includes(action.singer)
+    case 'battle.openVote':
+    case 'battle.closeVote':
+      return validId(action.battleId)
     case 'queue.enqueue':
       return validId(action.songId) && validId(action.deviceId) && typeof action.singerName === 'string' && Boolean(action.singerName.trim())
     case 'queue.dismissReady':
@@ -94,6 +108,11 @@ module.exports = async function (context, req) {
     }
     if (!isValidAction(action)) { reply(400, { error: 'invalid_action' }); return }
 
+    // Never trust a client-supplied device identity for battle participation or voting.
+    if (['battle.challenge', 'battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)) {
+      if (!validId(deviceId)) { reply(400, { error: 'invalid_device' }); return }
+      action = { ...action, deviceId }
+    }
     if (action.type === 'queue.removeOwn') {
       if (!validId(deviceId)) { reply(400, { error: 'invalid_device' }); return }
       action = { type: action.type, entryId: action.entryId, deviceId }
@@ -103,14 +122,14 @@ module.exports = async function (context, req) {
       action = { type: action.type, entryId: action.entryId, emoji: action.emoji, deviceId }
     }
 
-    const artistAction = ['queue.enqueue', 'queue.dismissReady', 'queue.removeOwn', 'reaction.send'].includes(action.type)
+    const artistAction = ['queue.enqueue', 'queue.dismissReady', 'queue.removeOwn', 'reaction.send', 'battle.challenge', 'battle.setFighter', 'battle.respond', 'battle.vote'].includes(action.type)
     if (!artistAction && action.type !== 'playback.ended' && !host) {
       reply(403, { error: 'host_only' })
       return
     }
 
     const startsPlayback = ['playback.startNext', 'playback.startEntry'].includes(action.type)
-    if (startsPlayback || action.type === 'queue.enqueue') {
+    if (startsPlayback || action.type === 'queue.enqueue' || action.type === 'battle.challenge') {
       const { state: music } = await readPartyMusic(await getPartyMusicTable())
       if (action.type === 'queue.enqueue') action = { ...action, preParty: music.mode === MODES.PRE_PARTY }
       const error = karaokeActionError(music, startsPlayback)

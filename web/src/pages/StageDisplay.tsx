@@ -1,3 +1,4 @@
+import { BattleStageOverlay } from '../components/BattleStageOverlay'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -5,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
 import { useStagePartyMusic } from '../app/useStagePartyMusic'
 import { getNowPlaying } from '../state/reducer'
-import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState } from '../state/store'
+import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState, useKaraokeStateReady } from '../state/store'
 import { uuid } from '../state/util'
 import { REACTIONS, type LeaderboardEntry } from '../state/types'
 import { getTheme } from '../theme/getTheme'
@@ -141,8 +142,29 @@ function ConnectedStage() {
 
 function VideoStage({ viewerId }: { viewerId: string }) {
   const state = useKaraokeState()
+  const stateReady = useKaraokeStateReady()
   const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
+  const stageBattle = (state.battles ?? []).find(b =>
+    b.status === 'inviting' || b.status === 'confirmed' ||
+    (b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId)))
+  const battleSong = stageBattle ? state.catalog.find(song => song.id === stageBattle.songId) : undefined
+
+  // Only the Stage desktop bridge can play BOOM. Phones never receive an audio cue.
+  // Seed with existing invitations so a Stage reload cannot replay old challenges.
+  const seenChallengeIds = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (!stateReady) return
+    const battles = state.battles ?? []
+    if (seenChallengeIds.current === null) {
+      seenChallengeIds.current = new Set(battles.map(b => b.id))
+      return
+    }
+    const fresh = battles.some(b => b.status === 'inviting' && !seenChallengeIds.current!.has(b.id))
+    for (const battle of battles) seenChallengeIds.current.add(battle.id)
+    if (fresh) setStageSound('boom', true)
+  }, [state.battles, stateReady])
+
 
   const theme = useMemo(() => getTheme(state.themeId), [state.themeId])
   const christmas = theme.id === 'gauss-fusion-christmas'
@@ -509,6 +531,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </div>
       </div>
+      {!partyMusic.showingVideo && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
+        songTitle={battleSong ? `${battleSong.artist} • ${battleSong.title}` : 'Same song challenge'} />}
       {afterPartyId && <AfterPartyStage key={afterPartyId} session={afterPartyId} viewerId={viewerId}
         interval={partyMusic.party?.overlayInterval ?? 120} command={partyMusic.party?.overlay} paused={!!partyMusic.encore} />}
       {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}
