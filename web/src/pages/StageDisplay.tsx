@@ -318,6 +318,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const resultVisible = Boolean(resultId && resultId !== expiredResultId)
   const resultReady = revealDelay === 0 || readyResultId === resultId
   const battleBars = performingBattle ?? (showResult && !resultReady ? showResult.battle : undefined)
+  const portraitBattle = performingBattle ?? (showResult ? showResult.battle : undefined)
   const bridge = getStageBridge()!
   const { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } = state.audioLevels
   const [idleLabel, setIdleLabel] = useState<string | null>(null)
@@ -560,7 +561,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </div>
       </div>
-      {state.isPlaying && performingBattle && <BattleSingers battle={performingBattle} />}
+      {portraitBattle && <BattleSingers key={portraitBattle.id} battle={portraitBattle} resultVisible={resultVisible} />}
       {canShowBattle && <AnimatePresence mode="wait">
         {showingBattleInvite && stageBattle && <motion.div key={`${stageBattle.id}-${battlePhase === 'position' ? 'position' : 'battle'}`}
           className="pointer-events-none absolute inset-0 z-[65]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
