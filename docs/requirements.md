@@ -243,3 +243,7 @@ The host selects from a fixed list of themes (e.g., 70s, Christmas, New-year). T
 - If Tonight’s Leaderboard does not fit on screen, it pauses for two seconds, scrolls at a steady 36 pixels per second, and fades out as soon as the last row is fully in view. A list that fits stays still for five seconds before fading. This applies to the automatic, manual, and full-screen leaderboard.
 - Party catalog rows may include `listenBrainzListenerCount` (nonnegative `Edm.Int64`), `listenBrainzRecordingMbid` (string), and `listenBrainzFetchedAt` (UTC ISO 8601 string). Host and artist views receive the same star rating through the party catalog response; live queue and playback messages do not carry the count.
 
+
+## Automatic next-singer notices
+
+When the host starts a karaoke performance, the first waiting singer automatically receives the existing Get Ready notice on their phone, including optional vibration. For a confirmed battle, both upcoming singers receive it. The singer can dismiss the notice; the host still starts the next song manually. During the last 20 seconds of the current song, the Stage displays a subtle Up next name card at the bottom of the screen, based on actual playback timing. It does not cover the lyrics or score bars, and disappears when playback stops or the next song starts. This does not automatically start playback.

@@ -42,6 +42,8 @@ export type QueueEntry = {
   singerDeviceId?: string
   canNotify?: boolean
   readyToken?: string
+  readyNotified?: boolean
+  readyAcknowledged?: boolean
   status: QueueEntryStatus
   createdAt: string
 }

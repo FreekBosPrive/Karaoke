@@ -358,13 +358,17 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     }
   }, [bridge, idleEnabled, stageIdle])
   const [event, setEvent] = useState<Exclude<StagePlaybackEvent, { type: 'progress' | 'party.progress' }>>()
+  const [songTiming, setSongTiming] = useState<{ entryId: string; position: number; duration: number }>()
   const playback = entryId && event?.entryId === entryId ? event : undefined
 
   useEffect(() => {
     if (!entryId || !youtubeId) return
     const onMessage = ({ data }: MessageEvent<StagePlaybackEvent | StageIdleEvent>) => {
       if (!data || !('entryId' in data) || data.type === 'party.progress' || data.entryId !== entryId) return
-      if (data.type === 'progress') sendPlaybackProgress(data, viewerId)
+      if (data.type === 'progress') {
+        setSongTiming(data)
+        sendPlaybackProgress(data, viewerId)
+      }
       else setEvent(data)
     }
     bridge.addEventListener('message', onMessage)
@@ -374,6 +378,11 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       bridge.postMessage({ type: 'stop' })
     }
   }, [bridge, entryId, viewerId, youtubeId])
+
+  const upcoming = state.queue.find(item => item.status === 'queued')
+  const upcomingBattle = upcoming && state.battles?.find(b => b.status === 'confirmed' && b.singers.some(s => s.entryId === upcoming.id))
+  const upcomingName = upcomingBattle ? upcomingBattle.singers.map(s => s.name).join(' + ') : upcoming?.singerName
+  const showUpcoming = Boolean(entryId && songTiming?.entryId === entryId && Number.isFinite(songTiming.duration) && songTiming.duration > 0 && songTiming.position > 0 && songTiming.duration - songTiming.position <= 20 && songTiming.duration - songTiming.position > 0 && upcomingName)
 
   const ended = playback?.type === 'ended'
   const welcomeVisible = playback?.type !== 'ready' && !partyMusic.showingVideo
@@ -402,6 +411,16 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           <div className="text-sm tabular-nums">{leader.score} points</div>
         </div>
       )}
+      <AnimatePresence>
+        {showUpcoming && !partyMusic.active && (
+          <motion.div key={`${entryId}-upcoming`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="pointer-events-none absolute bottom-8 left-1/2 z-[65] max-w-[60%] -translate-x-1/2 rounded-xl bg-black/75 px-6 py-3 text-center text-white shadow-lg"
+            aria-label="Up next singer">
+            <div className="text-xs font-semibold uppercase tracking-widest text-white/70">Up next</div>
+            <div className="truncate text-xl font-bold">{upcomingName}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {playback?.type === 'error' && (
         <div role="status" className="stage-playback-error absolute bottom-8 left-4 z-50 text-center text-lg text-white">
           {playback.message} Ask the host to stop the song and start another one.

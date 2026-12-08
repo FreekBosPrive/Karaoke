@@ -248,15 +248,15 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       if (!entry) return state
       const battle = state.battles?.find(item => item.status === 'confirmed' && item.singers.some(singer => singer.entryId === entry.id))
       const entries = new Set(battle?.singers.map(singer => singer.entryId) ?? [entry.id])
-      const needsUpdate = (item: QueueEntry) => entries.has(item.id) && item.status === 'queued' && item.singerDeviceId && Boolean(item.readyToken) !== action.ready
+      const needsUpdate = (item: QueueEntry) => entries.has(item.id) && item.status === 'queued' && item.singerDeviceId && (action.ready || Boolean(item.readyToken) || item.readyNotified || item.readyAcknowledged)
       if (!state.queue.some(needsUpdate)) return state
-      return { ...state, queue: state.queue.map(item => needsUpdate(item) ? { ...item, readyToken: action.ready ? uuid() : undefined } : item) }
+      return { ...state, queue: state.queue.map(item => needsUpdate(item) ? { ...item, readyToken: action.ready ? uuid() : undefined, readyNotified: action.ready, readyAcknowledged: false } : item) }
     }
 
     case 'queue.dismissReady': {
       const entry = state.queue.find((item) => item.id === action.entryId && item.singerDeviceId === action.deviceId && item.readyToken === action.readyToken)
       if (!entry) return state
-      return { ...state, queue: state.queue.map((item) => item === entry ? { ...item, readyToken: undefined } : item) }
+      return { ...state, queue: state.queue.map((item) => item === entry ? { ...item, readyToken: undefined, readyNotified: true, readyAcknowledged: true } : item) }
     }
 
     case 'playback.startNext':
@@ -272,11 +272,17 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         b.singers.every(s => ready.queue.some(item => item.id === s.entryId && item.status === 'queued')))
       const partnerId = confirmed?.singers.find(s => s.entryId !== selected.id)?.entryId
       const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? startBattle(b) : b) : cancelPendingBattles(ready, selected.id)
+      // Notify the next queued singer(s) automatically as soon as playback starts.
+      // Existing notices are preserved, so manually acknowledged notices do not flash again.
+      const remainingQueue = ready.queue.filter(item => item.id !== partnerId && item.id !== selected.id)
+      const upcoming = remainingQueue.find(item => item.status === 'queued')
+      const upcomingBattle = upcoming && nextBattles?.find(b => b.status === 'confirmed' && b.singers.some(s => s.entryId === upcoming.id))
+      const upcomingIds = new Set(upcomingBattle?.singers.map(s => s.entryId) ?? (upcoming ? [upcoming.id] : []))
 
       return {
         ...ready,
         battles: nextBattles,
-        queue: ready.queue.filter(item => item.id !== partnerId).map(item => item.id === selected.id ? { ...item, status: 'playing', readyToken: undefined } : item),
+        queue: ready.queue.filter(item => item.id !== partnerId).map(item => item.id === selected.id ? { ...item, status: 'playing', readyToken: undefined, readyNotified: false, readyAcknowledged: false } : upcomingIds.has(item.id) && item.singerDeviceId && !item.readyNotified ? { ...item, readyToken: uuid(), readyNotified: true, readyAcknowledged: false } : item),
         nowPlayingEntryId: selected.id,
         isPlaying: true,
         score: 0,
