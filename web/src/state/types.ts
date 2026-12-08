@@ -83,6 +83,7 @@ export type KaraokeState = {
   queue: QueueEntry[]
   battles?: Battle[]
   battleFighters?: Record<string, Fighter>
+  battleGuests?: Record<string, string>
   history: HistoryEntry[]
   nowPlayingEntryId: string | null
   isPlaying: boolean
@@ -108,7 +109,7 @@ export const REACTIONS: Array<{ key: ReactionEmoji; emoji: string; weight: numbe
 ]
 
 export type KaraokeAction =
-  | { type: 'battle.setFighter'; deviceId: string; fighter: Fighter }
+  | { type: 'battle.setFighter'; deviceId: string; fighter: Fighter; guestId?: string }
   | { type: 'battle.respond'; battleId: string; deviceId: string; choice: BattleChoice }
   | { type: 'battle.handoff'; battleId: string; singer: 0 | 1 }
   | { type: 'battle.challenge'; entryId: string; deviceId: string; singerName: string }

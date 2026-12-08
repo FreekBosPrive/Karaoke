@@ -3,8 +3,18 @@ import { battleQueueRows, finishBattle, handoffBattle, proposeBattle, respondToB
 import { nowIso, uuid } from './util'
 import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
+import { getGuest } from './guests'
+import type { BattleSinger } from './battle'
 
 export const STORAGE_KEY = 'karaoke.state.v1'
+
+function battleSinger(state: KaraokeState, entry: Pick<QueueEntry, 'id' | 'singerName'>, deviceId: string): BattleSinger {
+  const guestId = getGuest(state.battleGuests?.[deviceId])?.id
+  return {
+    entryId: entry.id, deviceId, name: entry.singerName, fighter: state.battleFighters?.[deviceId] ?? 'male',
+    ...(guestId ? { guestId } : {}),
+  }
+}
 
 export function createDefaultState(): KaraokeState {
   return {
@@ -149,7 +159,11 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
     }
     case 'battle.setFighter': {
       if (!action.deviceId || (action.fighter !== 'male' && action.fighter !== 'female')) return state
-      return { ...state, battleFighters: { ...state.battleFighters, [action.deviceId]: action.fighter } }
+      const guest = getGuest(action.guestId)
+      const battleGuests = { ...state.battleGuests }
+      if (guest) battleGuests[action.deviceId] = guest.id
+      else delete battleGuests[action.deviceId]
+      return { ...state, battleGuests, battleFighters: { ...state.battleFighters, [action.deviceId]: guest?.fighter ?? action.fighter } }
     }
     case 'battle.respond': {
       const battle = state.battles?.find(item => item.id === action.battleId)
@@ -168,10 +182,8 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         singerName: action.singerName.trim().slice(0, 80), singerDeviceId: action.deviceId,
         status: 'queued' as const, createdAt: nowIso(),
       }
-      const fighter = (deviceId: string) => state.battleFighters?.[deviceId] ?? 'male'
       const battle = proposeBattle(uuid(), target.songId,
-        { entryId: target.id, deviceId: target.singerDeviceId, name: target.singerName, fighter: fighter(target.singerDeviceId) },
-        { entryId: challengerEntry.id, deviceId: action.deviceId, name: challengerEntry.singerName, fighter: fighter(action.deviceId) })
+        battleSinger(state, target, target.singerDeviceId), battleSinger(state, challengerEntry, action.deviceId))
       if (!battle) return state
       return { ...state, queue: fairQueueInsert(state.queue, challengerEntry), battles: [...battles, battle] }
     }
@@ -199,10 +211,8 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         item.songId === entry.songId && item.singerDeviceId !== entry.singerDeviceId &&
         !excluded.has(item.id))
       if (!first) return { ...state, queue }
-      const fighter = (item: QueueEntry) => state.battleFighters?.[item.singerDeviceId ?? ''] ?? 'male'
       const battle = proposeBattle(uuid(), first.songId,
-        { entryId: first.id, deviceId: first.singerDeviceId!, name: first.singerName, fighter: fighter(first) },
-        { entryId: entry.id, deviceId: entry.singerDeviceId!, name: entry.singerName, fighter: fighter(entry) })
+        battleSinger(state, first, first.singerDeviceId!), battleSinger(state, entry, entry.singerDeviceId))
       return { ...state, queue, battles: battle ? [...battles, battle] : battles }
     }
 
