@@ -93,8 +93,13 @@ function selectPlaylist(state, playlistId) {
 
 function enqueuePartyVideo(state, entry) {
   if (!state.playlistId || !entry || typeof entry.id !== 'string' || !entry.id || typeof entry.videoId !== 'string' || !entry.videoId) return state
-  if (state.queue.length >= 100 || state.queue.some(item => item.id === entry.id || item.videoId === entry.videoId)) return state
-  return { ...state, queue: [...state.queue, { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '', ...(entry.song ? { song: entry.song } : {}) }] }
+  if (state.queue.length >= 100 || (state.playedVideoIds || []).includes(entry.videoId) || state.queue.some(item => item.id === entry.id || item.videoId === entry.videoId)) return state
+  const item = { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '', ...(entry.song ? { song: entry.song } : {}) }
+  const autoIndex = state.queue.findIndex(queued => queued.requestedBy === 'Auto DJ' && queued.id !== state.nowPlayingId)
+  const queue = [...state.queue]
+  if (item.requestedBy !== 'Auto DJ' && autoIndex >= 0) queue.splice(autoIndex, 0, item)
+  else queue.push(item)
+  return { ...state, queue }
 }
 
 function canRequestPartySongs(state, playlistId) {
@@ -103,7 +108,7 @@ function canRequestPartySongs(state, playlistId) {
 
 function requestPartySong(state, playlistId, videoId, deviceId, requestedBy, song) {
   if (!canRequestPartySongs(state, playlistId) || state.queue.length >= 100 ||
-      state.queue.some(item => item.videoId === videoId) || state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
+      (state.playedVideoIds || []).includes(videoId) || state.queue.some(item => item.videoId === videoId) || state.queue.filter(item => item.deviceId === deviceId).length >= 2) return state
   return { ...state, queue: [...state.queue, { id: randomUUID(), videoId, deviceId, requestedBy, ...(song ? { song } : {}) }] }
 }
 
