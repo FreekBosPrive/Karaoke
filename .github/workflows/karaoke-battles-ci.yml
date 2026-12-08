@@ -30,6 +30,8 @@ jobs:
         run: node --experimental-strip-types --test web/src/state/battle.test.ts
       - name: Test battle singer portraits
         run: node --test web/src/components/BattleSingers.test.js
+      - name: Test party mode activation
+        run: node --experimental-strip-types --test web/src/app/activatePartyMode.test.ts
       - name: Install backend dependencies
         run: npm ci --omit=dev --prefix web/api
       - name: Run backend tests
