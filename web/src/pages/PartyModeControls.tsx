@@ -162,6 +162,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
               <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} className="ml-2 rounded-lg bg-black/40 px-2 py-1" />
             </label>
             {onlineStatus && <p role="status">{onlineStatus}</p>}
+            {catalogStatus && <p role="status">{catalogStatus}</p>}
             <ul className="max-h-56 space-y-1 overflow-y-auto">
               {[...onlineSongs, ...songs.filter(song => !onlineSongs.some(online => online.videoId === song.videoId))].filter(song => `${song.artist} ${song.title}`.toLowerCase().includes(search.trim().toLowerCase())).map(song => <li key={song.videoId} className="flex items-center justify-between gap-2">
                 <span>{song.artist} — {song.title}</span>
