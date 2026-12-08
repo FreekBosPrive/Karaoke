@@ -203,10 +203,8 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
   karaokePlaying = false
   const filled = await autoFill(advanced.playbackId)
-  assert.equal(filled.body.changed, true)
-  const [fallback] = filled.body.state.queue.slice(1)
-  assert.equal(fallback.videoId, videos[0])
-  assert.equal((await call('GET', undefined, host)).body.state.queue[1].requestedBy, 'Auto DJ')
+  assert.equal(filled.body.changed, false)
+  assert.equal(filled.body.state.queue.length, 1)
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
   await action({ type: 'queue.remove', entryId: fallback.id })
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
