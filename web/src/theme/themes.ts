@@ -26,7 +26,7 @@ export const THEMES: KaraokeTheme[] = [
   {
     id: 'gauss-fusion-christmas',
     name: 'Gauss Fusion Christmas',
-    singerScoreStyle: 'whiteout',
+    singerScoreStyle: 'afterburn',
     appBackgroundCss:
       'radial-gradient(1100px circle at 10% 0%, #233d35 0%, transparent 65%), radial-gradient(900px circle at 95% 15%, #1c2158 0%, transparent 60%), linear-gradient(180deg, #101430 0%, #151b40 45%, #0b1025 100%)',
     welcomeImageUrl: '/images/christmas-gfg-background.png',
