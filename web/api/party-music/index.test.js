@@ -259,7 +259,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal((await action({ ...setLimit, seconds: 300 })).status, 200)
   assert.equal((await onlineRequest()).status, 200)
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body.queuedSongs,
-    [{ videoId: 'notinlist01', title: 'Online track', artist: 'Online artist', durationSeconds: 300 }])
+    [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }, { videoId: 'notinlist01', title: 'Online track', artist: 'Online artist', durationSeconds: 300 }])
   await action({ type: 'playback.stop' })
   assert.equal((await autoFill(autoAdvance.body.state.playbackId)).body.changed, false)
   assert.equal((await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: encore.playbackId })).body.changed, false)
