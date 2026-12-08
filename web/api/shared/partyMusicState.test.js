@@ -149,12 +149,19 @@ test('guest requests allow repeated songs but require the current playlist and l
   }
 })
 
-test('switching directly between party modes does not interrupt an active music video', () => {
+test('switching to after-party replaces old Auto DJ music and keeps guest requests', () => {
   let state = setModeEnabled(setModeEnabled(createPartyMusicState(), 'pre-party', true), 'after-party', true)
   state = selectPlaylist(changeMode(state, 'pre-party'), 'seventies')
-  state = startNextPartyVideo(enqueuePartyVideo(state, { id: 'song', videoId: 'abcdefghijk' }))
+  state = startNextPartyVideo(enqueuePartyVideo(state, { id: 'song', videoId: 'abcdefghijk', requestedBy: 'Auto DJ' }))
+  state = enqueuePartyVideo(state, { id: 'guest', videoId: 'bcdefghijkl', requestedBy: 'Guest' })
+  state = enqueuePartyVideo(state, { id: 'auto', videoId: 'cdefghijklm', requestedBy: 'Auto DJ' })
+  state = { ...state, queue: [...state.queue, { id: 'guest-dj', videoId: 'defghijklmn', requestedBy: 'Auto DJ', deviceId: 'phone' }] }
   const after = changeMode(state, 'after-party')
-  assert.equal(after.playbackId, state.playbackId)
+  assert.equal(after.playbackId, null)
+  assert.equal(after.nowPlayingId, null)
+  assert.equal(after.afterPartyNeedsOpening, true)
+  assert.equal(normalizePartyMusicState(after).afterPartyNeedsOpening, true)
+  assert.deepEqual(after.queue.map(entry => entry.id), ['guest', 'guest-dj'])
   assert.ok(after.afterPartyId)
   assert.equal(changeMode(after, 'karaoke').playbackId, null)
 })

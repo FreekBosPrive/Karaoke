@@ -22,6 +22,58 @@ test('Auto DJ online fallback requires both the curated artist and title', async
   assert.equal(none, null)
 })
 
+test('after-party opens with a curated banger instead of resuming pre-party music', async () => {
+  let row
+  let karaokePlaying = false
+  let catalogAvailable = true
+  const table = {
+    async getEntity() {
+      if (!row) throw Object.assign(new Error('not found'), { statusCode: 404 })
+      return row
+    },
+    async createEntity(entity) { row = { ...entity, etag: '1' } },
+    async updateEntity(entity, _, { etag }) {
+      assert.equal(etag, row.etag)
+      row = { ...entity, etag: String(entity.revision) }
+    },
+  }
+  const deps = {
+    getTable: async () => table,
+    listSongs: async () => catalogAvailable ? [{ videoId: 'banger00001', artist: 'Gala', title: 'Freed from Desire' }] : [],
+    searchOnline: async () => ({ songs: [] }),
+    readKaraoke: async () => ({ isPlaying: karaokePlaying }),
+  }
+  const headers = { 'x-ms-client-principal': Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails: process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de' })).toString('base64') }
+  const action = async body => {
+    const context = { log: { error: error => { throw error } } }
+    await handler.handlePartyMusic(context, { method: 'POST', headers, body }, deps)
+    return { status: context.res.status, body: JSON.parse(context.res.body) }
+  }
+  await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: true })
+  await action({ type: 'mode.setEnabled', mode: 'after-party', enabled: true })
+  await action({ type: 'mode.set', mode: 'pre-party' })
+  await action({ type: 'playlist.select', playlistId: 'seventies' })
+  await action({ type: 'queue.enqueue', entryId: 'pre', videoId: 'preparty001', requestedBy: 'Auto DJ' })
+  await action({ type: 'playback.startNext' })
+  await action({ type: 'queue.enqueue', entryId: 'guest', videoId: 'guestsong01', requestedBy: 'Guest' })
+  await action({ type: 'mode.set', mode: 'karaoke' })
+  const after = await action({ type: 'mode.set', mode: 'after-party' })
+  assert.deepEqual(after.body.state.queue.map(entry => entry.id), ['guest'])
+  karaokePlaying = true
+  assert.equal((await action({ type: 'playback.startNext' })).body.error, 'karaoke_still_playing')
+  karaokePlaying = false
+  catalogAvailable = false
+  assert.equal((await action({ type: 'playback.startNext' })).body.error, 'after_party_opener_unavailable')
+  catalogAvailable = true
+  const started = (await action({ type: 'playback.startNext' })).body.state
+  assert.equal(started.queue[0].videoId, 'banger00001')
+  assert.equal(started.queue[0].requestedBy, 'Auto DJ')
+  assert.equal(started.queue[1].id, 'guest')
+  assert.equal(started.nowPlayingId, started.queue[0].id)
+  assert.equal(started.afterPartyNeedsOpening, false)
+  assert.equal((await action({ type: 'playback.startNext' })).body.changed, false)
+})
+
 test('only agreed modes can be selected', () => {
   const valid = handler.transition({ type: 'mode.set', mode: 'after-party' })
   assert.equal(typeof valid, 'function')
@@ -296,7 +348,9 @@ test('host, guest, and leased Stage share only party state and disabling returns
     await action({ type: 'mode.set', mode })
     const start = { type: 'playback.startNext' }
     karaokePlaying = true
-    assert.equal((await action(start)).body.changed, false)
+    const blocked = await action(start)
+    if (mode === 'after-party') assert.equal(blocked.body.error, 'karaoke_still_playing')
+    else assert.equal(blocked.body.changed, false)
     karaokePlaying = false
     const started = (await action(start)).body.state
     assert.equal(started.queue.length, 1)

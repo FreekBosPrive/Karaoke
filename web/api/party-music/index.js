@@ -250,6 +250,22 @@ async function handlePartyMusic(context, req, {
     const table = await getTable()
     if (['playback.startNext', 'playback.skip'].includes(req.body.type)) {
       const { state } = await readPartyMusic(table)
+      if (req.body.type === 'playback.startNext' && state.mode === MODES.AFTER_PARTY && state.afterPartyNeedsOpening && !state.playbackId && !state.encore && !state.spotifyTakeover) {
+        if ((await readKaraoke()).isPlaying) { reply(409, { error: 'karaoke_still_playing' }); return }
+        const song = state.playlistId && await chooseAutoDjSong(MODES.AFTER_PARTY, state, table, listSongs, searchOnline)
+        if (!song) { reply(409, { error: 'after_party_opener_unavailable' }); return }
+        if ((await readKaraoke()).isPlaying) { reply(409, { error: 'karaoke_still_playing' }); return }
+        const session = state.afterPartyId
+        const entry = { id: randomUUID(), videoId: song.videoId, requestedBy: 'Auto DJ', song }
+        const result = await changePartyMusic(table, latest => {
+          if (latest.mode !== MODES.AFTER_PARTY || latest.afterPartyId !== session || !latest.afterPartyNeedsOpening || latest.playbackId || latest.encore || latest.spotifyTakeover ||
+              latest.playlistId !== state.playlistId || latest.queue.some(item => item.videoId === song.videoId) || latest.playedVideoIds.includes(song.videoId)) return latest
+          return startNextPartyVideo({ ...latest, queue: [entry, ...latest.queue] })
+        })
+        if (!result) { reply(503, { error: 'party_music_busy' }); return }
+        reply(200, { state: result.state, revision: result.revision, changed: result.changed })
+        return
+      }
       const { playlistId, mode } = state
       const playbackId = req.body.playbackId ?? null
       const needsAutoDJ = latest => latest.mode === mode && guestOpen(latest) &&

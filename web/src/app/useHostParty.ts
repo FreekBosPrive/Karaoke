@@ -58,7 +58,11 @@ export function useHostParty() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(action),
       })
-      if (!response.ok) throw new Error('Party mode change rejected')
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as { error?: string }
+        throw new Error(body.error === 'after_party_opener_unavailable' ? 'Couldn’t find an after-party opening song. Try Next again or choose a song manually.' :
+          body.error === 'karaoke_still_playing' ? 'Finish the karaoke performance before starting the after-party music.' : 'Party mode change rejected')
+      }
       const next = await response.json() as PartyMusicResponse
       setData(current => !current || next.revision >= current.revision ? next : current)
       if (action.type === 'mode.set' && next.state.mode !== action.mode) {
