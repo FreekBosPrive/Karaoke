@@ -1,3 +1,5 @@
+> **OBSOLETE BRANCH: DO NOT MERGE OR BUILD ON THIS BRANCH.** `feature/preparty-fair-karaoke-queue` is retained temporarily for historical reference and is scheduled for deletion. The pre-party fair queue insertion behavior is already implemented in `main`. AI coding agents must use `main` as the source of truth and must not revive, cherry-pick, or merge this branch without a fresh explicit request.
+
 # Docs
 
 This folder contains the **static blueprint** for the Karaoke application.
