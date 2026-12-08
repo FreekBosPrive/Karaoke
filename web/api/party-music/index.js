@@ -1,6 +1,7 @@
 'use strict'
 
 const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
+const { randomUUID } = require('node:crypto')
 const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   validKaraokeSchedule, resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
@@ -217,7 +218,26 @@ async function handlePartyMusic(context, req, {
     }
     if (!apply) { reply(400, { error: 'invalid_action' }); return }
     if (advance && !await ownsStage(req.body.viewerId)) { reply(403, { error: 'stage_only' }); return }
-    const result = await changePartyMusic(await getTable(), apply)
+    const table = await getTable()
+    if (['playback.startNext', 'playback.skip'].includes(req.body.type)) {
+      const { state } = await readPartyMusic(table)
+      const { playlistId, mode } = state
+      const playbackId = req.body.playbackId ?? null
+      const needsAutoDJ = latest => latest.mode === mode && canRequestPartySongs(latest, playlistId) &&
+        !latest.spotifyTakeover && (latest.encore?.playbackId ?? latest.playbackId) === playbackId &&
+        latest.queue.every(entry => entry.id === latest.nowPlayingId)
+      if (needsAutoDJ(state) && !(await readKaraoke()).isPlaying) {
+        const playingVideoId = state.queue.find(entry => entry.id === state.nowPlayingId)?.videoId
+        const choices = (await listSongs(playlistId)).filter(song => song.videoId !== playingVideoId)
+        const song = choices[Math.floor(Math.random() * choices.length)]
+        if (song) {
+          const play = apply
+          const entry = { id: randomUUID(), videoId: song.videoId, requestedBy: 'Auto DJ' }
+          apply = latest => play(needsAutoDJ(latest) ? enqueuePartyVideo(latest, entry) : latest)
+        }
+      }
+    }
+    const result = await changePartyMusic(table, apply)
     if (!result) { reply(503, { error: 'party_music_busy' }); return }
     reply(200, { state: advance ? publicState(result.state) : result.state, revision: result.revision, changed: result.changed })
   } catch (error) {

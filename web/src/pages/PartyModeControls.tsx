@@ -28,6 +28,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
   const nowPlaying = queue.find(entry => entry.id === data?.state.nowPlayingId)
   const pending = queue.filter(entry => entry.id !== data?.state.nowPlayingId)
   const playbackId = data?.state.encore?.playbackId ?? data?.state.playbackId
+  const canAutoPlay = playlist === 'seventies' && data?.state.mode !== 'karaoke' && !data?.state.spotifyTakeover
   const songsById = new Map(songs.map(song => [song.videoId, song]))
   const songLabel = (videoId: string) => {
     const song = songsById.get(videoId) ?? data?.state.queue.find(entry => entry.videoId === videoId)?.song
@@ -81,13 +82,11 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="party-queue-title" className="text-lg font-semibold">Party queue <span className="text-sm font-normal text-white/60">({pending.length} upcoming)</span></h2>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Party playback controls">
-                <button type="button" disabled={controlsLocked || karaokePlaying || !!playbackId || !pending.length}
+                <button type="button" disabled={controlsLocked || karaokePlaying || (!pending.length && !canAutoPlay)}
                   className="rounded-xl bg-emerald-400 px-4 py-2 font-semibold text-black disabled:opacity-40"
-                  onClick={() => void send({ type: 'playback.startNext' })}>Play</button>
+                  onClick={() => void send(playbackId ? { type: 'playback.skip', playbackId } : { type: 'playback.startNext' })}>Next</button>
                 <button type="button" disabled={controlsLocked || !playbackId} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
                   onClick={() => void send({ type: 'playback.stop' })}>Stop</button>
-                <button type="button" disabled={controlsLocked || karaokePlaying || !playbackId || !pending.length} className="rounded-xl bg-black/30 px-4 py-2 disabled:opacity-40"
-                  onClick={() => { if (playbackId) void send({ type: 'playback.skip', playbackId }) }}>Skip</button>
               </div>
             </div>
             {nowPlaying && playbackId && <div className="rounded-lg bg-emerald-400/10 px-3 py-2">
