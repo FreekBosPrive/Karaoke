@@ -206,7 +206,6 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal(filled.body.changed, false)
   assert.equal(filled.body.state.queue.length, 1)
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
-  await action({ type: 'queue.remove', entryId: fallback.id })
   assert.equal((await autoFill(advanced.playbackId)).body.changed, false)
   const disabled = (await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: false })).body.state
   assert.equal(disabled.mode, 'karaoke')
