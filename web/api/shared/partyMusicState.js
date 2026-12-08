@@ -94,7 +94,7 @@ function selectPlaylist(state, playlistId) {
 function enqueuePartyVideo(state, entry) {
   if (!state.playlistId || !entry || typeof entry.id !== 'string' || !entry.id || typeof entry.videoId !== 'string' || !entry.videoId) return state
   if (state.queue.length >= 100 || state.queue.some(item => item.id === entry.id || item.videoId === entry.videoId)) return state
-  return { ...state, queue: [...state.queue, { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '' }] }
+  return { ...state, queue: [...state.queue, { id: entry.id, videoId: entry.videoId, requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : '', ...(entry.song ? { song: entry.song } : {}) }] }
 }
 
 function canRequestPartySongs(state, playlistId) {
