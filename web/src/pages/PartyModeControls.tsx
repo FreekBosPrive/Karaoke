@@ -166,7 +166,7 @@ export function PartyModeControls({ mode }: { mode: OptionalMode }) {
             <ul className="max-h-56 space-y-1 overflow-y-auto">
               {[...onlineSongs, ...songs.filter(song => !onlineSongs.some(online => online.videoId === song.videoId))].filter(song => `${song.artist} ${song.title}`.toLowerCase().includes(search.trim().toLowerCase())).map(song => <li key={song.videoId} className="flex items-center justify-between gap-2">
                 <span>{song.artist} — {song.title}</span>
-                <button type="button" disabled={controlsLocked || data.state.queue.some(entry => entry.videoId === song.videoId)} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
+                <button type="button" disabled={controlsLocked} className="rounded-lg bg-white/10 px-3 py-1 disabled:opacity-40"
                   onClick={() => 'proof' in song ? void fetch('/api/party-music', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'queue.hostRequest', videoId: song.videoId, proof: song.proof }) }).then(response => { if (!response.ok) setOnlineStatus('Could not queue song') }) : void send({ type: 'queue.enqueue', entryId: uuid(), videoId: song.videoId })}>Queue</button>
               </li>)}
             </ul>

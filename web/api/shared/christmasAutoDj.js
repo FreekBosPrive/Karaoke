@@ -7,9 +7,11 @@ const playlists = {
   'after-party': parse("Gala|Freed from Desire\nSNAP!|Rhythm Is a Dancer\nDaft Punk|One More Time\nDaft Punk|Get Lucky\nABBA|Dancing Queen\nABBA|Gimme! Gimme! Gimme! (A Man After Midnight)\nAvicii|Wake Me Up\nAvicii|Levels\nStromae|Alors on danse\nBlack Eyed Peas|I Gotta Feeling\nGigi D'Agostino|L'Amour Toujours\nCorona|The Rhythm of the Night\nHaddaway|What Is Love\nCulture Beat|Mr. Vain\n2 Unlimited|No Limit\nEiffel 65|Blue (Da Ba Dee)\nVengaboys|We Like to Party!\nVengaboys|Boom, Boom, Boom, Boom!!\nAlice Deejay|Better Off Alone\nDarude|Sandstorm\nModjo|Lady (Hear Me Tonight)\nBob Sinclar|World, Hold On\nDavid Guetta|Titanium\nCalvin Harris|Feel So Close\nSwedish House Mafia|Don't You Worry Child\nThe Weeknd|Blinding Lights\nDua Lipa|Don't Start Now\nDua Lipa|Levitating\nBruno Mars|Uptown Funk\nMark Ronson|Uptown Funk\nMichael Jackson|Billie Jean\nMichael Jackson|Don't Stop 'Til You Get Enough\nWhitney Houston|I Wanna Dance with Somebody\nGloria Gaynor|I Will Survive\nEarth, Wind & Fire|Boogie Wonderland\nBee Gees|Stayin' Alive\nQueen|Don't Stop Me Now\nBon Jovi|Livin' on a Prayer\nThe Killers|Mr. Brightside\nKings of Leon|Sex on Fire\nNena|99 Luftballons\nPeter Schilling|Major Tom (Völlig losgelöst)\nDie Ärzte|Westerland\nSportfreunde Stiller|Ein Kompliment\nRaffaella Carrà|A far l'amore comincia tu\nRigheira|Vamos a la playa\nManu Chao|Me Gustas Tu\nLos del Río|Macarena\nKool & The Gang|Celebration\nWham!|Wake Me Up Before You Go-Go"),
 }
 const normalize = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const matchesPreference = (song, preference) => Boolean(normalize(song?.artist) && normalize(song?.title)) &&
+  normalize(song.artist) === normalize(preference.artist) && normalize(song.title) === normalize(preference.title)
 function curatedChoices(mode, catalog, excluded = []) {
   const wanted = new Set((playlists[mode] || []).map(song => normalize(song.artist) + ':' + normalize(song.title)))
   const blocked = new Set(excluded)
   return catalog.filter(song => wanted.has(normalize(song.artist) + ':' + normalize(song.title)) && !blocked.has(song.videoId))
 }
-module.exports = { playlists, curatedChoices }
+module.exports = { playlists, curatedChoices, matchesPreference }

@@ -2,7 +2,7 @@
 
 const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
 const { randomUUID } = require('node:crypto')
-const { curatedChoices, playlists } = require('../shared/christmasAutoDj')
+const { curatedChoices, playlists, matchesPreference } = require('../shared/christmasAutoDj')
 const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   validKaraokeSchedule, resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
@@ -100,8 +100,7 @@ async function chooseAutoDjSong(mode, state, table, listSongs, searchOnline) {
   for (const preference of preferences) {
     try {
       const result = await searchOnline(`${preference.artist} ${preference.title}`, table, state.maxOnlineVideoSeconds, { loadCatalog: async () => [] })
-      const match = result.songs?.find(song => !excluded.has(song.videoId) &&
-        song.artist.toLowerCase() === preference.artist.toLowerCase())
+      const match = result.songs?.find(song => !excluded.has(song.videoId) && matchesPreference(song, preference))
       if (match) return match
     } catch { /* Try another curated title when a provider is unavailable. */ }
   }
@@ -278,3 +277,4 @@ module.exports = (context, req) => handlePartyMusic(context, req)
 module.exports.handlePartyMusic = handlePartyMusic
 module.exports.isHost = isHost
 module.exports.transition = transition
+module.exports.chooseAutoDjSong = chooseAutoDjSong

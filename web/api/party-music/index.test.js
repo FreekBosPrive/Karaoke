@@ -5,6 +5,23 @@ const assert = require('node:assert/strict')
 const handler = require('./index')
 const { createPartyMusicState } = require('../shared/partyMusicState')
 
+test('Auto DJ online fallback requires both the curated artist and title', async () => {
+  const state = { ...createPartyMusicState(), playlistId: 'seventies' }
+  let queries = 0
+  const choice = await handler.chooseAutoDjSong('pre-party', state, {}, async () => [], async query => {
+    queries++
+    if (query !== 'José Feliciano Feliz Navidad') return { songs: [] }
+    return { songs: [
+      { videoId: 'wrong000001', artist: 'José Feliciano', title: 'Another Song' },
+      { videoId: 'right000001', artist: 'Jose Feliciano', title: 'Feliz Navidad' },
+    ] }
+  })
+  assert.equal(choice.videoId, 'right000001')
+  assert.ok(queries > 0)
+  const none = await handler.chooseAutoDjSong('pre-party', state, {}, async () => [], async query => ({ songs: query === 'Toto Africa' ? [{ videoId: 'wrong000001', artist: 'Toto', title: 'Hold the Line' }] : [] }))
+  assert.equal(none, null)
+})
+
 test('only agreed modes can be selected', () => {
   const valid = handler.transition({ type: 'mode.set', mode: 'after-party' })
   assert.equal(typeof valid, 'function')
@@ -245,8 +262,10 @@ test('host, guest, and leased Stage share only party state and disabling returns
   const autoAdvance = await call('POST', { type: 'playback.advance', viewerId: 'leased_stage', playbackId: resume.body.state.playbackId })
   assert.equal(autoAdvance.body.state.queue[0].videoId, 'djcurated01')
   assert.equal(autoAdvance.body.state.nowPlayingId, autoAdvance.body.state.queue[0].id)
-  assert.equal((await request(videos[0])).status, 409)
-  assert.equal((await request(videos[1])).status, 409)
+  assert.equal((await request(videos[0])).status, 200)
+  assert.equal((await request(videos[1])).status, 200)
+  const repeated = (await call('GET', undefined, host)).body.state.queue.filter(entry => entry.deviceId === 'phone')
+  for (const entry of repeated) await action({ type: 'queue.remove', entryId: entry.id })
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body,
     { mode: 'after-party', open: true, queuedVideoIds: ['djcurated01'], nowPlayingVideoId: 'djcurated01', queuedSongs: [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] })
   assert.equal((await call('GET', undefined, host)).body.state.queue[0].requestedBy, 'Auto DJ')

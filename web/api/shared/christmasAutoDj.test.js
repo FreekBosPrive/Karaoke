@@ -28,10 +28,13 @@ test('played videos survive mode changes and storage normalization, reset clears
   assert.deepEqual(resetPartyMusic(started).playedVideoIds, [])
 })
 
-test('manual queue entries precede pending Auto DJ and played songs cannot be requeued', () => {
+test('manual queue entries precede pending Auto DJ and only Auto DJ is prevented from repeating', () => {
   const { enqueuePartyVideo } = require('./partyMusicState')
   const state = { ...createPartyMusicState(), playlistId: 'seventies', playedVideoIds: ['abcdefghijk'], queue: [{ id: 'auto', videoId: 'lmnopqrstuv', requestedBy: 'Auto DJ' }] }
   const next = enqueuePartyVideo(state, { id: 'manual', videoId: 'zzzzzzzzzzz', requestedBy: 'Host' })
   assert.deepEqual(next.queue.map(entry => entry.id), ['manual', 'auto'])
-  assert.equal(enqueuePartyVideo(next, { id: 'repeat', videoId: 'abcdefghijk' }), next)
+  assert.equal(enqueuePartyVideo(next, { id: 'repeat', videoId: 'abcdefghijk', requestedBy: 'Host' }).queue.length, 3)
+  assert.equal(enqueuePartyVideo(next, { id: 'repeat', videoId: 'abcdefghijk', requestedBy: 'Auto DJ' }), next)
+  assert.equal(enqueuePartyVideo(next, { id: 'repeat', videoId: 'lmnopqrstuv', requestedBy: 'Auto DJ' }), next)
+  assert.equal(enqueuePartyVideo(next, { id: 'manual', videoId: 'abcdefghijk', requestedBy: 'Host' }), next)
 })
