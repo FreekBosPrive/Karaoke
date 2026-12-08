@@ -56,15 +56,17 @@ function normalizePartyMusicState(value) {
     ...(playbackId && typeof value.crossfadeFromId === 'string' ? { crossfadeFromId: value.crossfadeFromId } : {}),
     spotifyTakeover: mode !== MODES.KARAOKE && value.spotifyTakeover === true,
     ...(Number.isInteger(value.overlayInterval) ? { overlayInterval: value.overlayInterval } : {}),
-    ...(mode === MODES.AFTER_PARTY ? { afterPartyId: value.afterPartyId || 'legacy', overlay: value.overlay || null, encore: value.encore || null } : {}),
+    ...(mode === MODES.AFTER_PARTY ? { afterPartyId: value.afterPartyId || 'legacy', afterPartyNeedsOpening: value.afterPartyNeedsOpening === true, overlay: value.overlay || null, encore: value.encore || null } : {}),
   }
 }
 
 function changeMode(state, mode) {
   if (!isPartyMode(mode) || state.mode === mode) return state
   if (mode !== MODES.KARAOKE && state.enabledModes?.[mode] !== true) return state
-  const preserveMusic = state.mode !== MODES.KARAOKE && mode !== MODES.KARAOKE
+  const preserveMusic = state.mode !== MODES.KARAOKE && mode !== MODES.KARAOKE && mode !== MODES.AFTER_PARTY
   return { ...state, mode, nowPlayingId: preserveMusic ? state.nowPlayingId : null, playbackId: preserveMusic ? state.playbackId : null,
+    queue: mode === MODES.AFTER_PARTY ? state.queue.filter(entry => entry.requestedBy !== 'Auto DJ' || entry.deviceId) : state.queue,
+    afterPartyNeedsOpening: mode === MODES.AFTER_PARTY, autoQueuedFor: undefined, crossfadeFromId: undefined,
     spotifyTakeover: preserveMusic && state.spotifyTakeover, encore: null, overlay: null, afterPartyId: mode === MODES.AFTER_PARTY ? randomUUID() : null }
 }
 
@@ -75,7 +77,7 @@ function setOverlay(state, kind) {
 function startEncore(state, performance) {
   if (state.mode !== MODES.AFTER_PARTY) return state
   const queue = state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue
-  return { ...state, queue, nowPlayingId: null, playbackId: null, spotifyTakeover: false, encore: { ...performance, playbackId: randomUUID() } }
+  return { ...state, queue, nowPlayingId: null, playbackId: null, spotifyTakeover: false, afterPartyNeedsOpening: false, encore: { ...performance, playbackId: randomUUID() } }
 }
 
 function setModeEnabled(state, mode, enabled) {
@@ -151,7 +153,7 @@ function startPartyEntry(state, entryId) {
   if (state.mode === MODES.KARAOKE || entryId === state.nowPlayingId || !state.queue.some(entry => entry.id === entryId)) return state
   return { ...state, queue: state.nowPlayingId ? state.queue.filter(entry => entry.id !== state.nowPlayingId) : state.queue,
     playedVideoIds: [...new Set([...(state.playedVideoIds || []), state.queue.find(entry => entry.id === entryId).videoId])].slice(-1000),
-    nowPlayingId: entryId, playbackId: randomUUID(), crossfadeFromId: state.encore?.playbackId ?? state.playbackId ?? null,
+    nowPlayingId: entryId, playbackId: randomUUID(), crossfadeFromId: state.encore?.playbackId ?? state.playbackId ?? null, afterPartyNeedsOpening: false,
     encore: null, spotifyTakeover: false }
 }
 
