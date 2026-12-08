@@ -14,6 +14,7 @@ export const guests: readonly Guest[] = [
   { id: 'egor-vezhlev', name: 'Egor Vezhlev', fighter: 'male' },
   { id: 'elizabeth-paine', name: 'Elizabeth Paine', fighter: 'female' },
   { id: 'eoin-hodge', name: 'Eoin Hodge', fighter: 'male' },
+  { id: 'etienne-herrmann', name: 'Etienne Herrmann', fighter: 'male' },
   { id: 'fares-elattab', name: 'Fares Elattab', fighter: 'male' },
   { id: 'filippo-levi', name: 'Filippo Levi', fighter: 'male' },
   { id: 'frank-sauerhofer-rodrigo', name: 'Frank Sauerhöfer Rodrigo', fighter: 'male' },
