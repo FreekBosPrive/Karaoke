@@ -271,4 +271,27 @@ test('host, guest, and leased Stage share only party state and disabling returns
   await action({ type: 'mode.setEnabled', mode: 'pre-party', enabled: true })
   await action({ type: 'mode.set', mode: 'pre-party' })
   assert.equal((await search()).status, 200)
+
+  for (const mode of ['pre-party', 'after-party']) {
+    await action({ type: 'party.reset' })
+    await action({ type: 'mode.setEnabled', mode, enabled: true })
+    await action({ type: 'mode.set', mode })
+    const start = { type: 'playback.startNext' }
+    karaokePlaying = true
+    assert.equal((await action(start)).body.changed, false)
+    karaokePlaying = false
+    const started = (await action(start)).body.state
+    assert.equal(started.queue.length, 1)
+    assert.equal(started.queue[0].requestedBy, 'Auto DJ')
+    assert.equal(started.nowPlayingId, started.queue[0].id)
+
+    const skip = { type: 'playback.skip', playbackId: started.playbackId }
+    const skipped = (await action(skip)).body.state
+    assert.equal(skipped.queue.length, 1)
+    assert.notEqual(skipped.queue[0].videoId, started.queue[0].videoId)
+    assert.equal(skipped.queue[0].requestedBy, 'Auto DJ')
+    assert.equal(skipped.nowPlayingId, skipped.queue[0].id)
+    assert.equal(skipped.crossfadeFromId, started.playbackId)
+    assert.equal((await action(skip)).body.changed, false)
+  }
 })
