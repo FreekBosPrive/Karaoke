@@ -118,9 +118,9 @@ function canAutoQueuePartyVideo(state, playbackId, playlistId) {
     state.queue.length === 1 && state.queue[0].id === state.nowPlayingId
 }
 
-function autoQueuePartyVideo(state, playbackId, playlistId, videoId) {
+function autoQueuePartyVideo(state, playbackId, playlistId, videoId, song) {
   if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) return state
-  const next = enqueuePartyVideo(state, { id: randomUUID(), videoId, requestedBy: 'Auto DJ' })
+  const next = enqueuePartyVideo(state, { id: randomUUID(), videoId, requestedBy: 'Auto DJ', song })
   return next === state ? state : { ...next, autoQueuedFor: playbackId }
 }
 
