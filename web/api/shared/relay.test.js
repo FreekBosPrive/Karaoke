@@ -40,6 +40,28 @@ test('declining an explicit challenge leaves both solo requests queued', () => {
   assert.deepEqual(declined.queue.map(entry => [entry.singerDeviceId, entry.status]), [['first', 'queued'], ['second', 'queued']])
 })
 
+test('a confirmed battle moves, gets ready, and is removed as one host queue item', () => {
+  const { invited } = battleQueue()
+  const [first, second] = invited.queue
+  const battleId = invited.battles[0].id
+  const solo = { ...first, id: 'solo', singerName: 'Solo', singerDeviceId: 'solo' }
+  const separated = { ...invited, queue: [first, solo, second] }
+  const confirmed = ['first', 'second'].reduce((state, deviceId) => reduce(state, { type: 'battle.respond', battleId, deviceId, choice: 'accept' }), separated)
+  const moved = reduce(confirmed, { type: 'queue.reorder', entryId: first.id, targetEntryId: solo.id })
+  assert.deepEqual(moved.queue.map(entry => entry.id), [solo.id, first.id, second.id])
+  const ready = reduce(moved, { type: 'queue.ready', entryId: first.id, ready: true })
+  const [firstReady, secondReady] = ready.queue.slice(1)
+  assert.ok(firstReady.readyToken && secondReady.readyToken)
+  const dismissed = reduce(ready, { type: 'queue.dismissReady', entryId: second.id, deviceId: 'second', readyToken: secondReady.readyToken })
+  assert.equal(dismissed.queue[1].readyToken, firstReady.readyToken)
+  assert.equal(dismissed.queue[2].readyToken, undefined)
+  const withdrawn = reduce(confirmed, { type: 'queue.removeOwn', entryId: second.id, deviceId: 'second' })
+  assert.equal(withdrawn.battles[0].status, 'declined')
+  assert.deepEqual(withdrawn.queue.map(entry => entry.id), [first.id, solo.id])
+  const removed = reduce(confirmed, { type: 'queue.remove', entryId: first.id })
+  assert.deepEqual(removed.queue.map(entry => entry.id), [solo.id])
+})
+
 test('battle reactions follow the handoff and only the winner receives the combined performance', () => {
   const { challenge, invited } = battleQueue()
   const battleId = invited.battles[0].id
@@ -383,4 +405,15 @@ test('62 connections, a 40-tap burst, private presence/Get Ready and snapshot re
   assert.equal(writes, beforePartyTiming)
   assert.deepEqual(publicTiming, [])
   assert.ok(performance.now() - presenceStarted >= 5900, 'artists stay listed until two heartbeats are missed')
+  assert.equal((await act({ type: 'party.reset' }, 'phone-0')).status, 403)
+  const resetOnPhones = artists.slice(0, 2).map(({ client }) => receive(client, message => Boolean(message.state?.eventId)))
+  const reset = await (await act({ type: 'party.reset' })).json()
+  for (const phone of await Promise.all(resetOnPhones)) {
+    assert.equal(phone.state.eventId, reset.state.eventId)
+    assert.deepEqual(phone.state.queue, [])
+    assert.deepEqual(phone.state.battleFighters, {})
+  }
+  const persisted = (await readParty(table)).state
+  assert.equal(persisted.eventId, reset.state.eventId)
+  assert.notEqual(reduce(persisted, { type: 'party.reset' }).eventId, persisted.eventId)
 })

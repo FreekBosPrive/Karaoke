@@ -44,6 +44,28 @@ export function finishBattle(b: Battle): Battle {
   return { ...b, status: 'finished', winner: challenger > defender ? 1 : 0, awardedPoints: defender + challenger }
 }
 
+export function battleQueueRows<Entry extends { id: string; status: string }>(queue: readonly Entry[], battles: readonly Battle[] = []): BattleQueueRow<Entry>[] {
+  const waiting = new Map(queue.filter(entry => entry.status === 'queued').map(entry => [entry.id, entry]))
+  const byEntry = new Map<string, Battle>()
+  for (const battle of battles) {
+    if ((battle.status === 'confirmed' && battle.singers.every(singer => waiting.has(singer.entryId))) || battle.status === 'performing') {
+      for (const singer of battle.singers) byEntry.set(singer.entryId, battle)
+    }
+  }
+  const shown = new Set<string>()
+  return queue.flatMap<BattleQueueRow<Entry>>(entry => {
+    if (entry.status !== 'queued' && entry.status !== 'playing') return []
+    const battle = byEntry.get(entry.id)
+    if (!battle) return [{ id: entry.id, entry }]
+    if (shown.has(battle.id)) return []
+    shown.add(battle.id)
+    const partner = waiting.get(battle.singers.find(singer => singer.entryId !== entry.id)?.entryId ?? '')
+    return [{ id: entry.id, entry, battle, partner }]
+  })
+}
+
+type BattleQueueRow<Entry> = { id: string; entry: Entry; battle?: Battle; partner?: Entry }
+
 /** Find a safe invitation pair without changing queue order or playback. */
 export function findBattlePair(
   queue: ReadonlyArray<{ id: string; songId: string; singerDeviceId?: string; singerName: string; status: string }>,

@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 
 const queueButton = 'min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-xs font-semibold text-white/80 hover:bg-black/40 disabled:opacity-40'
 
-export function SortableQueue<Entry extends { id: string }>({ queue, getLabel, renderRow, onReorder, disabled = false, ...heading }: { queue: Entry[]; getLabel: (entry: Entry) => string; renderRow: (entry: Entry, label: string) => ReactNode; onReorder: (entryId: string, targetEntryId: string) => Promise<void>; disabled?: boolean; "aria-labelledby": string }) {
+export function SortableQueue<Entry extends { id: string }>({ queue, getLabel, getRowSurface, renderRow, onReorder, disabled = false, ...heading }: { queue: Entry[]; getLabel: (entry: Entry) => string; getRowSurface?: (entry: Entry) => string | undefined; renderRow: (entry: Entry, label: string) => ReactNode; onReorder: (entryId: string, targetEntryId: string) => Promise<void>; disabled?: boolean; "aria-labelledby": string }) {
   const [draggedId, setDraggedId] = useState<string>()
   const [targetIndex, setTargetIndex] = useState<number>()
   const [preview, setPreview] = useState<{ left: number; top: number; width: number }>()
@@ -104,7 +104,8 @@ export function SortableQueue<Entry extends { id: string }>({ queue, getLabel, r
       {orderedQueue.map((entry, index) => {
         const label = getLabel(entry)
         const held = draggedId === entry.id && !saving
-        const rowClass = 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-white/10 p-3'
+        const rowClass = 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border p-3'
+        const surface = getRowSurface?.(entry)
         const contents = (
           <>
             <button
@@ -147,7 +148,7 @@ export function SortableQueue<Entry extends { id: string }>({ queue, getLabel, r
             transition={{ layout: { duration: .18, ease: 'easeOut' } }}
             data-host-queue-entry={entry.id}
             data-queue-index={queue.indexOf(entry)}
-            className={`${rowClass} ${held && preview ? 'border-dashed border-[var(--accent-a)] bg-white/5' : 'bg-black/30'} ${held && !preview ? 'ring-1 ring-[var(--accent-a)]' : ''}`}
+            className={`${rowClass} ${held && preview ? 'border-dashed border-[var(--accent-a)] bg-white/5' : surface ?? 'border-white/10 bg-black/30'} ${held && !preview ? 'ring-1 ring-[var(--accent-a)]' : ''}`}
             onPointerDown={event => {
               if (disabled || saving || draggedId || pointer.current || queue.length < 2 || !event.isPrimary || event.button !== 0) return
               const button = (event.target as Element).closest('button')
@@ -161,7 +162,7 @@ export function SortableQueue<Entry extends { id: string }>({ queue, getLabel, r
           >
             <div className={held && preview ? 'invisible contents' : 'contents'}>{contents}</div>
             {held && preview && createPortal(
-              <div aria-hidden="true" inert className={`${rowClass} pointer-events-none fixed z-50 bg-slate-950 opacity-85 shadow-2xl ring-1 ring-[var(--accent-a)]`} style={preview}>{contents}</div>,
+              <div aria-hidden="true" inert className={`${rowClass} ${surface ?? 'border-white/10'} pointer-events-none fixed z-50 bg-slate-950 opacity-85 shadow-2xl ring-1 ring-[var(--accent-a)]`} style={preview}>{contents}</div>,
               document.body,
             )}
           </motion.li>

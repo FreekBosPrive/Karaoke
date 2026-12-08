@@ -5,6 +5,18 @@ import { uuid } from '../state/util'
 const DEVICE_ID_KEY = 'karaoke.deviceId.v1'
 const DISPLAY_NAME_KEY = 'karaoke.displayName.v1'
 const FIGHTER_KEY = 'karaoke.fighter.v1'
+const EVENT_KEY = 'karaoke.guestEvent.v1'
+
+export function getGuestEventId() {
+  return localStorage.getItem(EVENT_KEY)
+}
+
+export function resetGuestRegistration(eventId: string) {
+  if (getGuestEventId() === eventId) return
+  localStorage.removeItem(DISPLAY_NAME_KEY)
+  localStorage.removeItem(FIGHTER_KEY)
+  localStorage.setItem(EVENT_KEY, eventId)
+}
 
 export type DeviceIdentity = {
   deviceId: string

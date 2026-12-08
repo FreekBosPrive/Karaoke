@@ -1,6 +1,6 @@
 # Karaoke battles
 
-Two guests can perform the same karaoke song as a battle once both accept. If either declines, both solo requests remain queued, including for an explicit challenge.
+Two guests can perform the same karaoke song as a battle once both accept. The host and artist queues then show a single Battle card at the earlier request's position, with both names and the song title. The host can move or play it as one item, notify both singers with Get Ready, or remove both requests after confirming. Either singer can withdraw their own request before playback; the other singer keeps a solo request. If either declines the invitation, both solo requests remain queued, including for an explicit challenge.
 
 During the performance, the Stage replaces the normal singer and leader overlay with two named bars. Both use the same scale, based on the existing leaderboard record (or 30 points when there is no positive record). If either score exceeds that scale, both bars gain the same headroom. The challenged singer starts; the host can pass the microphone back and forth without interrupting playback. The glow and a directional spark burst mark the handoff. Each reaction uses the normal emoji weight and per-device burst protection, but affects only the singer on the microphone when the server processes it. Scores cannot go below zero.
 

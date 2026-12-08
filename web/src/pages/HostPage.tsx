@@ -1,5 +1,6 @@
 import { BattleHostControls } from '../components/BattleHostControls'
-import { activeBattleSinger } from '../state/battle'
+import { activeBattleSinger, battleQueueRows } from '../state/battle'
+import { BattleQueueLabel, battleQueueSurface } from '../components/BattleQueueLabel'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { useHostParty } from '../app/useHostParty'
@@ -44,7 +45,7 @@ export function HostPage() {
   }, [dispatch])
 
   const resetEvent = async () => {
-    if (!window.confirm('Start a completely new event? This clears karaoke scores, history, reactions and all queues, and stops party playback. This cannot be undone.')) return
+    if (!window.confirm('Start a completely new event? This clears karaoke scores, history, reactions and all queues, stops playback, and sends guests back to choose their name and fighter again. This cannot be undone.')) return
     setResetting(true)
     setPartyError('')
     try {
@@ -155,27 +156,33 @@ export function HostPage() {
 const queueButton = 'min-h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-xs font-semibold text-white/80 hover:bg-black/40 disabled:opacity-40'
 
 function HostQueue({ state, sendAction, playbackLocked }: { state: KaraokeState; sendAction: (action: KaraokeAction) => Promise<void>; playbackLocked: boolean }) {
-  const queue = state.queue.filter(entry => entry.status === 'queued')
+  const queue = battleQueueRows(state.queue, state.battles).filter(row => row.entry.status === 'queued')
   const reorder = useCallback((entryId: string, targetEntryId: string) => sendAction({ type: 'queue.reorder', entryId, targetEntryId }), [sendAction])
   return (
     <section aria-labelledby="host-queue-title" className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-5">
       <h2 id="host-queue-title" className="text-xs uppercase tracking-widest text-white/50">Queue</h2>
       {queue.length === 0 ? <p className="mt-3 text-white/60">Queue is empty.</p> : (
         <SortableQueue aria-labelledby="host-queue-title" queue={queue} onReorder={reorder}
-          getLabel={entry => {
+          getRowSurface={row => row.battle ? battleQueueSurface : undefined}
+          getLabel={({ entry }) => {
             const song = getQueueSong(state, entry)
             return song ? `${song.artist} — ${song.title}` : 'Unknown song'
           }}
-          renderRow={(entry, label) => <>
+          renderRow={({ entry, battle, partner }, label) => {
+            const ready = Boolean(entry.readyToken || partner?.readyToken)
+            const performer = battle ? battle.singers.map(singer => singer.name).join(' vs ') : entry.singerName
+            return <>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1 basis-32 touch-none select-none cursor-grab">
-                <div className="truncate font-semibold">{entry.singerName}</div>
-                <div className="truncate text-xs text-white/60">{label}</div>
+                {battle ? <BattleQueueLabel battle={battle} song={label} /> : <>
+                  <div className="truncate font-semibold">{entry.singerName}</div>
+                  <div className="truncate text-xs text-white/60">{label}</div>
+                </>}
               </div>
               <div className="flex gap-1.5">
-                <button type="button" className={`${queueButton} aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black`} aria-pressed={Boolean(entry.readyToken)} disabled={!(entry.canNotify ?? entry.singerDeviceId)} onClick={() => void sendAction({ type: 'queue.ready', entryId: entry.id, ready: !entry.readyToken })}>Get Ready</button>
+                <button type="button" className={`${queueButton} aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black`} aria-pressed={ready} disabled={!(entry.canNotify ?? entry.singerDeviceId)} onClick={() => void sendAction({ type: 'queue.ready', entryId: entry.id, ready: !ready })}>Get Ready</button>
                 <button type="button" className={`${queueButton} !text-red-400 hover:!text-red-300`} aria-label={`Remove ${label}`} onClick={() => {
-                  if (window.confirm(`Remove ${label} for ${entry.singerName} from the queue?`)) void sendAction({ type: 'queue.remove', entryId: entry.id })
+                  if (window.confirm(battle ? `Remove the battle for ${label} and both singers’ requests?` : `Remove ${label} for ${performer} from the queue?`)) void sendAction({ type: 'queue.remove', entryId: entry.id })
                 }}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
@@ -184,7 +191,7 @@ function HostQueue({ state, sendAction, playbackLocked }: { state: KaraokeState;
               </div>
             </div>
             <button type="button" className="min-h-10 rounded-lg bg-emerald-400 px-2 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40" aria-label={`Play ${label}`} disabled={playbackLocked || !getQueueSong(state, entry)} onClick={() => void sendAction({ type: 'playback.startEntry', entryId: entry.id })}>Play</button>
-          </>} />
+          </> }} />
       )}
     </section>
   )
