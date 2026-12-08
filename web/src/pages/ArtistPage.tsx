@@ -286,8 +286,8 @@ function ArtistSession() {
         <NavLink to="/songs" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Find a song</NavLink>
         <NavLink to="/queue" className={({ isActive }) => `inline-flex flex-wrap items-center gap-1.5 ${isActive ? 'font-semibold' : 'text-white/70'}`}>
           <span className={pathname === '/queue' ? 'underline' : undefined}>Karaoke queue</span>
-          {state.queue.some(entry => entry.status === 'queued') && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
-            <span aria-hidden="true" className="inline-block motion-safe:animate-[challenge-arrow_1.2s_ease-in-out_infinite]">←</span> Challenge someone
+          {state.queue.some(entry => entry.status === 'queued') && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 motion-safe:animate-[challenge-arrow_1.2s_ease-in-out_infinite]">
+            <span aria-hidden="true">←</span> Challenge someone
           </span>}
         </NavLink>
       </nav>}
