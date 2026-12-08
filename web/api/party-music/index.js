@@ -21,7 +21,7 @@ try { deployedRelease = require('../generated/release.json').release } catch (er
 
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
 const validRelease = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)
-const guestOpen = state => canRequestPartySongs(state, 'seventies')
+const guestOpen = state => state.mode === MODES.PRE_PARTY || state.mode === MODES.AFTER_PARTY
 const publicState = state => ({ ...state, queue: state.queue.map(({ id, videoId }) => ({ id, videoId })) })
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
@@ -92,12 +92,12 @@ function transition(action) {
 
 async function chooseAutoDjSong(mode, state, table, listSongs, searchOnline) {
   const excluded = new Set([...(state.playedVideoIds || []), ...state.queue.map(entry => entry.videoId)])
-  const catalog = await listSongs(state.playlistId)
+  const catalog = state.playlistId === 'seventies' ? await listSongs(state.playlistId) : []
   const available = curatedChoices(mode, catalog, [...excluded])
   if (available.length) return available[Math.floor(Math.random() * available.length)]
   // Curated titles are independent of the legacy seventies partition.
   const preferences = [...(playlists[mode] || [])].sort(() => Math.random() - 0.5)
-  for (const preference of preferences.slice(0, 5)) {
+  for (const preference of preferences) {
     try {
       const result = await searchOnline(`${preference.artist} ${preference.title}`, table, state.maxOnlineVideoSeconds, { loadCatalog: async () => [] })
       const match = result.songs?.find(song => !excluded.has(song.videoId) &&
@@ -253,7 +253,7 @@ async function handlePartyMusic(context, req, {
       const { state } = await readPartyMusic(table)
       const { playlistId, mode } = state
       const playbackId = req.body.playbackId ?? null
-      const needsAutoDJ = latest => latest.mode === mode && canRequestPartySongs(latest, playlistId) &&
+      const needsAutoDJ = latest => latest.mode === mode && guestOpen(latest) &&
         !latest.spotifyTakeover && (latest.encore?.playbackId ?? latest.playbackId) === playbackId &&
         latest.queue.every(entry => entry.id === latest.nowPlayingId)
       if (needsAutoDJ(state) && !(await readKaraoke()).isPlaying) {
