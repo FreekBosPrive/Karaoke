@@ -1,17 +1,17 @@
-name: Karaoke Battle Validation
+name: Validate Karaoke
 on:
-  push:
-    branches:
-      - feature/karaoke-battles
   pull_request:
     branches:
       - main
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: karaoke-validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  battle_validation:
-    name: Build and test battle branch (no deployment)
+  web_and_api:
+    name: Web and API checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
