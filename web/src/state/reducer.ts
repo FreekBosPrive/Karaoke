@@ -272,11 +272,17 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         b.singers.every(s => ready.queue.some(item => item.id === s.entryId && item.status === 'queued')))
       const partnerId = confirmed?.singers.find(s => s.entryId !== selected.id)?.entryId
       const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? startBattle(b) : b) : cancelPendingBattles(ready, selected.id)
+      // Notify the next queued singer(s) automatically as soon as playback starts.
+      // Existing notices are preserved, so manually acknowledged notices do not flash again.
+      const remainingQueue = ready.queue.filter(item => item.id !== partnerId && item.id !== selected.id)
+      const upcoming = remainingQueue.find(item => item.status === 'queued')
+      const upcomingBattle = upcoming && nextBattles?.find(b => b.status === 'confirmed' && b.singers.some(s => s.entryId === upcoming.id))
+      const upcomingIds = new Set(upcomingBattle?.singers.map(s => s.entryId) ?? (upcoming ? [upcoming.id] : []))
 
       return {
         ...ready,
         battles: nextBattles,
-        queue: ready.queue.filter(item => item.id !== partnerId).map(item => item.id === selected.id ? { ...item, status: 'playing', readyToken: undefined } : item),
+        queue: ready.queue.filter(item => item.id !== partnerId).map(item => item.id === selected.id ? { ...item, status: 'playing', readyToken: undefined } : upcomingIds.has(item.id) && item.singerDeviceId && !item.readyToken ? { ...item, readyToken: uuid() } : item),
         nowPlayingEntryId: selected.id,
         isPlaying: true,
         score: 0,
