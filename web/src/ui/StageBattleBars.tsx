@@ -10,6 +10,7 @@ export const battleRevealMs = 2900
 const transferAt = 550
 const chargeAt = 1050
 const impactAt = 1850
+const setLeadSound = (playing: boolean) => setStageSound('boom', playing)
 
 function PointCounter({ score, duration }: { score: number; duration: number }) {
   const value = useMotionValue(score)
@@ -104,6 +105,8 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
     <div ref={bars} className="relative flex flex-col gap-3" aria-label="Karaoke battle score bars">
       {battle.singers.map((singer, index) => {
         const onMic = !finished && (active === 'both' || active === index)
+        const opponent = index === 0 ? 1 : 0
+        const leading = !finished && raw[index] > raw[opponent]
         const shock = !reducedMotion && finished && newRecord && phase === 'impact' && winner === index
         return (
           <motion.div key={singer.entryId} layoutId={!reducedMotion && finished && winner === index ? `battle-winner-${battle.id}` : undefined}
@@ -113,9 +116,10 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
               scale: shock ? [1, 1.13, .96, 1.06, 1] : 1 }}
             transition={{ duration: shock ? .58 : .28 }}>
             <SingerScoreBar scoreStyle={scoreStyle} name={singer.name}
-              fillPct={percent(scores[index])} leaderFillPct={onMic ? percent(baseline) : null}
-              playingEntryId={onMic || (finished && charged && winner === index) ? singer.entryId : null}
-              isAhead={onMic || (finished && newRecord && phase === 'impact' && winner === index)} />
+              fillPct={percent(scores[index])} leaderFillPct={!finished ? percent(raw[opponent]) : null}
+              playingEntryId={!finished || (charged && winner === index) ? singer.entryId : null}
+              isAhead={leading || (finished && newRecord && phase === 'impact' && winner === index)}
+              onLeadSound={setLeadSound} />
             <span className="absolute inset-y-0 right-5 z-10 flex items-center text-lg text-white drop-shadow">
               <PointCounter score={scores[index]} duration={reducedMotion ? 0 : finished ? .72 : .16} />
             </span>
