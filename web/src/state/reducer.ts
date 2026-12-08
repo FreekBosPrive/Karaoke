@@ -1,5 +1,5 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
-import { closeBattleVote, findBattlePair, handoffBattle, openBattleVote, proposeBattle, respondToBattle, voteBattle } from './battle'
+import { closeBattleVote, handoffBattle, openBattleVote, proposeBattle, respondToBattle, voteBattle } from './battle'
 import { nowIso, uuid } from './util'
 import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
@@ -129,6 +129,13 @@ export function fairQueueInsert(queue: QueueEntry[], entry: QueueEntry): QueueEn
   return result
 }
 
+function cancelPendingBattles(state: KaraokeState, entryId: string) {
+  const shouldCancel = (battle: NonNullable<KaraokeState['battles']>[number]) =>
+    (battle.status === 'inviting' || battle.status === 'confirmed') && battle.singers.some(singer => singer.entryId === entryId)
+  if (!state.battles?.some(shouldCancel)) return state.battles
+  return state.battles.map(battle => shouldCancel(battle) ? { ...battle, status: 'declined' as const } : battle)
+}
+
 export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
   switch (action.type) {
     case 'battle.openVote':
@@ -136,6 +143,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
     case 'battle.closeVote': {
       const battle = state.battles?.find(item => item.id === action.battleId)
       if (!battle) return state
+      if (action.type === 'battle.openVote' && battle.singers.some(singer => singer.entryId === state.nowPlayingEntryId)) return state
       const next = action.type === 'battle.openVote' ? openBattleVote(battle)
         : action.type === 'battle.vote' ? voteBattle(battle, action.deviceId, action.singer)
         : closeBattleVote(battle)
@@ -144,8 +152,8 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       if (next.status !== 'finished' || battle.status === 'finished' || next.winner === undefined) return { ...state, battles }
       const winner = next.singers[next.winner]
       const points = next.awardedPoints ?? 0
-      const song = state.catalog.find(item => item.id === next.songId) ??
-        state.queue.find(item => item.songId === next.songId)?.song
+      const performance = state.history.find(item => next.singers.some(singer => singer.entryId === item.id))
+      const song = performance ? getQueueSong(state, performance) : state.catalog.find(item => item.id === next.songId)
       const result: LeaderboardEntry = {
         id: `battle:${next.id}`, singerName: winner.name,
         songTitle: song ? `${song.artist} — ${song.title}` : 'Karaoke battle',
@@ -243,18 +251,18 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       const nextQueue = state.queue.filter((q) => q.id !== action.entryId)
       const nowPlayingEntryId = state.nowPlayingEntryId === action.entryId ? null : state.nowPlayingEntryId
       const isPlaying = nowPlayingEntryId ? state.isPlaying : false
-      return { ...state, queue: nextQueue, nowPlayingEntryId, isPlaying, score: nowPlayingEntryId ? state.score : 0 }
+      return { ...state, queue: nextQueue, battles: cancelPendingBattles(state, action.entryId), nowPlayingEntryId, isPlaying, score: nowPlayingEntryId ? state.score : 0 }
     }
 
     case 'queue.removeOwn': {
       const entry = state.queue.find(item => item.id === action.entryId)
       if (!entry || !action.deviceId || entry.singerDeviceId !== action.deviceId || entry.status !== 'queued' || state.nowPlayingEntryId === entry.id) return state
-      return { ...state, queue: state.queue.filter(item => item !== entry) }
+      return { ...state, queue: state.queue.filter(item => item !== entry), battles: cancelPendingBattles(state, entry.id) }
     }
 
     case 'queue.skip': {
       const nextQueue = state.queue.map((q) => (q.id === action.entryId ? { ...q, status: 'skipped' as const, readyToken: undefined } : q))
-      return { ...state, queue: nextQueue }
+      return { ...state, queue: nextQueue, battles: cancelPendingBattles(state, action.entryId) }
     }
 
     case 'queue.ready': {
@@ -282,7 +290,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         b.singers.some(s => s.entryId === selected.id) &&
         b.singers.every(s => ready.queue.some(item => item.id === s.entryId && item.status === 'queued')))
       const partnerId = confirmed?.singers.find(s => s.entryId !== selected.id)?.entryId
-      const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? { ...b, status: 'performing' as const } : b) : ready.battles
+      const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? { ...b, status: 'performing' as const } : b) : cancelPendingBattles(ready, selected.id)
 
       return {
         ...ready,

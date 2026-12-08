@@ -141,7 +141,7 @@ export function HostPage() {
               <div key={b.id} className="mt-4 rounded-xl border border-amber-400/50 bg-black/40 p-3">
                 <div className="mb-2 font-semibold">Battle: {b.singers[0].name} vs {b.singers[1].name}</div>
                 {b.status === 'performing' ? (
-                  <button type="button" className="rounded bg-amber-400 px-3 py-2 font-bold text-black"
+                  <button type="button" disabled={b.singers.some(singer => singer.entryId === state.nowPlayingEntryId)} className="rounded bg-amber-400 px-3 py-2 font-bold text-black disabled:opacity-50"
                     onClick={() => void sendAction({ type: 'battle.openVote', battleId: b.id })}>Open audience voting</button>
                 ) : (
                   <div className="flex items-center gap-3">

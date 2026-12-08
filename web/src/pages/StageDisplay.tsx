@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
 import { useStagePartyMusic } from '../app/useStagePartyMusic'
 import { getNowPlaying } from '../state/reducer'
-import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState } from '../state/store'
+import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState, useKaraokeStateReady } from '../state/store'
 import { uuid } from '../state/util'
 import { REACTIONS, type LeaderboardEntry } from '../state/types'
 import { getTheme } from '../theme/getTheme'
@@ -142,6 +142,7 @@ function ConnectedStage() {
 
 function VideoStage({ viewerId }: { viewerId: string }) {
   const state = useKaraokeState()
+  const stateReady = useKaraokeStateReady()
   const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
   const stageBattle = (state.battles ?? []).find(b =>
@@ -152,21 +153,17 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   // Only the Stage desktop bridge can play BOOM. Phones never receive an audio cue.
   // Seed with existing invitations so a Stage reload cannot replay old challenges.
   const seenChallengeIds = useRef<Set<string> | null>(null)
-  const invitingIds = (state.battles ?? []).filter(b => b.status === 'inviting').map(b => b.id)
   useEffect(() => {
+    if (!stateReady) return
+    const battles = state.battles ?? []
     if (seenChallengeIds.current === null) {
-      seenChallengeIds.current = new Set((state.battles ?? []).map(b => b.id))
+      seenChallengeIds.current = new Set(battles.map(b => b.id))
       return
     }
-    const fresh = invitingIds.filter(id => !seenChallengeIds.current!.has(id))
-    for (const id of invitingIds) seenChallengeIds.current.add(id)
-    if (!fresh.length) return
-    const bridge = getStageBridge()
-    if (!bridge) return
-    bridge.postMessage({ type: 'sound', cue: 'boom', playing: true })
-    const timer = window.setTimeout(() => bridge.postMessage({ type: 'sound', cue: 'boom', playing: false }), 1800)
-    return () => window.clearTimeout(timer)
-  }, [state.battles])
+    const fresh = battles.some(b => b.status === 'inviting' && !seenChallengeIds.current!.has(b.id))
+    for (const battle of battles) seenChallengeIds.current.add(battle.id)
+    if (fresh) setStageSound('boom', true)
+  }, [state.battles, stateReady])
 
 
   const theme = useMemo(() => getTheme(state.themeId), [state.themeId])

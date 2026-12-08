@@ -12,6 +12,45 @@ const origin = 'https://karaoke.freekbos.de'
 const secret = 'local-test-key'
 const song = { id: 'song_test01', youtubeId: 'song_test01', title: 'Test Song', artist: 'Test Artist' }
 
+function battleQueue() {
+  const queued = reduce(createDefaultState(), { type: 'queue.enqueue', songId: song.id, singerName: 'First', deviceId: 'first' }, song)
+  const challenge = { type: 'battle.challenge', deviceId: 'second', singerName: 'Second', entryId: queued.queue[0].id }
+  return { challenge, invited: reduce(queued, challenge) }
+}
+
+test('withdrawn or incomplete battles do not reserve an ordinary karaoke request', () => {
+  const { challenge, invited } = battleQueue()
+  const partner = invited.queue.find(entry => entry.singerDeviceId === 'second')
+  for (const type of ['queue.remove', 'queue.removeOwn', 'queue.skip']) {
+    const withdrawn = reduce(invited, { type, entryId: partner.id, deviceId: 'second' })
+    assert.equal(withdrawn.battles[0].status, 'declined')
+    assert.equal(reduce(withdrawn, challenge).battles[1].status, 'inviting')
+  }
+  const playing = reduce(invited, { type: 'playback.startEntry', entryId: challenge.entryId })
+  assert.equal(playing.battles[0].status, 'declined')
+  assert.ok(playing.queue.some(entry => entry.id === partner.id && entry.status === 'queued'))
+  const ended = reduce(playing, { type: 'playback.ended', entryId: challenge.entryId })
+  assert.equal(ended.leaderboard[0].singerName, 'First')
+})
+
+test('battle handoff stays available until playback ends and the vote retains the song title', () => {
+  const { challenge, invited } = battleQueue()
+  const battleId = invited.battles[0].id
+  const confirmed = ['first', 'second'].reduce((state, deviceId) => reduce(state, { type: 'battle.respond', battleId, deviceId, choice: 'accept' }), invited)
+  const playing = reduce(confirmed, { type: 'playback.startEntry', entryId: challenge.entryId })
+  assert.equal(playing.queue.length, 1)
+  const openVote = { type: 'battle.openVote', battleId }
+  assert.equal(reduce(playing, openVote), playing)
+  const handoff = reduce(playing, { type: 'battle.handoff', battleId, singer: 1 })
+  assert.equal(handoff.battles[0].activeSinger, 1)
+  const ended = reduce(handoff, { type: 'playback.ended', entryId: challenge.entryId })
+  assert.equal(ended.leaderboard.length, 0)
+  const voted = reduce(reduce(ended, openVote), { type: 'battle.vote', battleId, deviceId: 'audience', singer: 1 })
+  const result = reduce(voted, { type: 'battle.closeVote', battleId })
+  assert.equal(result.lastPerformance.singerName, 'Second')
+  assert.equal(result.lastPerformance.songTitle, `${song.artist} — ${song.title}`)
+})
+
 test('burst drains between taps and stays locked until completely empty', () => {
   const action = { type: 'reaction.send', emoji: 'neutral', deviceId: 'phone', entryId: 'playing' }
   const started = { ...createDefaultState(), isPlaying: true, nowPlayingEntryId: 'playing' }

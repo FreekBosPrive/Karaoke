@@ -326,6 +326,10 @@ export function useKaraokeState(): KaraokeState {
   return useSyncExternalStore(subscribe, getState)
 }
 
+export function useKaraokeStateReady() {
+  return useSyncExternalStore(subscribe, () => !useServer || revision >= 0)
+}
+
 export function useKaraokeActions() {
   return useMemo(() => ({ dispatch }), [])
 }
