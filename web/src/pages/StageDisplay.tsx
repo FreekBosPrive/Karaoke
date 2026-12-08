@@ -329,6 +329,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const scheduleNow = useScheduleTime(schedule)
   const finalMinutes = Boolean(schedule && scheduleNow >= schedule.startsAt && scheduleNow < schedule.endsAt &&
     schedule.endsAt - scheduleNow <= 15 * 60_000 && !state.isPlaying && leaderboard.length)
+  const karaokeFinished = Boolean(partyMusic.party?.mode === 'karaoke' && schedule && scheduleNow >= schedule.endsAt && !state.isPlaying)
   const afterPartyId = partyMusic.active ? partyMusic.party?.afterPartyId : undefined
   const stageIdle = !state.isPlaying && !partyMusic.active
   const idleEnabled = stageIdle && idleMusicEnabled && idle > 0
@@ -547,7 +548,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
               {resultVisible && resultReady && <StageLeaderboard key={resultId} result={showResult} battleId={showResult.battle?.id} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
             </AnimatePresence>
           )}
-          {!partyMusic.active && (state.leaderboardVisible || finalMinutes) && !resultVisible && (
+          {!partyMusic.active && (state.leaderboardVisible || finalMinutes || karaokeFinished) && !resultVisible && (
             <StageStandings entries={finalMinutes ? leaderboard.slice(0, 3) : leaderboard} showGap={finalMinutes} scoreStyle={theme.singerScoreStyle ?? 'neon'} />
           )}
         </div>
