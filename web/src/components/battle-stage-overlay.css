@@ -150,3 +150,45 @@
   [data-battle-motion] :is(.battle-invite-fighter, .battle-invite-headline),
   .battle-invite-impact .battle-invite-panel { animation: none !important; }
 }
+
+[data-christmas-guests] aside { top: 12%; }
+[data-christmas-guests] .battle-invite-panel {
+  border-color: #ddbe76;
+  background: linear-gradient(105deg, #102445f5, #0c101ef5 48%, #451327f5);
+  box-shadow: 0 0 2.5rem #141d3e, inset 0 0 2rem #fff3ce12;
+}
+[data-christmas-guests] .battle-energy .battle-beam:first-child { --beam-color: #7ce1ff; }
+[data-christmas-guests] .battle-energy .battle-beam:nth-child(2) { --beam-color: #ff624f; }
+[data-christmas-guests] .battle-invite-fighter {
+  --guest-light: #b7efff;
+  --guest-glow: #3788cb;
+  background: radial-gradient(ellipse at 50% 33%, color-mix(in srgb, var(--guest-glow), transparent 37%), transparent 70%), #0a101c;
+  border: 2px solid color-mix(in srgb, var(--guest-light), transparent 55%);
+  padding: .45rem;
+  animation: none;
+}
+[data-christmas-guests] .battle-invite-fighter:last-child {
+  --guest-light: #ffd98a;
+  --guest-glow: #b73242;
+  animation: none;
+}
+[data-christmas-guests] .battle-invite-fighter.border-yellow-300 {
+  border-color: var(--guest-light);
+  box-shadow: 0 0 1rem var(--guest-glow);
+}
+[data-christmas-guests] .battle-invite-fighter > :first-child {
+  width: min(100%, clamp(6rem, 26vh, 13rem));
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border: 0;
+  border-radius: .4rem;
+  background: none;
+}
+[data-christmas-guests] .battle-invite-fighter > :nth-child(2) {
+  font-size: clamp(.75rem, 3.25vw, 1.5rem);
+  color: var(--guest-light);
+}
+
+@media (max-width: 740px) {
+  [data-christmas-guests] aside { top: 5%; inset-inline: .5rem; }
+}

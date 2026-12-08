@@ -325,6 +325,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } })
   }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled])
   const partyMusic = useStagePartyMusic(viewerId, state.isPlaying)
+  const showingBattleInvite = !partyMusic.showingVideo && !state.isPlaying && !resultVisible && Boolean(stageBattle)
   const schedule = partyMusic.party?.schedule
   const scheduleNow = useScheduleTime(schedule)
   const finalMinutes = Boolean(schedule && scheduleNow >= schedule.startsAt && scheduleNow < schedule.endsAt &&
@@ -514,7 +515,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-8 bottom-4 z-40 flex flex-col gap-6">
-        <div className="relative z-10 mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] shrink-0 px-4" role="group" aria-label="Stage score bars" hidden={partyMusic.active}>
+        <div className="relative z-10 mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] shrink-0 px-4" role="group" aria-label="Stage score bars" hidden={partyMusic.active || showingBattleInvite}>
           {battleBars ? <StageBattleBars key={battleBars.id} battle={battleBars}
             record={performingBattle ? leader?.score : showResult ? showResult.before[0]?.score : undefined}
             scoreStyle={theme.singerScoreStyle ?? 'neon'} /> : <div className="space-y-3">
@@ -553,8 +554,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </div>
       </div>
-      {!partyMusic.showingVideo && !state.isPlaying && !resultVisible && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
-        song={battleSong} />}
+      {showingBattleInvite && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
+        song={battleSong} christmas={christmas} />}
       {afterPartyId && <AfterPartyStage key={afterPartyId} session={afterPartyId} viewerId={viewerId}
         interval={partyMusic.party?.overlayInterval ?? 120} command={partyMusic.party?.overlay} paused={!!partyMusic.encore} />}
       {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}
