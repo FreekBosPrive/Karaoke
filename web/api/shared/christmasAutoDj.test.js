@@ -27,3 +27,11 @@ test('played videos survive mode changes and storage normalization, reset clears
   assert.deepEqual(normalizePartyMusicState(started).playedVideoIds, ['abcdefghijk'])
   assert.deepEqual(resetPartyMusic(started).playedVideoIds, [])
 })
+
+test('manual queue entries precede pending Auto DJ and played songs cannot be requeued', () => {
+  const { enqueuePartyVideo } = require('./partyMusicState')
+  const state = { ...createPartyMusicState(), playlistId: 'seventies', playedVideoIds: ['abcdefghijk'], queue: [{ id: 'auto', videoId: 'lmnopqrstuv', requestedBy: 'Auto DJ' }] }
+  const next = enqueuePartyVideo(state, { id: 'manual', videoId: 'zzzzzzzzzzz', requestedBy: 'Host' })
+  assert.deepEqual(next.queue.map(entry => entry.id), ['manual', 'auto'])
+  assert.equal(enqueuePartyVideo(next, { id: 'repeat', videoId: 'abcdefghijk' }), next)
+})
