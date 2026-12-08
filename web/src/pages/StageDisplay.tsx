@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
 import { useStagePartyMusic } from '../app/useStagePartyMusic'
-import { getNowPlaying } from '../state/reducer'
+import { getNowPlaying, getQueueSong } from '../state/reducer'
 import type { Battle } from '../state/battle'
 import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState, useKaraokeStateReady } from '../state/store'
 import { uuid } from '../state/util'
@@ -150,21 +150,18 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
   const stageBattle = state.battles?.find(b => b.status === 'inviting' || b.status === 'confirmed')
   const performingBattle = state.battles?.find(b => b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId))
-  const battleSong = stageBattle ? state.catalog.find(song => song.id === stageBattle.songId) : undefined
+  const battleSong = stageBattle && getQueueSong(state,
+    state.queue.find(item => item.song && stageBattle.singers.some(singer => singer.entryId === item.id)) ?? stageBattle)
 
-  // Only the Stage desktop bridge can play BOOM. Phones never receive an audio cue.
-  // Seed with existing invitations so a Stage reload cannot replay old challenges.
-  const seenChallengeIds = useRef<Set<string> | null>(null)
+  const previousBattleStatuses = useRef<Map<string, Battle['status']> | null>(null)
   useEffect(() => {
     if (!stateReady) return
     const battles = state.battles ?? []
-    if (seenChallengeIds.current === null) {
-      seenChallengeIds.current = new Set(battles.map(b => b.id))
-      return
-    }
-    const fresh = battles.some(b => b.status === 'inviting' && !seenChallengeIds.current!.has(b.id))
-    for (const battle of battles) seenChallengeIds.current.add(battle.id)
-    if (fresh) setStageSound('boom', true)
+    const previous = previousBattleStatuses.current
+    previousBattleStatuses.current = new Map(battles.map(battle => [battle.id, battle.status]))
+    if (!previous) return
+    if (battles.some(battle => battle.status === 'inviting' && !previous.has(battle.id))) setStageSound('boom', true)
+    if (battles.some(battle => battle.status === 'confirmed' && previous.get(battle.id) === 'inviting')) setStageSound('applause', true)
   }, [state.battles, stateReady])
 
 
@@ -544,7 +541,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
         </div>
       </div>
       {!partyMusic.showingVideo && !state.isPlaying && !resultVisible && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
-        songTitle={battleSong ? `${battleSong.artist} • ${battleSong.title}` : 'Same song challenge'} />}
+        song={battleSong} />}
       {afterPartyId && <AfterPartyStage key={afterPartyId} session={afterPartyId} viewerId={viewerId}
         interval={partyMusic.party?.overlayInterval ?? 120} command={partyMusic.party?.overlay} paused={!!partyMusic.encore} />}
       {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}
