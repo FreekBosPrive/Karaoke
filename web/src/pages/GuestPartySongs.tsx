@@ -2,13 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { DeviceIdentity } from '../app/useDeviceIdentity'
 import { partyEndpoint, partyFetch } from '../app/useGuestPartyStatus'
 import { startSiteMutation } from '../app/siteRelease'
+import { usePartySongSearch, type PartySuggestion } from '../app/usePartySongSearch'
 import { PartySongPopularity, type PartySong } from '../ui/PartySongPopularity'
 
 type Playlist = { open: boolean; songs: PartySong[] }
-type Suggestion = PartySong & { proof?: string }
-type OnlineBatch = { available: boolean; songs: Suggestion[]; continuation?: string }
-type OnlineSearch = OnlineBatch & { query: string; lookingForMore?: boolean }
-const searchKey = (value: string) => value.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVideoIds, queuedSongs, nowPlayingVideoId, preParty, onQueued }: {
   preParty?: boolean; identity: DeviceIdentity; queuedVideoIds: string[]; queuedSongs?: PartySong[]; nowPlayingVideoId: string | null
@@ -19,41 +16,8 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
   const searchInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [submitted, setSubmitted] = useState<Suggestion>()
-  const [online, setOnline] = useState<OnlineSearch>()
-  const query = search.trim().replace(/\s+/g, ' ')
-  const terms = searchKey(query)
-  const searchable = terms.length >= 3 && /^[\p{L}\p{M}\p{N}\p{Zs}.'’&!?,+()\-]+$/u.test(query)
-  const onlineResult = online?.query === query ? online : undefined
-
-  useEffect(() => {
-    if (!searchable || !playlist?.open) return
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(22000)])
-      const fetchBatch = async (next?: string): Promise<OnlineBatch> => {
-        const params = new URLSearchParams({ view: 'guest-search', q: query })
-        if (next) params.set('next', next)
-        const response = await fetch(`${partyEndpoint}?${params}`, { cache: 'no-store', signal })
-        if (!response.ok) throw new Error('Search unavailable')
-        return response.json()
-      }
-      let first: OnlineBatch
-      try {
-        first = await fetchBatch()
-      } catch {
-        if (!controller.signal.aborted) setOnline({ query, available: false, songs: [] })
-        return
-      }
-      if (controller.signal.aborted) return
-      setOnline({ ...first, query, lookingForMore: !!first.continuation })
-      if (!first.continuation) return
-      const second = await fetchBatch(first.continuation).catch(() => undefined)
-      if (!controller.signal.aborted) setOnline({ query, available: first.available || !!second?.available,
-        songs: [...first.songs, ...(second?.songs ?? [])] })
-    }, 650)
-    return () => { controller.abort(); window.clearTimeout(timer) }
-  }, [query, searchable, playlist?.open])
+  const [submitted, setSubmitted] = useState<PartySuggestion>()
+  const { suggestions, status } = usePartySongSearch(search, Boolean(playlist?.open), 'guest-search', playlist?.songs ?? [])
 
   useEffect(() => {
     if (!submitted) return
@@ -86,7 +50,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
     return () => { lifetime.abort(); window.clearInterval(interval) }
   }, [])
 
-  const request = async (song: Suggestion) => {
+  const request = async (song: PartySuggestion) => {
     const requestedBy = displayName.trim().slice(0, 80)
     if (!requestedBy) { setMessage('Set your display name before requesting a track.'); return }
     const done = startSiteMutation()
@@ -103,13 +67,6 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
     finally { done(); setBusy(false) }
   }
 
-  const cachedMatches = searchable ? (playlist?.songs ?? []).filter(song => {
-    const label = searchKey(`${song.artist} ${song.title}`)
-    return terms.split(' ').every(term => label.includes(term))
-  }) : []
-  const suggestions: Suggestion[] = [...cachedMatches, ...(searchable ? onlineResult?.songs ?? [] : [])
-    .filter(song => !cachedMatches.some(cached => cached.videoId === song.videoId ||
-      searchKey(`${cached.artist} ${cached.title}`) === searchKey(`${song.artist} ${song.title}`))) ]
   const songsById = new Map([...(playlist?.songs ?? []), ...(queuedSongs ?? []), ...(submitted ? [submitted] : [])].map(song => [song.videoId, song]))
   const playing = nowPlayingVideoId ? songsById.get(nowPlayingVideoId) : undefined
   const upcoming = [...queuedVideoIds, ...(submitted && !queuedVideoIds.includes(submitted.videoId) ? [submitted.videoId] : [])]
@@ -144,11 +101,7 @@ export function GuestPartySongs({ identity: { deviceId, displayName }, queuedVid
           </li>
         })}
       </ul>
-      <p role="status" className="text-sm text-white/70">{!searchable
-        ? (terms.length >= 3 ? 'Enter a song title or artist, not a link.' : 'Type at least three characters to see songs.')
-        : !onlineResult || onlineResult.lookingForMore ? 'Finding more songs…'
-        : !onlineResult.available ? 'More results are temporarily unavailable.'
-        : suggestions.length === 0 ? 'No matching music videos. Try another title or artist.' : ''}</p>
+      <p role="status" className="text-sm text-white/70">{status}</p>
     </> : <p role="status">{message || (playlist ? 'Party requests are closed.' : 'Loading party songs…')}</p>}
   </section>
 }
