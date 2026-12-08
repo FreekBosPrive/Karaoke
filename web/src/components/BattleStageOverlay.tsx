@@ -24,7 +24,7 @@ const embers = Array.from({ length: 8 }, (_, index) => ({
 }) as CSSProperties)
 
 /** Overlay only. No player or audio state is touched. */
-export function BattleStageOverlay({ battle, song, extraMotion = true }: { battle: Battle; song?: Song; extraMotion?: boolean }) {
+export function BattleStageOverlay({ battle, song, christmas = false, extraMotion = true }: { battle: Battle; song?: Song; christmas?: boolean; extraMotion?: boolean }) {
   const reducedMotion = useReducedMotion()
   const callout = useRef<HTMLDivElement>(null)
   const confirmed = battle.status === 'confirmed'
@@ -72,7 +72,7 @@ export function BattleStageOverlay({ battle, song, extraMotion = true }: { battl
   }
   return (
     <div className={`pointer-events-none absolute inset-0 z-[65] overflow-hidden${showEntry ? ' battle-invite-impact' : ''}`}
-      data-battle-motion={showMotion ? battle.status : undefined}>
+      data-battle-motion={showMotion ? battle.status : undefined} data-christmas-guests={christmas ? '' : undefined}>
       {showMotion && <div className="battle-energy" aria-hidden="true">
         <i className="battle-beam" /><i className="battle-beam" />
         {embers.map((style, index) => <i key={index} className="battle-ember" style={style} />)}
