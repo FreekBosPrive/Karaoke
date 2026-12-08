@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { useOutletContext } from 'react-router-dom'
 import type { Encore, OptionalMode, useHostParty } from '../app/useHostParty'
 import { useKaraokeState } from '../state/store'
 import { uuid } from '../state/util'
