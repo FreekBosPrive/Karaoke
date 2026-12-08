@@ -1,4 +1,5 @@
-import { BattleStageOverlay } from '../components/BattleStageOverlay'
+import { BattleQueuePositionOverlay, BattleStageOverlay } from '../components/BattleStageOverlay'
+import { useStageBattlePresentation } from '../app/useStageBattlePresentation'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -6,7 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
 import { useStagePartyMusic } from '../app/useStagePartyMusic'
 import { getNowPlaying, getQueueSong } from '../state/reducer'
-import type { Battle } from '../state/battle'
+import { battleQueuePositions, type Battle } from '../state/battle'
 import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState, useKaraokeStateReady } from '../state/store'
 import { uuid } from '../state/util'
 import { REACTIONS, type LeaderboardEntry } from '../state/types'
@@ -149,10 +150,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const reducedMotion = useReducedMotion()
   const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
-  const stageBattle = state.battles?.find(b => b.status === 'inviting' || b.status === 'confirmed')
   const performingBattle = state.battles?.find(b => b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId))
-  const battleSong = stageBattle && getQueueSong(state,
-    state.queue.find(item => item.song && stageBattle.singers.some(singer => singer.entryId === item.id)) ?? stageBattle)
 
   const previousBattleStatuses = useRef<Map<string, Battle['status']> | null>(null)
   useEffect(() => {
@@ -325,7 +323,11 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } })
   }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled])
   const partyMusic = useStagePartyMusic(viewerId, state.isPlaying)
-  const showingBattleInvite = !partyMusic.showingVideo && !state.isPlaying && !resultVisible && Boolean(stageBattle)
+  const canShowBattle = !partyMusic.showingVideo && !state.isPlaying && !resultVisible
+  const { battle: stageBattle, phase: battlePhase } = useStageBattlePresentation(state.battles, stateReady, canShowBattle)
+  const battleSong = stageBattle && getQueueSong(state,
+    state.queue.find(item => item.song && stageBattle.singers.some(singer => singer.entryId === item.id)) ?? stageBattle)
+  const showingBattleInvite = canShowBattle && Boolean(stageBattle)
   const schedule = partyMusic.party?.schedule
   const scheduleNow = useScheduleTime(schedule)
   const finalMinutes = Boolean(schedule && scheduleNow >= schedule.startsAt && scheduleNow < schedule.endsAt &&
@@ -554,8 +556,15 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </div>
       </div>
-      {showingBattleInvite && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
-        song={battleSong} christmas={christmas} />}
+      {canShowBattle && <AnimatePresence mode="wait">
+        {showingBattleInvite && stageBattle && <motion.div key={`${stageBattle.id}-${battlePhase === 'position' ? 'position' : 'battle'}`}
+          className="pointer-events-none absolute inset-0 z-[65]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0 : .6 }}>
+          {battlePhase === 'position' ? <BattleQueuePositionOverlay battle={stageBattle}
+            positions={battleQueuePositions(stageBattle, state.queue, state.battles)} christmas={christmas} /> :
+            <BattleStageOverlay battle={stageBattle} song={battleSong} christmas={christmas} />}
+        </motion.div>}
+      </AnimatePresence>}
       {afterPartyId && <AfterPartyStage key={afterPartyId} session={afterPartyId} viewerId={viewerId}
         interval={partyMusic.party?.overlayInterval ?? 120} command={partyMusic.party?.overlay} paused={!!partyMusic.encore} />}
       {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}

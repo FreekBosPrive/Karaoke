@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { Battle } from '../state/battle'
+import { ordinalPosition } from '../state/battle'
 import type { Song } from '../state/types'
 import { GuestCharacter } from './GuestCharacter'
 import './battle-stage-overlay.css'
@@ -28,13 +29,14 @@ export function BattleStageOverlay({ battle, song, christmas = false, extraMotio
   const reducedMotion = useReducedMotion()
   const callout = useRef<HTMLDivElement>(null)
   const confirmed = battle.status === 'confirmed'
+  const declined = battle.status === 'declined'
   const cueDelay = confirmed ? 0 : .65
   const [entryComplete, setEntryComplete] = useState(false)
   const showMotion = extraMotion && !reducedMotion
-  const showEntry = showMotion && !confirmed && !entryComplete
+  const showEntry = showMotion && !confirmed && !declined && !entryComplete
 
   useEffect(() => {
-    if (reducedMotion) return
+    if (reducedMotion || declined) return
     let cancelled = false
     const timer = window.setTimeout(() => {
       void import('canvas-confetti').then(({ default: confetti }) => {
@@ -53,7 +55,7 @@ export function BattleStageOverlay({ battle, song, christmas = false, extraMotio
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [confirmed, cueDelay, reducedMotion])
+  }, [confirmed, cueDelay, declined, reducedMotion])
 
   const fighter = (index: 0 | 1) => {
     const singer = battle.singers[index]
@@ -66,7 +68,7 @@ export function BattleStageOverlay({ battle, song, christmas = false, extraMotio
         className={`battle-invite-fighter min-w-0 rounded-2xl border-4 p-4 text-center shadow-2xl ${highlighted ? 'border-yellow-300 bg-purple-900/95' : 'border-white/30 bg-slate-900/85'}`}>
         <GuestCharacter guestId={singer.guestId} fighter={singer.fighter} className="mx-auto w-[clamp(3rem,17vh,11rem)] max-w-full" />
         <div className="mt-2 truncate text-2xl font-black uppercase">{singer.name}</div>
-        <div className="text-sm font-semibold text-amber-200">{highlighted ? 'ACCEPTED' : 'WAITING'}</div>
+        <div className="text-sm font-semibold text-amber-200">{highlighted ? 'ACCEPTED' : battle.decisions[singer.deviceId] === 'decline' ? 'DECLINED' : declined ? 'SOLO' : 'WAITING'}</div>
       </motion.div>
     )
   }
@@ -105,13 +107,36 @@ export function BattleStageOverlay({ battle, song, christmas = false, extraMotio
                 animate={{ opacity: [0, confirmed ? .55 : .32, 0], scale: [.65, 1.05, 1.2] }}
                 transition={{ duration: .56, delay: cueDelay, times: [0, .32, 1] }}
                 className="absolute inset-0 rounded-full bg-[radial-gradient(ellipse,rgba(251,191,36,0.85),transparent_72%)]" />}
-              {!confirmed && <p className="relative text-[clamp(.75rem,2.5vh,1.125rem)] font-black uppercase tracking-widest text-amber-200">Do you want this battle?</p>}
+              {!confirmed && !declined && <p className="relative text-[clamp(.75rem,2.5vh,1.125rem)] font-black uppercase tracking-widest text-amber-200">Do you want this battle?</p>}
               <p className="battle-invite-headline relative text-[clamp(1.25rem,min(5vw,6vh),3rem)] font-black uppercase leading-tight text-yellow-300 [text-shadow:0_0_18px_rgba(251,191,36,.65)]">
-                {confirmed ? 'Battle on!' : <><span aria-hidden>⚡ </span>Make some noise!</>}
+                {confirmed ? 'Battle on!' : declined ? 'Battle declined' : <><span aria-hidden>⚡ </span>Make some noise!</>}
               </p>
             </motion.div>
           </div>
         </motion.div>
+      </aside>
+    </div>
+  )
+}
+
+export function BattleQueuePositionOverlay({ battle, positions, christmas = false }: {
+  battle: Battle; positions: [number | null, number | null]; christmas?: boolean
+}) {
+  const together = battle.status === 'confirmed' && positions[0] !== null && positions[0] === positions[1]
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[65] overflow-hidden" data-christmas-guests={christmas ? '' : undefined}>
+      <aside aria-label="Battle queue position" className="absolute inset-x-6 top-[22%] mx-auto max-w-4xl text-white">
+        <div className="battle-invite-panel rounded-3xl border-4 border-amber-400 bg-black/85 p-[min(3vh,1.5rem)] text-center shadow-[0_0_60px_rgba(251,191,36,0.4)]">
+          {together ? <>
+            <p className="text-[clamp(1rem,3vh,1.5rem)] font-semibold text-amber-200">{battle.singers.map(singer => singer.name).join(' & ')}</p>
+            <p className="mt-3 text-[clamp(1.5rem,min(5vw,6vh),3rem)] font-black uppercase">You are {ordinalPosition(positions[0]!)} in the queue</p>
+          </> : <>
+            <h2 className="text-[clamp(1.5rem,min(5vw,6vh),3rem)] font-black uppercase">Your places in the queue</h2>
+            {battle.singers.map((singer, index) => <p key={singer.entryId} className="mt-3 text-[clamp(1rem,3vh,1.5rem)] font-semibold text-amber-200">
+              {singer.name}: {positions[index] === null ? 'No longer in the queue' : `${ordinalPosition(positions[index]!)} in the queue`}
+            </p>)}
+          </>}
+        </div>
       </aside>
     </div>
   )
