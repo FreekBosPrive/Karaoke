@@ -19,8 +19,13 @@ export function AudienceEncouragement({ lastReactionId }: { lastReactionId?: str
     <AnimatePresence>
       {text && <motion.div key={text} initial={{ opacity: 0, y: reducedMotion ? 0 : 12 }} animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: reducedMotion ? 0 : 8 }} transition={{ duration: reducedMotion ? 0 : .4 }}
-        className="rounded-full border border-amber-200/50 bg-black/85 px-6 py-3 text-center text-[clamp(1rem,1.8vw,2rem)] font-bold text-amber-100 shadow-lg">
-        {text}
+        className="flex items-center justify-center gap-3 rounded-full border border-amber-200/50 bg-black/85 px-6 py-3 text-center text-[clamp(1rem,1.8vw,2rem)] font-bold text-amber-100 shadow-lg">
+        <span>{text}</span>
+        <span aria-hidden="true" className="flex shrink-0 items-center whitespace-nowrap">
+          <span>📱</span>
+          <motion.span className="inline-block" animate={reducedMotion ? { x: 0 } : { x: [0, -8, 0] }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>👈</motion.span>
+        </span>
       </motion.div>}
     </AnimatePresence>
   </div>
