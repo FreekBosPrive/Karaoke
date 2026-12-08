@@ -245,7 +245,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal(autoAdvance.body.state.queue[0].videoId, 'djcurated01')
   assert.equal(autoAdvance.body.state.nowPlayingId, autoAdvance.body.state.queue[0].id)
   assert.equal((await request(videos[0])).status, 409)
-  assert.equal((await request(videos[1])).status, 200)
+  assert.equal((await request(videos[1])).status, 409)
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body,
     { mode: 'after-party', open: true, queuedVideoIds: ['djcurated01'], nowPlayingVideoId: 'djcurated01', queuedSongs: [] })
   assert.equal((await call('GET', undefined, host)).body.state.queue[0].requestedBy, 'Auto DJ')
