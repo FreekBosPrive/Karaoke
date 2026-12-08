@@ -48,8 +48,9 @@ function AudioMixer() {
   }, [pending, saving])
 
   return (
-    <section className="mt-4 max-w-xl rounded-2xl border border-white/10 bg-white/5 p-5" aria-labelledby="stage-audio-heading">
-      <h1 id="stage-audio-heading" className="text-xl font-semibold">Stage audio</h1>
+    <section className="mt-4 max-w-xl rounded-2xl border border-white/10 bg-white/5 p-5" aria-labelledby="host-settings-heading">
+      <h1 id="host-settings-heading" className="text-xl font-semibold">Settings</h1>
+      <h2 className="mt-4 text-lg font-semibold">Stage audio</h2>
       <p className="mt-1 text-sm text-white/70">Volume changes apply automatically on the Windows video wall. Set a channel to 0% to mute it.</p>
       <div className="mt-5 space-y-4">
         {channels.map(({ key, label }) => (

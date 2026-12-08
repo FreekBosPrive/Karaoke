@@ -18,7 +18,7 @@ export function HostLayout() {
 
   useEffect(() => {
     const label = pages.find(page => page.path === pathname.replace(/\/$/, ''))?.label
-    document.title = `Karaoke (host)${label === 'Karaoke' ? '' : ` — ${label ?? 'Audio'}`}`
+    document.title = `Karaoke (host)${label === 'Karaoke' ? '' : ` — ${label ?? 'Settings'}`}`
   }, [pathname])
 
   return (
@@ -57,7 +57,7 @@ function HostNavigation() {
       <section aria-label="Host navigation and live controls" className="mb-5 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p role="status" className="text-sm font-semibold text-white/80">{unavailable ? 'Live status unavailable' : livePage ? `On stage: ${livePage.label}` : 'Checking live status…'}</p>
-          <NavLink to="/host/audio" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80 hover:text-white">Audio settings</NavLink>
+          <NavLink to="/host/audio" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80 hover:text-white">Settings</NavLink>
         </div>
         <nav aria-label="Host pages" className="grid grid-cols-3 gap-2">
           {pages.map(page => (

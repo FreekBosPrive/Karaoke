@@ -72,7 +72,7 @@ Audience: the host only.
 - The text-only **Play** button at the far right of a waiting song starts that specific song immediately, even if another song is playing. Replacing a song finalizes the previous performance as stopped and opens scoring from zero for the new song.
 - Stop song (closes scoring).
 - **Start next** starts the first waiting song when idle.
-- **Audio** opens a separate host-only mixer at `/host/audio`. The host sets the YouTube, Boom, Applause, and Idle Music channels independently from 0% (mute) to 100%. Adjusting a slider updates Karaoke Stage automatically without interrupting playback. Levels are saved across restarts and party resets.
+- **Settings** opens a host-only page at `/host/audio`. Under **Stage audio**, the host sets the YouTube, Boom, Applause, and Idle Music channels independently from 0% (mute) to 100%. Adjusting a slider updates Karaoke Stage automatically without interrupting playback. Levels are saved across restarts and party resets.
 - **Reset party** sends guest pages back to the welcome screen, clears the saved guest name and battle fighter, and requires guests to enter both again. A browser that was offline or closed applies the reset when it next receives the current event.
 - On natural completion or a host stop, move the performance out of the active queue and into the host-only **History** list, newest first. Show the song, singer, final score, and whether it finished or was stopped. Preserve history through restart; resetting the party clears it.
 
