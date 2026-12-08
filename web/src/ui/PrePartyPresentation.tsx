@@ -31,10 +31,8 @@ export function PrePartyPresentation({ christmas, welcomeImageUrl }: { christmas
           style={{ backgroundImage: `url(${welcomeImageUrl ?? '/images/karaoke-party-welcome.png'})` }} />}
     </motion.div>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[22] overflow-hidden">
-      {christmas ? <>
-        <img className="pre-party-corner pre-party-corner-left" src="/images/christmas-corner.svg" alt="" />
-        <img className="pre-party-corner pre-party-corner-right" src="/images/christmas-corner.svg" alt="" />
-      </> : <>
+      {christmas ?
+        <img className="pre-party-christmas-border" src="/images/christmas-video-border.png" alt="" /> : <>
         <div className="pre-party-theme-corner pre-party-theme-corner-left" />
         <div className="pre-party-theme-corner pre-party-theme-corner-right" />
       </>}

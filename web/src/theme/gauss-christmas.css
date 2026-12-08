@@ -112,15 +112,14 @@
   box-shadow: 0 .25rem 1.25rem #15332850;
 }
 .gauss-stage .stage-join-qr figcaption { color: #1c2158; }
-.pre-party-corner {
+.pre-party-christmas-border {
   position: absolute;
   top: 0;
-  width: clamp(8rem, 23vw, 25rem);
+  left: 0;
+  width: 100%;
   height: auto;
   filter: drop-shadow(0 .15rem .35rem #0008);
 }
-.pre-party-corner-left { left: 0; }
-.pre-party-corner-right { right: 0; transform: scaleX(-1); }
 .gauss-fireworks {
   position: absolute;
   pointer-events: none;
