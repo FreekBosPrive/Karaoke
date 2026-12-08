@@ -130,7 +130,8 @@ function HostQueue({ state, sendAction, playbackLocked }: { state: KaraokeState;
             return song ? `${song.artist} — ${song.title}` : 'Unknown song'
           }}
           renderRow={({ entry, battle, partner }, label) => {
-            const ready = Boolean(entry.readyToken || partner?.readyToken)
+            const notified = Boolean(entry.readyNotified || partner?.readyNotified)
+            const acknowledged = Boolean(entry.readyAcknowledged && (!partner || partner.readyAcknowledged))
             const performer = battle ? battle.singers.map(singer => singer.name).join(' vs ') : entry.singerName
             return <>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -141,7 +142,8 @@ function HostQueue({ state, sendAction, playbackLocked }: { state: KaraokeState;
                 </>}
               </div>
               <div className="flex gap-1.5">
-                <button type="button" className={`${queueButton} aria-pressed:bg-[var(--accent-a)] aria-pressed:text-black`} aria-pressed={ready} disabled={!(entry.canNotify ?? entry.singerDeviceId)} onClick={() => void sendAction({ type: 'queue.ready', entryId: entry.id, ready: !ready })}>Get Ready</button>
+                {notified && <span className="self-center text-xs text-white/70" title={acknowledged ? 'Singer acknowledged the notification' : 'Get Ready notification sent'}>{acknowledged ? '✓ Seen' : 'Notified'}</span>}
+                <button type="button" className={queueButton} disabled={!(entry.canNotify ?? entry.singerDeviceId)} onClick={() => void sendAction({ type: 'queue.ready', entryId: entry.id, ready: true })}>{notified ? 'Remind' : 'Get Ready'}</button>
                 <button type="button" className={`${queueButton} !text-red-400 hover:!text-red-300`} aria-label={`Remove ${label}`} onClick={() => {
                   if (window.confirm(battle ? `Remove the battle for ${label} and both singers’ requests?` : `Remove ${label} for ${performer} from the queue?`)) void sendAction({ type: 'queue.remove', entryId: entry.id })
                 }}>
