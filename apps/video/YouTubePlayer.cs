@@ -189,6 +189,10 @@ internal sealed class YouTubePlayer
             const player = document.querySelector('#movie_player');
             const video = player?.querySelector('video.html5-main-video');
             if (!video) return 'loading';
+            player.querySelector('.ytp-subtitles-button[aria-pressed="true"]')?.click();
+            for (const track of video.textTracks) {
+                if ((track.kind === 'captions' || track.kind === 'subtitles') && track.mode !== 'disabled') track.mode = 'disabled';
+            }
             const volume = {{(volume / 100).ToString(CultureInfo.InvariantCulture)}};
             if (video.volume !== volume) video.volume = volume;
             const error = player.querySelector('.ytp-error-content-wrap');
@@ -210,6 +214,7 @@ internal sealed class YouTubePlayer
                         width: 100% !important; height: 100% !important;
                     }
                     #movie_player video.html5-main-video { object-fit: contain !important; }
+                    #movie_player .ytp-caption-window-container { display: none !important; }
                 `;
                 document.head.append(layout);
             }
