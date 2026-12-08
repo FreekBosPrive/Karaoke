@@ -410,16 +410,18 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   return (
     <div className={`stage-screen relative min-h-screen overflow-hidden${christmas ? ' gauss-stage' : ''}`}>
       {partyMusic.party?.mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={scheduleNow} playing={state.isPlaying} stage />}
-      <AnimatePresence>
-        {showUpcoming && !partyMusic.active && (
-          <motion.div key={`${entryId}-upcoming`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="pointer-events-none absolute bottom-8 left-1/2 z-[65] max-w-[60%] -translate-x-1/2 rounded-xl bg-black/75 px-6 py-3 text-center text-white shadow-lg"
-            aria-label="Up next singer">
-            <div className="text-xs font-semibold uppercase tracking-widest text-white/70">Up next</div>
-            <div className="truncate text-xl font-bold">{upcomingName}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="pointer-events-none absolute inset-x-0 bottom-8 z-[65] flex justify-center">
+        <AnimatePresence>
+          {showUpcoming && !partyMusic.active && (
+            <motion.div key={`${entryId}-upcoming`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+              className="max-w-[60%] rounded-xl bg-black/75 px-6 py-3 text-center text-white shadow-lg"
+              aria-label="Up next singer">
+              <div className="text-xs font-semibold uppercase tracking-widest text-white/70">Up next</div>
+              <div className="truncate text-xl font-bold">{upcomingName}</div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
       {playback?.type === 'error' && (
         <div role="status" className="stage-playback-error absolute bottom-8 left-4 z-50 text-center text-lg text-white">
           {playback.message} Ask the host to stop the song and start another one.
