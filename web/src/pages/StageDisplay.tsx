@@ -19,6 +19,7 @@ import { battleRevealMs, StageBattleBars } from '../ui/StageBattleBars'
 import { StageLeaderboard, StageStandings, type StageResult } from '../ui/StageLeaderboard'
 import { AfterPartyStage, EncoreEffects } from '../ui/AfterPartyStage'
 import { PartyVideoBorder, PrePartyPresentation } from '../ui/PrePartyPresentation'
+import { AudienceEncouragement } from '../ui/AudienceEncouragement'
 
 const ChristmasStageIdle = lazy(() => import('../ui/ChristmasStageIdle'))
 
@@ -423,6 +424,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </AnimatePresence>
       </div>
+      {entryId && playback?.type === 'ready' && !partyMusic.active && !showUpcoming && !state.leaderboardVisible &&
+        <AudienceEncouragement key={entryId} lastReactionId={state.recentReactions.at(-1)?.id} />}
       {playback?.type === 'error' && (
         <div role="status" className="stage-playback-error absolute bottom-8 left-4 z-50 text-center text-lg text-white">
           {playback.message} Ask the host to stop the song and start another one.
