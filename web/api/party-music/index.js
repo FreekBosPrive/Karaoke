@@ -2,7 +2,7 @@
 
 const { getPartyMusicTable, readPartyMusic, changePartyMusic, readPartySongs, findPartySong } = require('../shared/partyMusicTable')
 const { randomUUID } = require('node:crypto')
-const { curatedChoices } = require('../shared/christmasAutoDj')
+const { curatedChoices, playlists } = require('../shared/christmasAutoDj')
 const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   validKaraokeSchedule, resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
@@ -88,6 +88,24 @@ function transition(action) {
     default:
       return null
   }
+}
+
+async function chooseAutoDjSong(mode, state, table, listSongs, searchOnline) {
+  const excluded = new Set([...(state.playedVideoIds || []), ...state.queue.map(entry => entry.videoId)])
+  const catalog = await listSongs(state.playlistId)
+  const available = curatedChoices(mode, catalog, [...excluded])
+  if (available.length) return available[Math.floor(Math.random() * available.length)]
+  // Curated titles are independent of the legacy seventies partition.
+  const preferences = [...(playlists[mode] || [])].sort(() => Math.random() - 0.5)
+  for (const preference of preferences.slice(0, 5)) {
+    try {
+      const result = await searchOnline(`${preference.artist} ${preference.title}`, table, state.maxOnlineVideoSeconds, { loadCatalog: async () => [] })
+      const match = result.songs?.find(song => !excluded.has(song.videoId) &&
+        song.artist.toLowerCase() === preference.artist.toLowerCase())
+      if (match) return match
+    } catch { /* Try another curated title when a provider is unavailable. */ }
+  }
+  return null
 }
 
 async function handlePartyMusic(context, req, {
@@ -210,12 +228,11 @@ async function handlePartyMusic(context, req, {
       if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) {
         reply(200, { state: publicState(state), revision, changed: false }); return
       }
-      const choices = curatedChoices(state.mode, await listSongs(playlistId), [...(state.playedVideoIds || []), ...state.queue.map(entry => entry.videoId)])
-      const song = choices[Math.floor(Math.random() * choices.length)]
+      const song = await chooseAutoDjSong(state.mode, state, table, listSongs, searchOnline)
       if (!song || (await readKaraoke()).isPlaying) {
         reply(200, { state: publicState(state), revision, changed: false }); return
       }
-      const result = await changePartyMusic(table, latest => autoQueuePartyVideo(latest, playbackId, playlistId, song.videoId))
+      const result = await changePartyMusic(table, latest => autoQueuePartyVideo(latest, playbackId, playlistId, song.videoId, song))
       if (!result) { reply(503, { error: 'party_music_busy' }); return }
       reply(200, { state: publicState(result.state), revision: result.revision, changed: result.changed })
       return
@@ -240,12 +257,10 @@ async function handlePartyMusic(context, req, {
         !latest.spotifyTakeover && (latest.encore?.playbackId ?? latest.playbackId) === playbackId &&
         latest.queue.every(entry => entry.id === latest.nowPlayingId)
       if (needsAutoDJ(state) && !(await readKaraoke()).isPlaying) {
-        const playingVideoId = state.queue.find(entry => entry.id === state.nowPlayingId)?.videoId
-        const choices = curatedChoices(state.mode, await listSongs(playlistId), [...(state.playedVideoIds || []), ...state.queue.map(entry => entry.videoId), playingVideoId])
-        const song = choices[Math.floor(Math.random() * choices.length)]
+        const song = await chooseAutoDjSong(state.mode, state, table, listSongs, searchOnline)
         if (song) {
           const play = apply
-          const entry = { id: randomUUID(), videoId: song.videoId, requestedBy: 'Auto DJ' }
+          const entry = { id: randomUUID(), videoId: song.videoId, requestedBy: 'Auto DJ', song }
           apply = latest => play(needsAutoDJ(latest) ? enqueuePartyVideo(latest, entry) : latest)
         }
       }
