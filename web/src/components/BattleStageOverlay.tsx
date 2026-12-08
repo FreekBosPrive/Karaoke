@@ -3,10 +3,9 @@ import type { Battle } from '../state/battle'
 
 /** Overlay only. No player or audio state is touched. */
 export function BattleStageOverlay({ battle, songTitle }: { battle: Battle; songTitle: string }) {
-  const active = battle.status === 'performing'
   const fighter = (index: 0 | 1) => {
     const singer = battle.singers[index]
-    const highlighted = active && (battle.activeSinger === 'both' || battle.activeSinger === index)
+    const highlighted = battle.decisions[singer.deviceId] === 'accept'
     return (
       <motion.div key={singer.deviceId}
         initial={{ opacity: 0, x: index === 0 ? -140 : 140 }}
@@ -15,8 +14,7 @@ export function BattleStageOverlay({ battle, songTitle }: { battle: Battle; song
         className={`min-w-0 rounded-2xl border-4 p-4 text-center shadow-2xl ${highlighted ? 'border-yellow-300 bg-purple-900/95' : 'border-white/30 bg-slate-900/85'}`}>
         <div aria-hidden className="text-6xl">{singer.fighter === 'female' ? '👩‍🎤' : '👨‍🎤'}</div>
         <div className="mt-2 truncate text-2xl font-black uppercase">{singer.name}</div>
-        <div className="text-sm font-semibold text-amber-200">{highlighted ? 'SING!' : 'READY'}</div>
-        {battle.status === 'inviting' && <div className="text-xs">{battle.decisions[singer.deviceId] === 'accept' ? 'ACCEPTED' : 'WAITING'}</div>}
+        <div className="text-sm font-semibold text-amber-200">{highlighted ? 'ACCEPTED' : 'WAITING'}</div>
       </motion.div>
     )
   }
@@ -32,7 +30,7 @@ export function BattleStageOverlay({ battle, songTitle }: { battle: Battle; song
           {fighter(1)}
         </div>
         <div className="truncate text-center text-lg font-bold">{songTitle}</div>
-        <div className="mt-2 text-center text-amber-200">{battle.status === 'inviting' ? 'Waiting for both fighters' : battle.status === 'confirmed' ? 'Challenge accepted!' : 'Battle in progress'}</div>
+        <div className="mt-2 text-center text-amber-200">{battle.status === 'inviting' ? 'Waiting for both fighters' : 'Challenge accepted!'}</div>
       </motion.div>
     </aside>
   )

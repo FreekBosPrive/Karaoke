@@ -7,16 +7,15 @@ export type Battle = {
   songId: string
   singers: [BattleSinger, BattleSinger]
   decisions: Record<string, BattleChoice>
-  status: 'inviting' | 'declined' | 'confirmed' | 'performing' | 'voting' | 'tiebreak' | 'finished'
-  activeSinger: 0 | 1 | 'both'
-  votes: Record<string, 0 | 1>
+  status: 'inviting' | 'declined' | 'confirmed' | 'performing' | 'finished'
+  activeSinger: 0 | 1
+  scores?: [number, number]
   winner?: 0 | 1
   awardedPoints?: number
-  totalVotes: number
 }
 export function proposeBattle(id: string, songId: string, a: BattleSinger, b: BattleSinger): Battle | null {
   if (!id || !songId || !a.entryId || !b.entryId || !a.deviceId || !b.deviceId || !a.name.trim() || !b.name.trim() || a.deviceId === b.deviceId || a.entryId === b.entryId) return null
-  return { id, songId, singers: [a, b], decisions: {}, status: 'inviting', activeSinger: 'both', votes: {}, totalVotes: 0 }
+  return { id, songId, singers: [a, b], decisions: {}, status: 'inviting', activeSinger: 0, scores: [0, 0] }
 }
 export function respondToBattle(b: Battle, deviceId: string, choice: BattleChoice): Battle {
   if (b.status !== 'inviting' || (choice !== 'accept' && choice !== 'decline') || !b.singers.some(s => s.deviceId === deviceId) || b.decisions[deviceId]) return b
@@ -24,27 +23,25 @@ export function respondToBattle(b: Battle, deviceId: string, choice: BattleChoic
   return { ...b, decisions, status: choice === 'decline' ? 'declined' : b.singers.every(s => decisions[s.deviceId] === 'accept') ? 'confirmed' : 'inviting' }
 }
 export function startBattle(b: Battle): Battle {
-  return b.status === 'confirmed' ? { ...b, status: 'performing' } : b
+  return b.status === 'confirmed' ? { ...b, status: 'performing', activeSinger: 0, scores: [0, 0] } : b
 }
-export function handoffBattle(b: Battle, singer: 0 | 1 | 'both'): Battle {
-  return b.status === 'performing' && (singer === 0 || singer === 1 || singer === 'both') ? { ...b, activeSinger: singer } : b
+export function handoffBattle(b: Battle, singer: 0 | 1): Battle {
+  return b.status === 'performing' && (singer === 0 || singer === 1) && singer !== b.activeSinger ? { ...b, activeSinger: singer } : b
 }
-export function openBattleVote(b: Battle): Battle {
-  return b.status === 'performing' ? { ...b, status: 'voting', votes: {}, totalVotes: 0 } : b
+export function activeBattleSinger(b: Battle): 0 | 1 {
+  return b.activeSinger === 1 ? 1 : 0
 }
-export function voteBattle(b: Battle, deviceId: string, singer: 0 | 1): Battle {
-  if (!['voting', 'tiebreak'].includes(b.status) || !deviceId || (singer !== 0 && singer !== 1) || Object.hasOwn(b.votes, deviceId) || b.singers.some(s => s.deviceId === deviceId)) return b
-  return { ...b, votes: { ...b.votes, [deviceId]: singer } }
+export function scoreBattle(b: Battle, weight: number): Battle {
+  if (b.status !== 'performing') return b
+  const scores: [number, number] = [...(b.scores ?? [0, 0])]
+  const singer = activeBattleSinger(b)
+  scores[singer] = Math.max(0, scores[singer] + weight)
+  return { ...b, scores }
 }
-export function closeBattleVote(b: Battle): Battle {
-  if (b.status !== 'voting' && b.status !== 'tiebreak') return b
-  const votes = Object.values(b.votes)
-  const a = votes.filter(v => v === 0).length
-  const c = votes.length - a
-  if (votes.length === 0) return b
-  const totalVotes = b.totalVotes + votes.length
-  if (a === c) return { ...b, status: 'tiebreak', votes: {}, totalVotes }
-  return { ...b, status: 'finished', winner: a > c ? 0 : 1, awardedPoints: totalVotes, totalVotes }
+export function finishBattle(b: Battle): Battle {
+  if (b.status !== 'performing') return b
+  const [defender, challenger] = b.scores ?? [0, 0]
+  return { ...b, status: 'finished', winner: challenger > defender ? 1 : 0, awardedPoints: defender + challenger }
 }
 
 /** Find a safe invitation pair without changing queue order or playback. */

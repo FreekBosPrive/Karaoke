@@ -2,15 +2,17 @@ import { BattleStageOverlay } from '../components/BattleStageOverlay'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { getStageBridge, setStageSound, type StageIdleEvent, type StagePlaybackEvent } from '../app/stageBridge'
 import { useStagePartyMusic } from '../app/useStagePartyMusic'
 import { getNowPlaying } from '../state/reducer'
+import type { Battle } from '../state/battle'
 import { claimViewer, releaseViewer, sendPlaybackProgress, useKaraokeActions, useKaraokeState, useKaraokeStateReady } from '../state/store'
 import { uuid } from '../state/util'
 import { REACTIONS, type LeaderboardEntry } from '../state/types'
 import { getTheme } from '../theme/getTheme'
 import { SingerScoreBar } from '../ui/SingerScoreBar'
+import { battleRevealMs, StageBattleBars } from '../ui/StageBattleBars'
 import { StageLeaderboard, StageStandings, type StageResult } from '../ui/StageLeaderboard'
 import { AfterPartyStage, EncoreEffects } from '../ui/AfterPartyStage'
 
@@ -143,11 +145,11 @@ function ConnectedStage() {
 function VideoStage({ viewerId }: { viewerId: string }) {
   const state = useKaraokeState()
   const stateReady = useKaraokeStateReady()
+  const reducedMotion = useReducedMotion()
   const { dispatch } = useKaraokeActions()
   const nowPlaying = useMemo(() => getNowPlaying(state), [state])
-  const stageBattle = (state.battles ?? []).find(b =>
-    b.status === 'inviting' || b.status === 'confirmed' ||
-    (b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId)))
+  const stageBattle = state.battles?.find(b => b.status === 'inviting' || b.status === 'confirmed')
+  const performingBattle = state.battles?.find(b => b.status === 'performing' && b.singers.some(s => s.entryId === state.nowPlayingEntryId))
   const battleSong = stageBattle ? state.catalog.find(song => song.id === stageBattle.songId) : undefined
 
   // Only the Stage desktop bridge can play BOOM. Phones never receive an audio cue.
@@ -289,27 +291,35 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const entryId = state.isPlaying && youtubeId ? playingEntryId : undefined
   const { leaderboard, lastPerformance } = state
   const [scoreReveal, setScoreReveal] = useState<{
-    playingId: string | undefined; finishedId: string | undefined; before: LeaderboardEntry[]; result: StageResult | null
-  }>(() => ({ playingId: entryId, finishedId: lastPerformance?.id, before: leaderboard, result: null }))
+    playingId: string | undefined; playingBattleId: string | undefined; finishedId: string | undefined
+    before: LeaderboardEntry[]; result: (StageResult & { battle?: Battle }) | null
+  }>(() => ({ playingId: entryId, playingBattleId: performingBattle?.id, finishedId: lastPerformance?.id, before: leaderboard, result: null }))
   if (scoreReveal.playingId !== entryId || scoreReveal.finishedId !== lastPerformance?.id) {
     const sameSong = entryId && scoreReveal.playingId === entryId
     setScoreReveal({
       playingId: entryId,
+      playingBattleId: performingBattle?.id,
       finishedId: lastPerformance?.id,
       before: sameSong ? scoreReveal.before : leaderboard,
       result: !state.isPlaying && lastPerformance && lastPerformance.id === scoreReveal.playingId
-        ? { performance: lastPerformance, before: scoreReveal.before, after: leaderboard } : null,
+        ? { performance: lastPerformance, before: scoreReveal.before, after: leaderboard,
+          battle: state.battles?.find(battle => battle.id === scoreReveal.playingBattleId && battle.status === 'finished') } : null,
     })
   }
   const showResult = !state.isPlaying && scoreReveal.result?.performance.id === lastPerformance?.id && scoreReveal.result
   const resultId = showResult ? showResult.performance.id : undefined
+  const revealDelay = showResult && showResult.battle && !reducedMotion ? battleRevealMs : 0
+  const [readyResultId, setReadyResultId] = useState<string>()
   const [expiredResultId, setExpiredResultId] = useState<string>()
   useEffect(() => {
     if (!resultId) return
-    const timer = window.setTimeout(() => setExpiredResultId(resultId), 10_000)
-    return () => window.clearTimeout(timer)
-  }, [resultId])
+    const ready = revealDelay ? window.setTimeout(() => setReadyResultId(resultId), revealDelay) : undefined
+    const timer = window.setTimeout(() => setExpiredResultId(resultId), 10_000 + revealDelay)
+    return () => { window.clearTimeout(ready); window.clearTimeout(timer) }
+  }, [resultId, revealDelay])
   const resultVisible = Boolean(resultId && resultId !== expiredResultId)
+  const resultReady = revealDelay === 0 || readyResultId === resultId
+  const battleBars = performingBattle ?? (showResult && !resultReady ? showResult.battle : undefined)
   const bridge = getStageBridge()!
   const { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } = state.audioLevels
   const [idleLabel, setIdleLabel] = useState<string | null>(null)
@@ -495,7 +505,9 @@ function VideoStage({ viewerId }: { viewerId: string }) {
 
       <div className="pointer-events-none absolute inset-x-0 top-8 bottom-4 z-40 flex flex-col gap-6">
         <div className="relative z-10 mx-auto w-full max-w-[clamp(32rem,44vw,60rem)] shrink-0 px-4" role="group" aria-label="Stage score bars" hidden={partyMusic.active}>
-          <div className="space-y-3">
+          {battleBars ? <StageBattleBars key={battleBars.id} battle={battleBars}
+            record={performingBattle ? leader?.score : showResult ? showResult.before[0]?.score : undefined}
+            scoreStyle={theme.singerScoreStyle ?? 'neon'} /> : <div className="space-y-3">
             {showLeader && (
               <div className="relative z-0 h-10 overflow-hidden rounded-full bg-white/10">
                 <motion.div
@@ -518,12 +530,12 @@ function VideoStage({ viewerId }: { viewerId: string }) {
               isAhead={isBeatingLeader}
               onLeadSound={setLeadSound}
             />
-          </div>
+          </div>}
         </div>
         <div className="stage-ranking-slot relative min-h-0 flex-1">
           {!partyMusic.active && showResult && (
             <AnimatePresence>
-              {resultVisible && <StageLeaderboard key={resultId} result={showResult} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
+              {resultVisible && resultReady && <StageLeaderboard key={resultId} result={showResult} battleId={showResult.battle?.id} scoreStyle={theme.singerScoreStyle ?? 'neon'} />}
             </AnimatePresence>
           )}
           {!partyMusic.active && (state.leaderboardVisible || finalMinutes) && !resultVisible && (
@@ -531,7 +543,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </div>
       </div>
-      {!partyMusic.showingVideo && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
+      {!partyMusic.showingVideo && !state.isPlaying && !resultVisible && stageBattle && <BattleStageOverlay key={stageBattle.id} battle={stageBattle}
         songTitle={battleSong ? `${battleSong.artist} • ${battleSong.title}` : 'Same song challenge'} />}
       {afterPartyId && <AfterPartyStage key={afterPartyId} session={afterPartyId} viewerId={viewerId}
         interval={partyMusic.party?.overlayInterval ?? 120} command={partyMusic.party?.overlay} paused={!!partyMusic.encore} />}

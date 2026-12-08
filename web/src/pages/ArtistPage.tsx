@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
-import { BattleVote } from '../components/BattleVote'
 import { BattleInvitation } from '../components/BattleInvitation'
+import { activeBattleSinger } from '../state/battle'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { Shell } from '../ui/Shell'
@@ -219,12 +219,6 @@ export function ArtistPage() {
         <BattleInvitation key={b.id} battle={b} deviceId={identity.deviceId}
           onRespond={choice => void dispatch({ type: 'battle.respond', battleId: b.id, deviceId: identity.deviceId, choice })} />
       )}
-      {(state.battles ?? []).filter(b => b.status === 'voting' || b.status === 'tiebreak').map(b =>
-        <div key={b.id} className="mb-4">
-          <BattleVote battle={b} deviceId={identity.deviceId}
-            onVote={singer => void dispatch({ type: 'battle.vote', battleId: b.id, deviceId: identity.deviceId, singer })} />
-        </div>
-      )}
       {mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={now} playing={state.isPlaying} />}
       {preParty && !partySongs && <nav aria-label="Karaoke sign-up sections" className="mb-3 flex gap-3 text-sm">
         <NavLink to="/songs" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Find a song</NavLink>
@@ -275,6 +269,7 @@ export function ArtistNowPlaying() {
   const state = useKaraokeState()
   const nowPlaying = getNowPlaying(state)
   const playingEntryId = state.isPlaying ? state.nowPlayingEntryId : null
+  const battle = state.battles?.find(item => item.status === 'performing' && item.singers.some(singer => singer.entryId === playingEntryId))
   const level = useBurstLevel(burst)
   const canReact = Boolean(playingEntryId) && !level.locked
   return (
@@ -285,7 +280,7 @@ export function ArtistNowPlaying() {
           <div className="text-lg font-semibold">
             {nowPlaying.song.artist} — {nowPlaying.song.title}
           </div>
-          <div className="mt-1 text-sm text-white/60">Singer: {nowPlaying.entry?.singerName}</div>
+          <div className="mt-1 text-sm text-white/60">Singer: {battle ? battle.singers[activeBattleSinger(battle)].name : nowPlaying.entry?.singerName}</div>
         </div>
       ) : (
         <div className="mt-2 text-white/60">Nothing playing right now.</div>
