@@ -436,7 +436,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
         transition={{ duration: 0.9, ease: 'easeInOut' }}
       >
         {christmas ? <Suspense fallback={null}>
-          <ChristmasStageIdle animate={!state.isPlaying && welcomeVisible} showLeader={showLeader} />
+          <ChristmasStageIdle animate={!state.isPlaying && welcomeVisible} showLeader={showLeader} karaoke={partyMusic.party?.mode === 'karaoke'} />
         </Suspense> : <div
           className={`absolute inset-x-4 bottom-6 bg-contain bg-center bg-no-repeat sm:inset-x-8 ${showLeader ? 'top-36' : 'top-24'}`}
           style={{ backgroundImage: `url(${theme.welcomeImageUrl ?? '/images/karaoke-party-welcome.png'})` }}
