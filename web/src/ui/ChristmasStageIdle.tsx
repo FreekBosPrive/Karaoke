@@ -1,30 +1,15 @@
-import { lazy, Suspense } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { ChristmasSnow } from './ChristmasSnow'
 
-const Aurora = lazy(() => import('./react-bits/Aurora'))
-const auroraColors = ['#45caad', '#8bdc46', '#ffc96b']
 export default function ChristmasStageIdle({ animate, showLeader }: { animate: boolean; showLeader: boolean }) {
   const reducedMotion = useReducedMotion()
   return (
-    <div className="gauss-stage-welcome absolute inset-0 overflow-hidden">
-      {animate && !reducedMotion && <>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[62%]">
-          <Suspense fallback={null}>
-            <Aurora colorStops={auroraColors} amplitude={.85} blend={.7} speed={.7} layers={1} dpr={.45}
-              opacity={.7} lightMode intro={false} mouseInteraction={false} />
-          </Suspense>
-        </div>
-        <ChristmasSnow />
-      </>}
-      <div className={`gauss-stage-card absolute inset-x-[15%] bottom-[12%] grid place-content-center text-center ${showLeader ? 'top-36' : 'top-24'}`}>
-        <div className="mx-auto mb-[2vh] w-fit rounded-2xl bg-[#1c2158] px-5 py-2.5">
-          <img src="/images/gauss-fusion-logo-white.png" alt="Gauss Fusion" className="w-[clamp(7rem,16vw,16rem)]" />
-        </div>
-        <h1 className="text-[clamp(2rem,6vw,8rem)] font-black leading-none tracking-tight">Christmas Party</h1>
-        <p className="mt-[2vh] text-[clamp(1rem,2.5vw,3rem)] font-bold text-[#285918]">Bright minds. Festive voices. Fusion energy.</p>
-        <p className="mt-[2vh] text-[clamp(.75rem,1.6vw,2rem)] font-semibold">Scan the QR code to pick a song or cheer along.</p>
+    <div className="absolute inset-0 overflow-hidden bg-[#081634]">
+      <div className={`absolute inset-x-4 bottom-6 sm:inset-x-8 ${showLeader ? 'top-36' : 'top-24'}`}>
+        <img src="/images/christmas-gfg-background.png" alt="Gauss Fusion Christmas karaoke party. Choose a song or cheer for the singers."
+          className="h-full w-full object-contain" />
       </div>
+      {animate && !reducedMotion && <ChristmasSnow />}
     </div>
   )
 }
