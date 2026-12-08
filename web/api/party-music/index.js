@@ -47,8 +47,8 @@ function transition(action) {
       return (action.mode === MODES.PRE_PARTY || action.mode === MODES.AFTER_PARTY) && typeof action.enabled === 'boolean'
         ? state => setModeEnabled(state, action.mode, action.enabled) : null
     case 'autodj.preferences.set':
-      return Array.isArray(action.videoIds) && action.videoIds.length <= 500 && action.videoIds.every(validId) && action.videoIds.every(id => id.length === 11)
-        ? state => setPreferredVideos(state, action.videoIds) : null
+      return Array.isArray(action.videoIds) && action.videoIds.length <= 500 && ['pre-party', 'after-party'].includes(action.mode) && action.videoIds.every(validId) && action.videoIds.every(id => id.length === 11)
+        ? state => setPreferredVideos(state, action.mode, action.videoIds) : null
     case 'playlist.select':
       return typeof action.playlistId === 'string' && action.playlistId.trim() && action.playlistId.length <= 100
         ? state => selectPlaylist(state, action.playlistId) : null
@@ -199,7 +199,7 @@ async function handlePartyMusic(context, req, {
       if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) {
         reply(200, { state: publicState(state), revision, changed: false }); return
       }
-      const preferred = new Set(state.preferredVideoIds || [])
+      const preferred = new Set(state.preferredVideoIds?.[state.mode] || [])
       const played = new Set(state.playedVideoIds || [])
       const queued = new Set(state.queue.map(entry => entry.videoId))
       const choices = (await listSongs(playlistId)).filter(song => preferred.has(song.videoId) && !played.has(song.videoId) && !queued.has(song.videoId))
