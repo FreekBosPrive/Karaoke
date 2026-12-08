@@ -66,6 +66,22 @@ export function battleQueueRows<Entry extends { id: string; status: string }>(qu
 
 type BattleQueueRow<Entry> = { id: string; entry: Entry; battle?: Battle; partner?: Entry }
 
+export function battleQueuePositions<Entry extends { id: string; status: string }>(
+  battle: Battle, queue: readonly Entry[], battles: readonly Battle[] = [],
+): [number | null, number | null] {
+  const rows = battleQueueRows(queue, battles).filter(row => row.entry.status === 'queued')
+  return battle.singers.map(singer => {
+    const index = rows.findIndex(row => row.entry.id === singer.entryId || row.partner?.id === singer.entryId)
+    return index < 0 ? null : index + 1
+  }) as [number | null, number | null]
+}
+
+export function ordinalPosition(position: number): string {
+  const lastTwo = position % 100
+  const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[position % 10] ?? 'th'
+  return `${position}${suffix}`
+}
+
 /** Find a safe invitation pair without changing queue order or playback. */
 export function findBattlePair(
   queue: ReadonlyArray<{ id: string; songId: string; singerDeviceId?: string; singerName: string; status: string }>,

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { findBattlePair, finishBattle, handoffBattle, proposeBattle, respondToBattle, scoreBattle, startBattle } from './battle.ts'
+import { battleQueuePositions, findBattlePair, finishBattle, handoffBattle, ordinalPosition, proposeBattle, respondToBattle, scoreBattle, startBattle } from './battle.ts'
 
 const john = { entryId: 'q1', deviceId: 'd1', name: 'John', fighter: 'male' as const }
 const mary = { entryId: 'q2', deviceId: 'd2', name: 'Mary', fighter: 'female' as const }
@@ -78,4 +78,26 @@ test('battle pairing matches only queued requests from distinct devices', () => 
   assert.deepEqual(findBattlePair(queue, new Set(['q1'])), ['q3', 'q4'])
   assert.equal(findBattlePair(queue, new Set(['q1', 'q3'])), null)
   assert.equal(findBattlePair(queue.map(entry => ({ ...entry, status: 'playing' }))), null)
+})
+
+test('confirmed singers share their queue position, excluding the current song', () => {
+  const confirmed = respondToBattle(respondToBattle(invitation(), 'd1', 'accept'), 'd2', 'accept')
+  const queue = [
+    { id: 'playing', status: 'playing' }, { id: 'other', status: 'queued' },
+    { id: 'q1', status: 'queued' }, { id: 'later', status: 'queued' }, { id: 'q2', status: 'queued' },
+  ]
+  assert.deepEqual(battleQueuePositions(confirmed, queue, [confirmed]), [2, 2])
+  assert.deepEqual(battleQueuePositions(confirmed, [queue[0], queue[4], queue[1], queue[2]], [confirmed]), [1, 1])
+})
+
+test('declined singers have separate positions and removed entries have no position', () => {
+  const declined = respondToBattle(invitation(), 'd2', 'decline')
+  const queue = [{ id: 'q1', status: 'queued' }, { id: 'other', status: 'queued' }, { id: 'q2', status: 'queued' }]
+  assert.deepEqual(battleQueuePositions(declined, queue, [declined]), [1, 3])
+  assert.deepEqual(battleQueuePositions(declined, [queue[0]], [declined]), [1, null])
+})
+
+test('queue position ordinals handle teens and larger numbers', () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 111].map(ordinalPosition),
+    ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '111th'])
 })
