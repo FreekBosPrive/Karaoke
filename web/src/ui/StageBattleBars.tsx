@@ -119,6 +119,7 @@ export function StageBattleBars({ battle, record, scoreStyle }: {
               fillPct={percent(scores[index])} leaderFillPct={!finished ? percent(raw[opponent]) : null}
               playingEntryId={!finished || (charged && winner === index) ? singer.entryId : null}
               isAhead={leading || (finished && newRecord && phase === 'impact' && winner === index)}
+              battleScores={raw}
               onLeadSound={setLeadSound} />
             <span className="absolute inset-y-0 right-5 z-10 flex items-center text-lg text-white drop-shadow">
               <PointCounter score={scores[index]} duration={reducedMotion ? 0 : finished ? .72 : .16} />

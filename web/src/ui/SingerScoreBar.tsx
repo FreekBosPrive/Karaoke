@@ -5,6 +5,7 @@ import type { SingerScoreStyle } from '../theme/types'
 import { ElectricRim, LeadAtmosphere, SparkBurst } from './SingerScoreEffects'
 import { ChristmasLeadFireworks } from './ChristmasLeadFireworks'
 import { scoreProfiles } from './singer-score-profiles'
+import { isFirstBattleScore } from './battleLeadImpact'
 import './singer-score-bar.css'
 
 type SingerScoreBarProps = {
@@ -14,6 +15,7 @@ type SingerScoreBarProps = {
   leaderFillPct: number | null
   playingEntryId: string | null
   isAhead: boolean
+  battleScores?: readonly [number, number]
   compact?: boolean
   onLeadSound?: (playing: boolean) => void
 }
@@ -45,10 +47,11 @@ function ScoreFlames({ scoreStyle }: { scoreStyle: SingerScoreStyle }) {
   )
 }
 
-export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playingEntryId, isAhead, compact = false, onLeadSound }: SingerScoreBarProps) {
+export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playingEntryId, isAhead, battleScores, compact = false, onLeadSound }: SingerScoreBarProps) {
   const reducedMotion = useReducedMotion()
   const previous = useRef({ playingEntryId, isAhead, scoreStyle })
-  const readCrossing = useEffectEvent(() => ({ leaderFillPct, onLeadSound }))
+  const battleHasScored = useRef(battleScores?.some(score => score > 0) ?? false)
+  const readCrossing = useEffectEvent(() => ({ leaderFillPct, onLeadSound, battleScores }))
   const [impact, setImpact] = useState<{ entryId: string; origin: number; style: SingerScoreStyle } | null>(null)
 
   useEffect(() => {
@@ -61,7 +64,7 @@ export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playi
       return
     }
     const crossing = readCrossing()
-    if (last.isAhead || crossing.leaderFillPct === null) return
+    if (last.isAhead || crossing.leaderFillPct === null || isFirstBattleScore(battleHasScored.current, crossing.battleScores)) return
 
     const origin = compact ? 78 : crossing.leaderFillPct
     crossing.onLeadSound?.(true)
@@ -73,6 +76,10 @@ export function SingerScoreBar({ scoreStyle, name, fillPct, leaderFillPct, playi
       crossing.onLeadSound?.(false)
     }
   }, [playingEntryId, isAhead, reducedMotion, scoreStyle, compact])
+
+  useEffect(() => {
+    if (battleScores?.some(score => score > 0)) battleHasScored.current = true
+  }, [battleScores])
 
   useEffect(() => {
     if (!impact) return
