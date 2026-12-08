@@ -329,7 +329,6 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   const scheduleNow = useScheduleTime(schedule)
   const finalMinutes = Boolean(schedule && scheduleNow >= schedule.startsAt && scheduleNow < schedule.endsAt &&
     schedule.endsAt - scheduleNow <= 15 * 60_000 && !state.isPlaying && leaderboard.length)
-  const competitionFinished = Boolean(schedule && scheduleNow >= schedule.endsAt && !state.isPlaying)
   const afterPartyId = partyMusic.active ? partyMusic.party?.afterPartyId : undefined
   const stageIdle = !state.isPlaying && !partyMusic.active
   const idleEnabled = stageIdle && idleMusicEnabled && idle > 0
@@ -405,13 +404,6 @@ function VideoStage({ viewerId }: { viewerId: string }) {
   return (
     <div className={`stage-screen relative min-h-screen overflow-hidden${christmas ? ' gauss-stage' : ''}`}>
       {partyMusic.party?.mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={scheduleNow} playing={state.isPlaying} stage />}
-      {competitionFinished && !afterPartyId && !resultVisible && leader && (
-        <div className="pointer-events-none absolute left-4 top-4 z-[70] max-w-[45%] rounded-xl bg-black/80 px-4 py-2 text-white">
-          <div className="text-xs font-semibold uppercase tracking-wide text-amber-200">Winner</div>
-          <div className="truncate text-lg font-bold">{leader.singerName}</div>
-          <div className="text-sm tabular-nums">{leader.score} points</div>
-        </div>
-      )}
       <AnimatePresence>
         {showUpcoming && !partyMusic.active && (
           <motion.div key={`${entryId}-upcoming`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
