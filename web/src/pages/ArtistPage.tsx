@@ -342,7 +342,7 @@ export function ArtistNowPlaying() {
           <div className="text-lg font-semibold">
             {nowPlaying.song.artist} — {nowPlaying.song.title}
           </div>
-          <div className="mt-1 text-sm text-white/60">Singer: {battle ? battle.singers[activeBattleSinger(battle)].name : nowPlaying.entry?.singerName}</div>
+          <div className="mt-1 text-sm text-white/60">Singer: {battle ? activeBattleSinger(battle) === 'both' ? battle.singers.map(singer => singer.name).join(' & ') : battle.singers[activeBattleSinger(battle) as 0 | 1].name : nowPlaying.entry?.singerName}</div>
         </div>
       ) : (
         <div className="mt-2 text-white/60">Nothing playing right now.</div>
