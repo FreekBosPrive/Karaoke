@@ -1,5 +1,6 @@
 import { BattleQueuePositionOverlay, BattleStageOverlay } from '../components/BattleStageOverlay'
 import { useStageBattlePresentation } from '../app/useStageBattlePresentation'
+import { canShowStageBattle } from '../app/stageBattleVisibility'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -323,7 +324,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
     bridge.postMessage({ type: 'audio', levels: { youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled } })
   }, [bridge, youtube, boom, applause, idle, previewSeconds, fadeSeconds, idleMusicEnabled])
   const partyMusic = useStagePartyMusic(viewerId, state.isPlaying)
-  const canShowBattle = !partyMusic.showingVideo && !state.isPlaying && !resultVisible
+  const canShowBattle = canShowStageBattle(state.isPlaying, resultVisible, partyMusic.showingVideo, partyMusic.party?.mode)
   const { battle: stageBattle, phase: battlePhase } = useStageBattlePresentation(state.battles, stateReady, canShowBattle)
   const battleSong = stageBattle && getQueueSong(state,
     state.queue.find(item => item.song && stageBattle.singers.some(singer => singer.entryId === item.id)) ?? stageBattle)
