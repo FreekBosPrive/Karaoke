@@ -247,7 +247,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   assert.equal((await request(videos[0])).status, 409)
   assert.equal((await request(videos[1])).status, 409)
   assert.deepEqual((await call('GET', undefined, {}, { view: 'guest-status' })).body,
-    { mode: 'after-party', open: true, queuedVideoIds: ['djcurated01'], nowPlayingVideoId: 'djcurated01', queuedSongs: [] })
+    { mode: 'after-party', open: true, queuedVideoIds: ['djcurated01'], nowPlayingVideoId: 'djcurated01', queuedSongs: [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] })
   assert.equal((await call('GET', undefined, host)).body.state.queue[0].requestedBy, 'Auto DJ')
   assert.deepEqual((await search()).body, { available: true, songs: ['Online track', 300] })
   const setLimit = { type: 'search.setMaxVideoSeconds', seconds: 299 }
