@@ -42,6 +42,18 @@ body {
   --stage-corner-gap: clamp(.65rem, 1.6vw, 1.75rem);
 }
 
+.pre-party-theme-corner {
+  position: absolute;
+  top: 0;
+  width: clamp(5rem, 14vw, 14rem);
+  height: clamp(3rem, 9vw, 9rem);
+  border-top: 3px solid var(--accent-a);
+  filter: drop-shadow(0 0 .45rem var(--accent-b));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-a) 30%, transparent), transparent 55%);
+}
+.pre-party-theme-corner-left { left: 0; border-left: 3px solid var(--accent-b); border-radius: .6rem 0 0; }
+.pre-party-theme-corner-right { right: 0; border-left: 3px solid var(--accent-b); border-radius: .6rem 0 0; transform: scaleX(-1); }
+
 .stage-playback-error {
   right: calc(var(--stage-qr-size) + var(--stage-corner-gap) + 1rem);
 }
