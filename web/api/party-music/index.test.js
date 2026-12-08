@@ -158,12 +158,13 @@ test('host, guest, and leased Stage share only party state and disabling returns
   }
   const videos = ['abcdefghijk', 'bcdefghijkl']
   let karaokePlaying = false
+  let enablePrePartyCuration = false
   const deps = {
     release: null,
     getTable: async () => table,
     listSongs: async partition => partition === 'seventies' ? videos.map(videoId => ({ videoId })) : [],
     lookupSong: async (partition, id) => partition === 'seventies' && videos.includes(id),
-    searchOnline: async (query, _, seconds) => ({ available: true, songs: query === 'Gala Freed from Desire' ? [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] : query === 'Wham! Last Christmas' ? [{ videoId: 'djcurated02', artist: 'Wham!', title: 'Last Christmas', durationSeconds: 240 }] : [query, seconds] }),
+    searchOnline: async (query, _, seconds) => ({ available: true, songs: query === 'Gala Freed from Desire' ? [{ videoId: 'djcurated01', artist: 'Gala', title: 'Freed from Desire', durationSeconds: 240 }] : enablePrePartyCuration && query === 'Wham! Last Christmas' ? [{ videoId: 'djcurated02', artist: 'Wham!', title: 'Last Christmas', durationSeconds: 240 }] : [query, seconds] }),
     verifySong: (proof, id) => proof === 'verified' && id === 'notinlist01' ? { videoId: id, title: 'Online track', artist: 'Online artist', durationSeconds: 300 } : null,
     ownsStage: async id => id === 'leased_stage',
     readKaraoke: async () => ({ isPlaying: karaokePlaying, history: [{ id: 'performance_1', singerName: 'Winner', singerDeviceId: 'private_device', score: 42,
@@ -269,6 +270,7 @@ test('host, guest, and leased Stage share only party state and disabling returns
   await action({ type: 'mode.set', mode: 'pre-party' })
   assert.equal((await search()).status, 200)
 
+  enablePrePartyCuration = true
   for (const mode of ['pre-party', 'after-party']) {
     await action({ type: 'party.reset' })
     await action({ type: 'mode.setEnabled', mode, enabled: true })
