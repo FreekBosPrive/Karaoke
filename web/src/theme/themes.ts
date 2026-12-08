@@ -29,7 +29,7 @@ export const THEMES: KaraokeTheme[] = [
     singerScoreStyle: 'whiteout',
     appBackgroundCss:
       'radial-gradient(1100px circle at 10% 0%, #233d35 0%, transparent 65%), radial-gradient(900px circle at 95% 15%, #1c2158 0%, transparent 60%), linear-gradient(180deg, #101430 0%, #151b40 45%, #0b1025 100%)',
-    welcomeImageUrl: '/images/karaoke-gauss-fusion-christmas-welcome.png',
+    welcomeImageUrl: '/images/christmas-gfg-background.png',
     accentA: '#5fb030',
     accentB: '#ffc96b',
     accentC: '#dcf7ec',
