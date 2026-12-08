@@ -1,0 +1,152 @@
+.battle-energy { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.battle-invite-impact { --entry-hit: 550ms; }
+.battle-entry-blast { position: absolute; inset: 0; z-index: 60; }
+.battle-entry-flare, .battle-entry-ring, .battle-entry-spark { position: absolute; opacity: 0; }
+.battle-entry-flare {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 44%, #fff8cf 0%, #ffb434 22%, #d844ff80 43%, transparent 72%);
+  animation: battle-entry-flare 460ms var(--entry-hit) ease-out both;
+}
+.battle-entry-ring {
+  top: 44%;
+  left: 50%;
+  width: min(65%, 48rem);
+  aspect-ratio: 2.4;
+  border: .28rem solid #fff1a0;
+  border-radius: 50%;
+  box-shadow: 0 0 1.65rem #ff9b45, inset 0 0 1rem #ff9b45;
+  animation: battle-entry-ring 820ms var(--entry-hit) cubic-bezier(.12,.62,.23,1) both;
+}
+.battle-entry-ring:nth-child(3) { border-color: #efa8ff; animation-delay: calc(var(--entry-hit) + 94ms); }
+.battle-entry-ring:nth-child(4) { border-color: #ffa229; animation-delay: calc(var(--entry-hit) + 180ms); }
+.battle-entry-spark {
+  top: 44%;
+  left: 50%;
+  width: clamp(.8rem, 3.4vw, 3rem);
+  height: .27rem;
+  border-radius: 100%;
+  background: linear-gradient(90deg, transparent, var(--spark-color), #fff6da);
+  box-shadow: 0 0 .85rem var(--spark-color);
+  animation: battle-entry-spark var(--spark-life) calc(var(--entry-hit) + var(--spark-delay)) cubic-bezier(.13,.62,.35,1) both;
+}
+.battle-invite-impact .battle-invite-panel {
+  animation: battle-entry-windup var(--entry-hit) cubic-bezier(.18,.82,.25,1) both,
+    battle-entry-shake 550ms var(--entry-hit) ease-out forwards;
+}
+
+@keyframes battle-entry-windup {
+  0% { translate: 0 3.5rem; scale: .72; rotate: -3deg; }
+  55% { translate: 0 -.3rem; scale: 1.025; rotate: 1deg; }
+  82%, 100% { translate: 0 .35rem; scale: .96; rotate: -.8deg; }
+}
+@keyframes battle-entry-shake {
+  0% { translate: -.85rem -.45rem; scale: 1.085; rotate: -2.6deg; }
+  12% { translate: 1rem .3rem; scale: 1.055; rotate: 2.35deg; }
+  26% { translate: -.78rem -.18rem; scale: .995; rotate: -1.8deg; }
+  42% { translate: .55rem .16rem; scale: 1.025; rotate: 1.25deg; }
+  60% { translate: -.32rem -.08rem; scale: 1.01; rotate: -.65deg; }
+  78% { translate: .14rem 0; scale: 1; rotate: .3deg; }
+  100% { translate: 0 0; scale: 1; rotate: 0deg; }
+}
+@keyframes battle-entry-flare {
+  0% { opacity: .68; transform: scale(.55); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+@keyframes battle-entry-ring {
+  0% { opacity: .9; transform: translate(-50%, -50%) scale(.25); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.05); }
+}
+@keyframes battle-entry-spark {
+  0% { opacity: .95; transform: rotate(var(--spark-angle)) scale(.25); }
+  39% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--spark-x) * min(49vw, 39rem)), calc(var(--spark-y) * 41vh)) rotate(var(--spark-angle)) scale(.82); }
+}
+.battle-beam {
+  --beam-color: #b251ff;
+  position: absolute;
+  top: -12%;
+  left: 3%;
+  width: 60%;
+  height: 135%;
+  transform-origin: 50% 5%;
+  clip-path: polygon(49% 0, 51% 0, 100% 100%, 0 100%);
+  background: linear-gradient(var(--beam-color), transparent 92%);
+  animation: battle-spotlight 3.6s ease-in-out infinite alternate;
+}
+.battle-beam:nth-child(2) { --beam-color: #ffae34; left: auto; right: 3%; animation-delay: -1.4s; animation-direction: alternate-reverse; }
+.battle-ember {
+  position: absolute;
+  left: var(--ember-x);
+  bottom: 3%;
+  width: .32rem;
+  height: 1.65rem;
+  border-radius: 99px;
+  background: linear-gradient(transparent, #ffc956, #fff8dc);
+  box-shadow: 0 0 12px #ff9b45;
+  animation: battle-embers var(--ember-speed) linear var(--ember-delay) infinite;
+}
+
+[data-battle-motion] .battle-invite-panel { position: relative; isolation: isolate; }
+[data-battle-motion] .battle-invite-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 36%, #b15dff80 46%, #ffd47780 52%, transparent 64%) 185% 0 / 240% 100% no-repeat;
+  animation: battle-panel-sweep 3.7s ease-in-out infinite;
+}
+[data-battle-motion='inviting'] .battle-invite-fighter {
+  animation: battle-fighter-bounce 1.7s ease-in-out .7s infinite both;
+}
+[data-battle-motion='inviting'] .battle-invite-fighter:last-child { animation-delay: 1.55s; }
+[data-battle-motion] .battle-invite-versus { position: relative; isolation: isolate; }
+[data-battle-motion] .battle-invite-versus::before,
+[data-battle-motion] .battle-invite-versus::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4% -22%;
+  border: 2px solid transparent;
+  border-block-color: #ffcb59;
+  border-radius: 50%;
+  animation: battle-vs-orbit 1.6s linear infinite;
+}
+[data-battle-motion] .battle-invite-versus::after { inset: -6% -33%; border-block-color: #b287ff; animation: battle-vs-orbit 2.4s linear infinite reverse; }
+[data-battle-motion] .battle-invite-headline { animation: battle-headline-pulse 1.35s ease-in-out .9s infinite; }
+[data-battle-motion='confirmed'] .battle-invite-headline { animation-delay: .48s; animation-duration: 2.2s; }
+
+@keyframes battle-spotlight {
+  from { transform: rotate(-37deg); opacity: .28; }
+  to { transform: rotate(44deg); opacity: .7; }
+}
+@keyframes battle-embers {
+  0% { transform: translate(1rem, 1rem) rotate(28deg); opacity: 0; }
+  18% { opacity: .9; }
+  80% { opacity: .78; }
+  100% { transform: translate(-5rem, -38vh) rotate(28deg); opacity: 0; }
+}
+@keyframes battle-panel-sweep {
+  0%, 14% { background-position: 185% 0; }
+  67%, 100% { background-position: -100% 0; }
+}
+@keyframes battle-fighter-bounce {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  40% { translate: 0 -.45rem; rotate: -1.4deg; }
+  70% { translate: 0 .15rem; rotate: 1deg; }
+}
+@keyframes battle-vs-orbit { to { transform: rotate(360deg); } }
+@keyframes battle-headline-pulse {
+  0%, 48%, 100% { transform: scale(1); }
+  18% { transform: scale(1.055); }
+  31% { transform: scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-energy, .battle-entry-blast { display: none; }
+  [data-battle-motion] .battle-invite-panel::before,
+  [data-battle-motion] .battle-invite-versus::before,
+  [data-battle-motion] .battle-invite-versus::after { display: none; }
+  [data-battle-motion] :is(.battle-invite-fighter, .battle-invite-headline),
+  .battle-invite-impact .battle-invite-panel { animation: none !important; }
+}
