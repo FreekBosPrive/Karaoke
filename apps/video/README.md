@@ -1,3 +1,5 @@
+> **OBSOLETE EXPERIMENT BRANCH: DO NOT MERGE OR CHERRY-PICK INTO MAIN.** `experiment/idle-crossfade-party-mixer` contains an older experimental implementation of idle audio crossfading. `main` has newer playback monitoring and stall recovery; this experiment has not been validated as safe to merge. Preserve `main` as the source of truth. Do not resume development on this branch or reuse its code without an explicit new review and request. Retained temporarily for historical reference and potential deletion.
+
 # Karaoke Stage for Windows
 
 Karaoke Stage replaces the projector’s `/video` website. It opens fullscreen on the remembered display, outputs video and sound, and displays the same welcome screens, bubbles, lights, score bars, reactions, and lead celebrations as the former web player. If the preferred display is unavailable, the app uses the first secondary display, or the primary display if there is no secondary display, without forgetting the preference. The host still controls playback and themes on the website.
