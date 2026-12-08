@@ -5,7 +5,7 @@ const { MODES, isPartyMode } = require('../shared/partyModes')
 const {
   validKaraokeSchedule, resetPartyMusic, changeMode, setModeEnabled, selectPlaylist, startSpotifyTakeover, resumeFromSpotify, startNextPartyVideo,
   finishPartyVideo, advancePartyVideo, stopPartyVideo, enqueuePartyVideo, canRequestPartySongs, requestPartySong, setOverlay, startEncore,
-  reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo, validPartyVideoLimit,
+  reorderPartyVideo, removePartyVideo, startPartyEntry, skipPartyVideo, canAutoQueuePartyVideo, autoQueuePartyVideo, validPartyVideoLimit, setPreferredVideos,
 } = require('../shared/partyMusicState')
 const { getPresenceTable } = require('../shared/presenceTable')
 const { isViewer, readParty } = require('../shared/partyTable')
@@ -20,7 +20,7 @@ try { deployedRelease = require('../generated/release.json').release } catch (er
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
 const validRelease = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)
 const guestOpen = state => canRequestPartySongs(state, 'seventies')
-const publicState = state => ({ ...state, queue: state.queue.map(({ id, videoId }) => ({ id, videoId })) })
+const publicState = state => ({ ...state, preferredVideoIds: undefined, playedVideoIds: undefined, queue: state.queue.map(({ id, videoId }) => ({ id, videoId })) })
 
 const hostEmail = (process.env.KARAOKE_HOST_EMAIL || 'freek@freekbos.de').toLowerCase()
 
@@ -46,6 +46,9 @@ function transition(action) {
     case 'mode.setEnabled':
       return (action.mode === MODES.PRE_PARTY || action.mode === MODES.AFTER_PARTY) && typeof action.enabled === 'boolean'
         ? state => setModeEnabled(state, action.mode, action.enabled) : null
+    case 'autodj.preferences.set':
+      return Array.isArray(action.videoIds) && action.videoIds.length <= 500 && action.videoIds.every(validId) && action.videoIds.every(id => id.length === 11)
+        ? state => setPreferredVideos(state, action.videoIds) : null
     case 'playlist.select':
       return typeof action.playlistId === 'string' && action.playlistId.trim() && action.playlistId.length <= 100
         ? state => selectPlaylist(state, action.playlistId) : null
@@ -196,7 +199,10 @@ async function handlePartyMusic(context, req, {
       if (!canAutoQueuePartyVideo(state, playbackId, playlistId)) {
         reply(200, { state: publicState(state), revision, changed: false }); return
       }
-      const choices = (await listSongs(playlistId)).filter(song => song.videoId !== state.queue[0].videoId)
+      const preferred = new Set(state.preferredVideoIds || [])
+      const played = new Set(state.playedVideoIds || [])
+      const queued = new Set(state.queue.map(entry => entry.videoId))
+      const choices = (await listSongs(playlistId)).filter(song => preferred.has(song.videoId) && !played.has(song.videoId) && !queued.has(song.videoId))
       const song = choices[Math.floor(Math.random() * choices.length)]
       if (!song || (await readKaraoke()).isPlaying) {
         reply(200, { state: publicState(state), revision, changed: false }); return
