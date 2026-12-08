@@ -76,6 +76,7 @@ export type ReactionEvent = {
 }
 
 export type KaraokeState = {
+  eventId?: string
   catalog: Song[]
   queue: QueueEntry[]
   battles?: Battle[]

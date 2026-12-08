@@ -79,6 +79,10 @@ export function sendArtistHeartbeat(payload: PresenceHeartbeatPayload) {
   }
 }
 
+export function stopArtistHeartbeat() {
+  heartbeat = undefined
+}
+
 function emit() {
   for (const listener of listeners) listener()
 }

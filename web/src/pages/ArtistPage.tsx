@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { BattleInvitation } from '../components/BattleInvitation'
-import { activeBattleSinger } from '../state/battle'
+import { activeBattleSinger, battleQueueRows } from '../state/battle'
+import { BattleQueueLabel, battleQueueSurface } from '../components/BattleQueueLabel'
 import { useScheduleTime } from '../app/useScheduleTime'
 import { KaraokeCountdown } from '../ui/KaraokeCountdown'
 import { Shell } from '../ui/Shell'
-import { useDeviceIdentity, type DeviceIdentity } from '../app/useDeviceIdentity'
+import { getGuestEventId, resetGuestRegistration, useDeviceIdentity, type DeviceIdentity } from '../app/useDeviceIdentity'
 import { useGuestPartyStatus, type PartyStatus } from '../app/useGuestPartyStatus'
-import { getState, sendArtistHeartbeat, useKaraokeActions, useKaraokeState } from '../state/store'
+import { getState, sendArtistHeartbeat, stopArtistHeartbeat, useKaraokeActions, useKaraokeState, useKaraokeStateReady } from '../state/store'
 import { getNowPlaying, getQueueSong } from '../state/reducer'
 import { QUEUE_COOLDOWN_MS, REACTIONS } from '../state/types'
 import { ReadyNotice } from '../ui/ReadyNotice'
@@ -54,6 +55,26 @@ type ArtistContext = {
 }
 
 export function ArtistPage() {
+  const { eventId } = useKaraokeState()
+  const stateReady = useKaraokeStateReady()
+  const [guestEventId, setGuestEventId] = useState(getGuestEventId)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!stateReady || !eventId || eventId === guestEventId) return
+    stopArtistHeartbeat()
+    resetGuestRegistration(eventId)
+    void navigate('/', { replace: true })
+    setGuestEventId(eventId)
+  }, [eventId, guestEventId, navigate, stateReady])
+
+  if (!stateReady || (eventId && eventId !== guestEventId)) {
+    return <Shell title="Karaoke" showNav={false}><p role="status">Connecting to the party…</p></Shell>
+  }
+  return <ArtistSession key={guestEventId} />
+}
+
+function ArtistSession() {
   const [stellaratorCharge, setStellaratorCharge] = useState(0)
   useEffect(() => {
     document.title = 'Karaoke'
@@ -73,7 +94,7 @@ export function ArtistPage() {
   const preParty = mode === 'pre-party'
   const christmas = state.themeId === 'gauss-fusion-christmas'
   const partySongs = preParty && (pathname === '/' || pathname === '/party-songs')
-  const hasName = Boolean(identity.displayName.trim())
+  const registered = Boolean(identity.displayName.trim() && identity.fighter)
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
   const [fighterDraft, setFighterDraft] = useState<'male' | 'female' | null>(identity.fighter)
@@ -142,18 +163,21 @@ export function ArtistPage() {
 
   // Presence heartbeat (for the Host party people list)
   useEffect(() => {
-    if (!hasName) return
+    if (!registered) return
     const tick = () =>
       sendArtistHeartbeat({ deviceId: identity.deviceId, displayName: identity.displayName })
 
     // immediate ping + then every 3s
     tick()
     const t = window.setInterval(tick, 3000)
-    return () => window.clearInterval(t)
-  }, [hasName, identity.deviceId, identity.displayName])
+    return () => {
+      window.clearInterval(t)
+      stopArtistHeartbeat()
+    }
+  }, [registered, identity.deviceId, identity.displayName])
 
   const themeClass = christmas ? 'gauss-artist' : undefined
-  if (!hasName || editingName) {
+  if (!registered || editingName) {
     return (
       <Shell title="Karaoke" showNav={false} className={themeClass}>
         <form className="mx-auto mt-6 max-w-sm space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5"
@@ -337,7 +361,7 @@ export function ArtistQueue() {
   const [removing, setRemoving] = useState<string>()
   const [challenging, setChallenging] = useState<string>()
   const [error, setError] = useState(false)
-  const queue = state.queue.filter(entry => entry.status === 'queued' || entry.status === 'playing')
+  const queue = battleQueueRows(state.queue, state.battles)
 
   async function remove(entryId: string) {
     if (removing) return
@@ -354,18 +378,18 @@ export function ArtistQueue() {
       {error && <p role="alert" className="mt-2 text-sm text-rose-300">Couldn’t remove the song. It may have already started or been removed.</p>}
       {queue.length ? (
         <ol className="mt-3 space-y-2">
-          {queue.map(entry => {
+          {queue.map(({ entry, partner, battle }) => {
             const song = getQueueSong(state, entry)
             const isPlaying = entry.status === 'playing'
-            const canRemove = entry.status === 'queued' && entry.singerDeviceId === deviceId
+            const ownEntry = !isPlaying && [entry, partner].find(item => item?.singerDeviceId === deviceId)
             const reserved = (state.battles ?? []).some(b => b.status !== 'declined' && b.singers.some(s => s.entryId === entry.id))
             const canChallenge = entry.status === 'queued' && entry.singerDeviceId !== deviceId && !reserved && Boolean(displayName.trim())
             return (
-              <li key={entry.id} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'}`}>
-                <div className="min-w-0 break-words">
+              <li key={entry.id} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${battle ? battleQueueSurface : isPlaying ? 'border-fuchsia-400/60 bg-fuchsia-500/10' : 'border-white/10 bg-black/30'}`}>
+                {battle ? <BattleQueueLabel battle={battle} song={song ? `${song.artist} — ${song.title}` : 'Unknown song'} playing={isPlaying} /> : <div className="min-w-0 break-words">
                   <div className="text-sm font-semibold">{entry.singerName}{isPlaying ? ' — NOW' : ''}</div>
                   <div className="text-xs text-white/70">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
-                </div>
+                </div>}
                 {canChallenge && (
                   <button type="button" className="min-h-11 shrink-0 rounded-lg border border-amber-300/60 px-3 text-sm font-bold text-amber-200 disabled:opacity-50"
                     disabled={Boolean(challenging)}
@@ -377,9 +401,9 @@ export function ArtistQueue() {
                       setChallenging(undefined)
                     }}>Challenge</button>
                 )}
-                {canRemove && (
-                  <button type="button" className="min-h-11 shrink-0 rounded-lg border border-rose-300/40 px-2.5 text-sm font-semibold text-rose-200 disabled:opacity-50" aria-label={`Remove ${song?.title ?? 'song'} from the queue`} disabled={Boolean(removing)} onClick={() => void remove(entry.id)}>
-                    {removing === entry.id ? 'Removing…' : 'Remove'}
+                {ownEntry && (
+                  <button type="button" className="min-h-11 shrink-0 rounded-lg border border-rose-300/40 px-2.5 text-sm font-semibold text-rose-200 disabled:opacity-50" aria-label={battle ? 'Withdraw from battle' : `Remove ${song?.title ?? 'song'} from the queue`} disabled={Boolean(removing)} onClick={() => void remove(ownEntry.id)}>
+                    {removing === ownEntry.id ? 'Removing…' : battle ? 'Withdraw' : 'Remove'}
                   </button>
                 )}
               </li>

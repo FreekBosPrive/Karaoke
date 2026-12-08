@@ -1,5 +1,5 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
-import { finishBattle, handoffBattle, proposeBattle, respondToBattle, scoreBattle, startBattle } from './battle'
+import { battleQueueRows, finishBattle, handoffBattle, proposeBattle, respondToBattle, scoreBattle, startBattle } from './battle'
 import { nowIso, uuid } from './util'
 import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
@@ -208,22 +208,25 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
 
     case 'queue.move':
     case 'queue.reorder': {
-      const waiting = state.queue.filter(item => item.status === 'queued')
-      const index = waiting.findIndex(item => item.id === action.entryId)
+      const rows = battleQueueRows(state.queue, state.battles).filter(row => row.entry.status === 'queued')
+      const index = rows.findIndex(row => row.id === action.entryId || row.partner?.id === action.entryId)
       if (index < 0) return state
       const target = action.type === 'queue.reorder'
-        ? waiting.findIndex(item => item.id === action.targetEntryId)
+        ? rows.findIndex(row => row.id === action.targetEntryId || row.partner?.id === action.targetEntryId)
         : index + (action.direction === 'up' ? -1 : 1)
-      if (target < 0 || target >= waiting.length || target === index) return state
+      if (target < 0 || target >= rows.length || target === index) return state
 
-      const [item] = waiting.splice(index, 1)
-      waiting.splice(target, 0, item)
+      const [item] = rows.splice(index, 1)
+      rows.splice(target, 0, item)
+      const waiting = rows.flatMap(row => row.partner ? [row.entry, row.partner] : [row.entry])
       let next = 0
       return { ...state, queue: state.queue.map(entry => entry.status === 'queued' ? waiting[next++] : entry) }
     }
 
     case 'queue.remove': {
-      const nextQueue = state.queue.filter((q) => q.id !== action.entryId)
+      const battle = state.battles?.find(item => item.status === 'confirmed' && item.singers.some(singer => singer.entryId === action.entryId))
+      const removed = new Set(battle?.singers.map(singer => singer.entryId) ?? [action.entryId])
+      const nextQueue = state.queue.filter(q => !removed.has(q.id))
       const nowPlayingEntryId = state.nowPlayingEntryId === action.entryId ? null : state.nowPlayingEntryId
       const isPlaying = nowPlayingEntryId ? state.isPlaying : false
       return { ...state, queue: nextQueue, battles: cancelPendingBattles(state, action.entryId), nowPlayingEntryId, isPlaying, score: nowPlayingEntryId ? state.score : 0 }
@@ -242,9 +245,12 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
 
     case 'queue.ready': {
       const entry = state.queue.find((item) => item.id === action.entryId && item.status === 'queued' && item.singerDeviceId)
-      if (!entry || Boolean(entry.readyToken) === action.ready) return state
-      const readyToken = action.ready ? uuid() : undefined
-      return { ...state, queue: state.queue.map((item) => item === entry ? { ...item, readyToken } : item) }
+      if (!entry) return state
+      const battle = state.battles?.find(item => item.status === 'confirmed' && item.singers.some(singer => singer.entryId === entry.id))
+      const entries = new Set(battle?.singers.map(singer => singer.entryId) ?? [entry.id])
+      const needsUpdate = (item: QueueEntry) => entries.has(item.id) && item.status === 'queued' && item.singerDeviceId && Boolean(item.readyToken) !== action.ready
+      if (!state.queue.some(needsUpdate)) return state
+      return { ...state, queue: state.queue.map(item => needsUpdate(item) ? { ...item, readyToken: action.ready ? uuid() : undefined } : item) }
     }
 
     case 'queue.dismissReady': {
@@ -307,7 +313,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
     }
 
     case 'party.reset': {
-      return { ...createDefaultState(), catalog: state.catalog, audioLevels: state.audioLevels }
+      return { ...createDefaultState(), eventId: uuid(), catalog: state.catalog, audioLevels: state.audioLevels }
     }
 
     case 'theme.set': {

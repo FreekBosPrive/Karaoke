@@ -137,8 +137,7 @@ function createRelay({ secret, origin, getTable = getPresenceTable, lookupSong }
         if (!valid) { json(response, 400, { error: 'invalid_action' }); return }
       }
       const battleArtist = ['battle.challenge', 'battle.setFighter', 'battle.respond'].includes(action.type)
-      const battleHost = action.type === 'battle.handoff'
-      if (battleHost && host !== true) { json(response, 403, { error: 'forbidden' }); return }
+      if (['battle.handoff', 'party.reset'].includes(action.type) && host !== true) { json(response, 403, { error: 'forbidden' }); return }
       if (battleArtist && !validId(deviceId)) { json(response, 400, { error: 'invalid_device' }); return }
       const bindDevice = action.type === 'queue.removeOwn' || action.type === 'reaction.send' || battleArtist
       if (bindDevice && (!validId(deviceId) || (!battleArtist && !validId(action.entryId)))) {
