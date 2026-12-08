@@ -57,7 +57,7 @@ export function StageStandings({ entries, scoreStyle, showGap }: { entries: Lead
   )
 }
 
-export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; scoreStyle: SingerScoreStyle }) {
+export function StageLeaderboard({ result, scoreStyle, battleId }: { result: StageResult; scoreStyle: SingerScoreStyle; battleId?: string }) {
   const reducedMotion = useReducedMotion()
   const [phase, setPhase] = useState<'charge' | 'flight' | 'impact' | 'settled'>('charge')
   const { performance, before, after } = result
@@ -117,9 +117,10 @@ export function StageLeaderboard({ result, scoreStyle }: { result: StageResult; 
           ))}
         </AnimatePresence>
         <motion.div className="stage-ranking-row stage-ranking-singer" data-rank={rank} initial={false}
+          layoutId={!reducedMotion && battleId ? `battle-winner-${battleId}` : undefined}
           animate={{ top: position(singerSlot), x: flying ? ['0%', '12%', '-5%', '0%'] : '0%',
             rotate: flying ? [0, -4, 3, 0] : 0, scale: flying ? [1, 1.12, .98, 1] : 1 }}
-          transition={{ duration: flying ? .7 : 0, ease: flying ? 'easeInOut' : 'linear' }}>
+          transition={{ duration: flying ? .7 : 0, ease: flying ? 'easeInOut' : 'linear', layout: { duration: .65, ease: 'easeOut' } }}>
           <div className="stage-ranking-track">
             {label(performance, charged || flying ? 'Final' : rank ? `#${rank}` : 'Outside top 20', limit)}
           </div>

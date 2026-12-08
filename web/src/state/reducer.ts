@@ -1,5 +1,5 @@
 import type { HistoryEntry, KaraokeAction, KaraokeState, LeaderboardEntry, QueueEntry, Song } from './types'
-import { closeBattleVote, handoffBattle, openBattleVote, proposeBattle, respondToBattle, voteBattle } from './battle'
+import { finishBattle, handoffBattle, proposeBattle, respondToBattle, scoreBattle, startBattle } from './battle'
 import { nowIso, uuid } from './util'
 import { DEFAULT_AUDIO_LEVELS, maxFadeSeconds, QUEUE_COOLDOWN_MS, REACTIONS, validAudioLevels } from './types'
 import { readBurst, tapBurst } from './reactionBurst'
@@ -83,18 +83,20 @@ function finishPlayback(state: KaraokeState, now: number, stopped: boolean): Kar
   const entry = state.queue.find(item => item.id === state.nowPlayingEntryId)
   const song = entry && getQueueSong(state, entry)
   const finishedAt = new Date(now).toISOString()
-  // Battle points come exclusively from the audience vote, never reaction scoring.
-  const battlePerformance = (state.battles ?? []).some(b =>
-    b.status !== 'declined' && b.singers.some(s => s.entryId === entry?.id) &&
-    ['performing', 'voting', 'tiebreak', 'finished'].includes(b.status))
-  const performance = !battlePerformance && song && entry ? {
-    id: entry.id, singerName: entry.singerName, songTitle: `${song.artist} — ${song.title}`, score: state.score, finishedAt,
+  const battle = state.battles?.find(item => item.status === 'performing' && item.singers.some(singer => singer.entryId === entry?.id))
+  const finishedBattle = battle && finishBattle(battle)
+  const winner = finishedBattle?.winner === undefined ? undefined : finishedBattle.singers[finishedBattle.winner]
+  const score = finishedBattle?.awardedPoints ?? state.score
+  const performance: LeaderboardEntry | null = song && entry ? {
+    id: entry.id, singerName: winner?.name ?? entry.singerName, songTitle: `${song.artist} — ${song.title}`, score, finishedAt,
   } : null
 
   return {
     ...state,
+    battles: finishedBattle ? state.battles?.map(item => item.id === finishedBattle.id ? finishedBattle : item) : state.battles,
     queue: state.queue.filter(item => item !== entry),
-    history: entry ? [{ ...historyDetails(entry), song, finishedAt, score: battlePerformance ? undefined : state.score, stopped }, ...state.history] : state.history,
+    history: entry ? [{ ...historyDetails(entry), song, finishedAt, score, stopped,
+      singerName: winner?.name ?? entry.singerName, singerDeviceId: winner?.deviceId ?? entry.singerDeviceId }, ...state.history] : state.history,
     nowPlayingEntryId: null,
     isPlaying: false,
     score: 0,
@@ -138,33 +140,6 @@ function cancelPendingBattles(state: KaraokeState, entryId: string) {
 
 export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?: Song, now = Date.now()): KaraokeState {
   switch (action.type) {
-    case 'battle.openVote':
-    case 'battle.vote':
-    case 'battle.closeVote': {
-      const battle = state.battles?.find(item => item.id === action.battleId)
-      if (!battle) return state
-      if (action.type === 'battle.openVote' && battle.singers.some(singer => singer.entryId === state.nowPlayingEntryId)) return state
-      const next = action.type === 'battle.openVote' ? openBattleVote(battle)
-        : action.type === 'battle.vote' ? voteBattle(battle, action.deviceId, action.singer)
-        : closeBattleVote(battle)
-      if (next === battle) return state
-      const battles = state.battles!.map(item => item.id === battle.id ? next : item)
-      if (next.status !== 'finished' || battle.status === 'finished' || next.winner === undefined) return { ...state, battles }
-      const winner = next.singers[next.winner]
-      const points = next.awardedPoints ?? 0
-      const performance = state.history.find(item => next.singers.some(singer => singer.entryId === item.id))
-      const song = performance ? getQueueSong(state, performance) : state.catalog.find(item => item.id === next.songId)
-      const result: LeaderboardEntry = {
-        id: `battle:${next.id}`, singerName: winner.name,
-        songTitle: song ? `${song.artist} — ${song.title}` : 'Karaoke battle',
-        score: points, finishedAt: new Date(now).toISOString(),
-      }
-      return {
-        ...state, battles,
-        leaderboard: [...state.leaderboard, result].sort((a, b) => b.score - a.score).slice(0, 20),
-        lastPerformance: result,
-      }
-    }
     case 'battle.handoff': {
       const battle = state.battles?.find(item => item.id === action.battleId)
       if (!battle || !state.isPlaying || !state.nowPlayingEntryId ||
@@ -290,7 +265,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
         b.singers.some(s => s.entryId === selected.id) &&
         b.singers.every(s => ready.queue.some(item => item.id === s.entryId && item.status === 'queued')))
       const partnerId = confirmed?.singers.find(s => s.entryId !== selected.id)?.entryId
-      const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? { ...b, status: 'performing' as const } : b) : cancelPendingBattles(ready, selected.id)
+      const nextBattles = confirmed ? ready.battles!.map(b => b.id === confirmed.id ? startBattle(b) : b) : cancelPendingBattles(ready, selected.id)
 
       return {
         ...ready,
@@ -321,10 +296,12 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       const reactionBursts = Object.fromEntries(Object.entries(activeBursts).filter(([, buffer]) => readBurst(buffer, now).charge > 0))
 
       const reactionEvent = { id: uuid(), emoji: action.emoji, at: new Date(now).toISOString() }
+      const battle = state.battles?.find(item => item.status === 'performing' && item.singers.some(singer => singer.entryId === action.entryId))
       return {
         ...state,
         reactionBursts: { ...reactionBursts, [action.deviceId]: next },
-        score: Math.max(0, state.score + reaction.weight),
+        battles: battle && reaction.weight ? state.battles?.map(item => item.id === battle.id ? scoreBattle(item, reaction.weight) : item) : state.battles,
+        score: battle ? state.score : Math.max(0, state.score + reaction.weight),
         recentReactions: [...state.recentReactions.slice(-63), reactionEvent],
       }
     }

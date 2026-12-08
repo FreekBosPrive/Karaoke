@@ -33,22 +33,37 @@ test('withdrawn or incomplete battles do not reserve an ordinary karaoke request
   assert.equal(ended.leaderboard[0].singerName, 'First')
 })
 
-test('battle handoff stays available until playback ends and the vote retains the song title', () => {
+test('declining an explicit challenge leaves both solo requests queued', () => {
+  const { invited } = battleQueue()
+  const declined = reduce(invited, { type: 'battle.respond', battleId: invited.battles[0].id, deviceId: 'first', choice: 'decline' })
+  assert.equal(declined.battles[0].status, 'declined')
+  assert.deepEqual(declined.queue.map(entry => [entry.singerDeviceId, entry.status]), [['first', 'queued'], ['second', 'queued']])
+})
+
+test('battle reactions follow the handoff and only the winner receives the combined performance', () => {
   const { challenge, invited } = battleQueue()
   const battleId = invited.battles[0].id
   const confirmed = ['first', 'second'].reduce((state, deviceId) => reduce(state, { type: 'battle.respond', battleId, deviceId, choice: 'accept' }), invited)
   const playing = reduce(confirmed, { type: 'playback.startEntry', entryId: challenge.entryId })
   assert.equal(playing.queue.length, 1)
-  const openVote = { type: 'battle.openVote', battleId }
-  assert.equal(reduce(playing, openVote), playing)
-  const handoff = reduce(playing, { type: 'battle.handoff', battleId, singer: 1 })
+  const tap = { type: 'reaction.send', emoji: 'thumbsUp', deviceId: 'audience', entryId: challenge.entryId }
+  const first = reduce(playing, tap, undefined, 100)
+  const handoff = reduce(first, { type: 'battle.handoff', battleId, singer: 1 })
   assert.equal(handoff.battles[0].activeSinger, 1)
-  const ended = reduce(handoff, { type: 'playback.ended', entryId: challenge.entryId })
-  assert.equal(ended.leaderboard.length, 0)
-  const voted = reduce(reduce(ended, openVote), { type: 'battle.vote', battleId, deviceId: 'audience', singer: 1 })
-  const result = reduce(voted, { type: 'battle.closeVote', battleId })
+  const floored = reduce(handoff, { ...tap, emoji: 'puke' }, undefined, 200)
+  assert.deepEqual(floored.battles[0].scores, [1, 0])
+  const scored = reduce(reduce(floored, tap, undefined, 300), tap, undefined, 400)
+  assert.deepEqual(scored.battles[0].scores, [1, 2])
+  const end = { type: 'playback.ended', entryId: challenge.entryId }
+  const result = reduce(scored, end)
   assert.equal(result.lastPerformance.singerName, 'Second')
+  assert.equal(result.lastPerformance.score, 3)
   assert.equal(result.lastPerformance.songTitle, `${song.artist} — ${song.title}`)
+  assert.equal(result.history[0].score, 3)
+  assert.equal(result.leaderboard.length, 1)
+  assert.equal(result.leaderboard[0].score, 3)
+  assert.equal(result.leaderboard[0].singerName, 'Second')
+  assert.deepEqual(reduce(result, end).leaderboard, result.leaderboard)
 })
 
 test('burst drains between taps and stays locked until completely empty', () => {

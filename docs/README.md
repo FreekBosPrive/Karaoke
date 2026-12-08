@@ -6,6 +6,7 @@ This folder contains the **static blueprint** for the Karaoke application.
 
 - [Requirements](./requirements.md)
 - [Use cases](./use-cases.md)
+- [Karaoke battles](./karaoke-battles.md)
 
 ## Technical docs
 
