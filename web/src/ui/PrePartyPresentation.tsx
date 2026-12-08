@@ -30,12 +30,15 @@ export function PrePartyPresentation({ christmas, welcomeImageUrl }: { christmas
         <div className="absolute inset-x-4 bottom-6 top-24 bg-contain bg-center bg-no-repeat sm:inset-x-8"
           style={{ backgroundImage: `url(${welcomeImageUrl ?? '/images/karaoke-party-welcome.png'})` }} />}
     </motion.div>
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[22] overflow-hidden">
-      {christmas ?
-        <img className="pre-party-christmas-border" src="/images/christmas-video-border.png" alt="" /> : <>
-        <div className="pre-party-theme-corner pre-party-theme-corner-left" />
-        <div className="pre-party-theme-corner pre-party-theme-corner-right" />
-      </>}
-    </div>
   </>
+}
+
+export function PartyVideoBorder({ christmas, preParty }: { christmas: boolean; preParty: boolean }) {
+  if (!christmas && !preParty) return null
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[22] overflow-hidden">
+    {christmas ? <img className="party-christmas-border" src="/images/christmas-party-border.png" alt="" /> : <>
+      <div className="pre-party-theme-corner pre-party-theme-corner-left" />
+      <div className="pre-party-theme-corner pre-party-theme-corner-right" />
+    </>}
+  </div>
 }

@@ -15,7 +15,7 @@ import { SingerScoreBar } from '../ui/SingerScoreBar'
 import { battleRevealMs, StageBattleBars } from '../ui/StageBattleBars'
 import { StageLeaderboard, StageStandings, type StageResult } from '../ui/StageLeaderboard'
 import { AfterPartyStage, EncoreEffects } from '../ui/AfterPartyStage'
-import { PrePartyPresentation } from '../ui/PrePartyPresentation'
+import { PartyVideoBorder, PrePartyPresentation } from '../ui/PrePartyPresentation'
 
 const ChristmasStageIdle = lazy(() => import('../ui/ChristmasStageIdle'))
 
@@ -567,6 +567,8 @@ function VideoStage({ viewerId }: { viewerId: string }) {
       {partyMusic.encore && partyMusic.showingVideo && <EncoreEffects key={partyMusic.encore.playbackId} singerName={partyMusic.encore.singerName} />}
       {partyMusic.active && partyMusic.party?.mode === 'pre-party' && partyMusic.showingVideo &&
         <PrePartyPresentation christmas={christmas} welcomeImageUrl={theme.welcomeImageUrl} />}
+      {partyMusic.active && partyMusic.showingVideo && !partyMusic.encore &&
+        <PartyVideoBorder christmas={christmas} preParty={partyMusic.party?.mode === 'pre-party'} />}
       <figure className="stage-join-qr pointer-events-none absolute z-50">
         <img src="/images/karaoke-join-qr.svg" alt="Scan to open the karaoke artist page" width={192} height={192} />
         <figcaption>{partyMusic.party?.mode === 'pre-party' && !partyMusic.showingVideo ? 'Karaoke sign-up open' : 'karaoke.freekbos.de'}</figcaption>
