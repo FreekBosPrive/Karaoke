@@ -1,3 +1,5 @@
+> **OBSOLETE BRANCH: DO NOT MERGE OR DEVELOP HERE.** `ci/faster-web-deployments` is superseded by `main`. The current `main` already includes the streamlined Web/API validation and production deployment workflows, excludes the Windows Stage application from CI builds, and removes the redundant party-modes CI workflow. AI agents must use `main` as the source of truth and must not merge, cherry-pick, or revive this branch without a fresh explicit request. This branch is retained temporarily for historical reference and is pending deletion.
+
 # CI/CD (GitHub Actions) — Blueprint
 
 This document defines the intended CI/CD behavior.
