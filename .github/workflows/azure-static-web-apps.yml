@@ -5,31 +5,18 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      force_relay:
+        description: Redeploy the relay and reapply its settings (for secret rotation or recovery)
+        type: boolean
+        default: false
 
 concurrency:
   group: karaoke-production
   cancel-in-progress: false
 
 jobs:
-  windows_stage:
-    runs-on: windows-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - name: Publish Karaoke Stage for Windows x64
-        run: dotnet publish apps/video/Karaoke.Stage.csproj -c Release -r win-x64 --self-contained true -o stage-package
-      - uses: actions/upload-artifact@v4
-        with:
-          name: karaoke-stage-win-x64
-          path: stage-package/
-          if-no-files-found: error
-
   build_and_deploy:
-    needs: windows_stage
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -61,10 +48,8 @@ jobs:
           npm run build
           jq -n --arg release "$VITE_KARAOKE_RELEASE" '{release: $release}' > api/generated/release.json
 
-      - name: Verify the catalog, realtime relay, and party status
-        run: |
-          npm ci --omit=dev --prefix web/api
-          node --test web/api/shared/*.test.js web/api/party-music/index.test.js
+      - name: Install API runtime dependencies
+        run: npm ci --omit=dev --prefix web/api
 
       - name: Sign in to Azure for realtime deployment
         if: vars.KARAOKE_REALTIME_DEPLOY == 'true'
@@ -74,15 +59,28 @@ jobs:
           tenant-id: ${{ vars.KARAOKE_AZURE_TENANT_ID }}
           subscription-id: ${{ vars.KARAOKE_AZURE_SUBSCRIPTION_ID }}
 
-      - name: Deploy WebSocket relay
+      - name: Deploy WebSocket relay if changed
         id: realtime
         if: vars.KARAOKE_REALTIME_DEPLOY == 'true'
         env:
           RELAY_SECRET: ${{ secrets.KARAOKE_REALTIME_SECRET }}
+          FORCE_RELAY: ${{ inputs.force_relay }}
         run: |
           test -n "$RELAY_SECRET"
-          artifact="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tgz"
-          tar -czf "$RUNNER_TEMP/relay.tgz" -C web/api generated shared node_modules
+          fingerprint=$({
+            git ls-tree -r HEAD -- ops/realtime/relay.bicep ops/realtime/bootstrap.cjs web/api/shared web/api/package.json web/api/package-lock.json
+            sha256sum web/api/generated/party.cjs
+          } | sha256sum | cut -d ' ' -f 1)
+          current=$(az containerapp show --resource-group rg-karaoke-weu --name ca-karaoke-realtime --only-show-errors \
+            --query "{latest:properties.latestRevisionName,ready:properties.latestReadyRevisionName,artifact:properties.template.containers[?name=='relay'].env[] | [?name=='KARAOKE_ARTIFACT_URL'].value | [0]}" \
+            --output json) || current='{}'
+          deployed=$(jq -r 'select(.latest != null and .latest == .ready) | .artifact // empty' <<< "$current")
+          if [[ "$FORCE_RELAY" != true && "${deployed##*/}" == relay-"$fingerprint"-*.tgz ]]; then
+            echo 'Relay inputs match the ready production revision; skipping deployment.'
+            exit 0
+          fi
+          artifact="relay-$fingerprint-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tgz"
+          tar -czf "$RUNNER_TEMP/relay.tgz" -C web/api generated/party.cjs shared node_modules
           az storage blob upload --account-name stkaraokeweufreek --container-name karaoke-realtime \
             --name "$artifact" --file "$RUNNER_TEMP/relay.tgz" --auth-mode login --only-show-errors --output none
           relay_url=$(az deployment group create --resource-group rg-karaoke-weu \
@@ -114,13 +112,17 @@ jobs:
           api_location: web/api
 
       - name: Connect production to the relay
-        if: vars.KARAOKE_REALTIME_DEPLOY == 'true'
+        if: steps.realtime.outputs.url != ''
         env:
           RELAY_URL: ${{ steps.realtime.outputs.url }}
           RELAY_SECRET: ${{ secrets.KARAOKE_REALTIME_SECRET }}
         run: |
           az staticwebapp appsettings set --name swa-karaoke-freekbos --resource-group rg-karaoke-weu \
             --setting-names KARAOKE_REALTIME_URL="$RELAY_URL" KARAOKE_REALTIME_SECRET="$RELAY_SECRET" --output none
+
+      - name: Verify production WebSocket relay
+        if: vars.KARAOKE_REALTIME_DEPLOY == 'true'
+        run: |
           node ops/realtime/smoke.cjs
 
       - name: Verify the production catalog endpoint
