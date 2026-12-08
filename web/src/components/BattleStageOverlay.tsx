@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { Battle } from '../state/battle'
 import type { Song } from '../state/types'
+import { GuestCharacter } from './GuestCharacter'
 import './battle-stage-overlay.css'
 
 const entrySparks = Array.from({ length: 28 }, (_, index) => {
@@ -63,7 +64,7 @@ export function BattleStageOverlay({ battle, song, extraMotion = true }: { battl
         animate={{ opacity: 1, x: 0, scale: reducedMotion ? 1 : highlighted ? 1.04 : 0.96 }}
         transition={{ x: { type: 'spring', stiffness: 160, damping: 18, delay: .18 }, opacity: { delay: .18 } }}
         className={`battle-invite-fighter min-w-0 rounded-2xl border-4 p-4 text-center shadow-2xl ${highlighted ? 'border-yellow-300 bg-purple-900/95' : 'border-white/30 bg-slate-900/85'}`}>
-        <div aria-hidden className="text-[clamp(1.5rem,8vh,3.75rem)] leading-none">{singer.fighter === 'female' ? '👩‍🎤' : '👨‍🎤'}</div>
+        <GuestCharacter guestId={singer.guestId} fighter={singer.fighter} className="mx-auto w-[clamp(3rem,17vh,11rem)] max-w-full" />
         <div className="mt-2 truncate text-2xl font-black uppercase">{singer.name}</div>
         <div className="text-sm font-semibold text-amber-200">{highlighted ? 'ACCEPTED' : 'WAITING'}</div>
       </motion.div>

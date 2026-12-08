@@ -1,7 +1,7 @@
 // Pure battle state transitions. Playback remains owned by the existing karaoke reducer.
 export type Fighter = 'male' | 'female'
 export type BattleChoice = 'accept' | 'decline'
-export type BattleSinger = { entryId: string; deviceId: string; name: string; fighter: Fighter }
+export type BattleSinger = { entryId: string; deviceId: string; name: string; fighter: Fighter; guestId?: string }
 export type Battle = {
   id: string
   songId: string

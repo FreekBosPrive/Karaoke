@@ -4,7 +4,7 @@ const { test } = require('node:test')
 const { setTimeout: delay } = require('node:timers/promises')
 const { WebSocket } = require('ws')
 const { createRelay } = require('./relay')
-const { issueTicket } = require('./realtime')
+const { issueTicket, snapshot } = require('./realtime')
 const { createDefaultState, normalizeScores, REACTIONS, readBurst, reduce, restoreParty } = require('../generated/party.cjs')
 const { changeViewer, readParty } = require('./partyTable')
 
@@ -17,6 +17,21 @@ function battleQueue() {
   const challenge = { type: 'battle.challenge', deviceId: 'second', singerName: 'Second', entryId: queued.queue[0].id }
   return { challenge, invited: reduce(queued, challenge) }
 }
+
+test('battle portraits follow the selected guest ID, not the typed name', () => {
+  const registered = reduce(createDefaultState(), { type: 'battle.setFighter', deviceId: 'first', fighter: 'female', guestId: 'stefania-cirone' })
+  const queued = reduce(registered, { type: 'queue.enqueue', songId: song.id, singerName: 'Stefania Cirone', deviceId: 'first' }, song)
+  const invited = reduce(queued, { type: 'queue.enqueue', songId: song.id, singerName: 'Stefania Cirone', deviceId: 'second' }, song)
+  const challenged = reduce(queued, { type: 'battle.challenge', entryId: queued.queue[0].id, singerName: 'Second', deviceId: 'second' })
+  for (const state of [invited, challenged]) {
+    const publicState = snapshot({ state, revision: 1 }, 'second').state
+    assert.deepEqual(publicState.battles[0].singers.map(singer => singer.guestId), ['stefania-cirone', undefined])
+    assert.equal(Object.hasOwn(publicState, 'battleGuests'), false)
+  }
+  const custom = reduce(registered, { type: 'battle.setFighter', deviceId: 'first', fighter: 'male' })
+  assert.deepEqual(custom.battleGuests, {})
+  assert.equal(reduce(registered, { type: 'party.reset' }).battleGuests, undefined)
+})
 
 test('withdrawn or incomplete battles do not reserve an ordinary karaoke request', () => {
   const { challenge, invited } = battleQueue()

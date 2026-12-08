@@ -33,7 +33,7 @@ function verifyTicket(secret, ticket) {
 }
 
 function snapshot({ state, revision }, deviceId, isHost = false) {
-  const { catalog: _catalog, reactionBursts, history, ...party } = state
+  const { catalog: _catalog, battleGuests: _battleGuests, reactionBursts, history, ...party } = state
   const serverTime = Date.now()
   const buffer = getReactionBurst(reactionBursts, deviceId)
   return {

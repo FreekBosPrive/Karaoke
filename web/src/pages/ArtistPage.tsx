@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { BattleInvitation } from '../components/BattleInvitation'
+import { GuestCharacter } from '../components/GuestCharacter'
+import { getGuest, guests } from '../state/guests'
 import { activeBattleSinger, battleQueueRows } from '../state/battle'
 import { BattleQueueLabel, battleQueueSurface } from '../components/BattleQueueLabel'
 import { useScheduleTime } from '../app/useScheduleTime'
@@ -80,7 +82,7 @@ function ArtistSession() {
     document.title = 'Karaoke'
   }, [])
 
-  const { identity, setDisplayName, setFighter } = useDeviceIdentity()
+  const { identity, register, finishWelcome } = useDeviceIdentity()
   const { pathname } = useLocation()
   const state = useKaraokeState()
   const { dispatch } = useKaraokeActions()
@@ -98,6 +100,9 @@ function ArtistSession() {
 
   const [nameDraft, setNameDraft] = useState(identity.displayName)
   const [fighterDraft, setFighterDraft] = useState<'male' | 'female' | null>(identity.fighter)
+  const [guestDraft, setGuestDraft] = useState('')
+  const selectedGuest = getGuest(guestDraft)
+  const customGuest = guestDraft === 'not-listed'
   const [editingName, setEditingName] = useState(false)
   const [queueLocks, setQueueLocks] = useState<ReadonlySet<string>>(new Set())
   const queueLocksRef = useRef(new Set<string>())
@@ -183,16 +188,26 @@ function ArtistSession() {
         <form className="mx-auto mt-6 max-w-sm space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5"
           onSubmit={event => {
             event.preventDefault()
-            const name = nameDraft.trim()
+            const name = selectedGuest?.name ?? (customGuest ? nameDraft.trim() : '')
+            const fighter = selectedGuest?.fighter ?? fighterDraft
             if (!name) return
-            if (!fighterDraft) return
-            setFighter(fighterDraft)
-            void dispatch({ type: 'battle.setFighter', deviceId: identity.deviceId, fighter: fighterDraft })
-            setDisplayName(name)
+            if (!fighter) return
+            void dispatch({ type: 'battle.setFighter', deviceId: identity.deviceId, fighter, guestId: selectedGuest?.id })
+            register(name, fighter, selectedGuest?.id ?? null, !editingName)
             setEditingName(false)
           }}>
           <h1 className="text-2xl font-semibold">{editingName ? 'Change your name' : 'Welcome to Karaoke!'}</h1>
           <label className="block text-sm font-medium">Your name
+            <select required className="mt-1 block min-h-11 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-base"
+              value={guestDraft} onChange={event => setGuestDraft(event.currentTarget.value)}>
+              <option value="" disabled>Choose your name</option>
+              {guests.map(guest => <option key={guest.id} value={guest.id}>{guest.name}</option>)}
+              <option value="not-listed">Not listed</option>
+            </select>
+          </label>
+          {selectedGuest && <GuestCharacter guestId={selectedGuest.id} fighter={selectedGuest.fighter} className="mx-auto w-32" />}
+          {customGuest && <>
+          <label className="block text-sm font-medium">Enter your name
             <input className="mt-1 block min-h-11 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-base"
               autoComplete="nickname" enterKeyHint="go" required maxLength={80} value={nameDraft}
               onChange={event => setNameDraft(event.currentTarget.value)} />
@@ -206,14 +221,32 @@ function ArtistSession() {
                   onClick={() => setFighterDraft(fighter)}>{fighter === 'male' ? 'Male fighter' : 'Female fighter'}</button>
               ))}
             </div>
-            <p className="text-xs text-white/60">Only your arcade character changes, not your singing profile.</p>
           </fieldset>
-          <button type="submit" disabled={!nameDraft.trim() || !fighterDraft}
+          {fighterDraft && <GuestCharacter fighter={fighterDraft} className="mx-auto w-32" />}
+          </>}
+          <button type="submit" disabled={!selectedGuest && !(customGuest && nameDraft.trim() && fighterDraft)}
             className="min-h-11 w-full rounded-xl bg-[var(--accent-a)] px-4 font-semibold text-black disabled:opacity-40">
-            {editingName ? 'Save name' : 'Join the party'}
+            {editingName ? 'Save name' : 'Join Party'}
           </button>
           {editingName && <button type="button" className="min-h-11 w-full text-sm underline" onClick={() => setEditingName(false)}>Cancel</button>}
         </form>
+      </Shell>
+    )
+  }
+
+  if (identity.welcomePending) {
+    return (
+      <Shell title="Karaoke" showNav={false} className={themeClass}>
+        <section aria-labelledby="guest-welcome-title" className="mx-auto max-w-sm space-y-4 text-center">
+          <div className="relative">
+            <GuestCharacter guestId={identity.guestId} fighter={identity.fighter!} className="w-full" />
+            <div className="absolute inset-x-0 bottom-0 rounded-b-2xl bg-slate-950/90 p-4 text-white">
+              <h1 id="guest-welcome-title" className="text-xl font-bold">Welcome, {identity.displayName}!</h1>
+              <p className="mt-1 text-sm">Pick songs for the party, queue a karaoke performance, and cheer for the singers.</p>
+            </div>
+          </div>
+          <button type="button" onClick={finishWelcome} className="min-h-11 w-full rounded-xl bg-[var(--accent-a)] px-4 font-semibold text-black">Continue</button>
+        </section>
       </Shell>
     )
   }
@@ -222,7 +255,12 @@ function ArtistSession() {
     <Shell title={`Karaoke • ${preParty ? 'Pre-party' : karaoke ? 'Artists' : 'After-party'}`} showNav={false}
       className={themeClass} headerAction={
         <button type="button" className="-my-2 ml-2 min-h-11 shrink-0 text-sm text-white/75 underline"
-          onClick={() => { setNameDraft(identity.displayName); setFighterDraft(identity.fighter); setEditingName(true) }}>Change name</button>
+          onClick={() => {
+            setGuestDraft(getGuest(identity.guestId)?.id ?? 'not-listed')
+            setNameDraft(identity.guestId ? '' : identity.displayName)
+            setFighterDraft(identity.guestId ? null : identity.fighter)
+            setEditingName(true)
+          }}>Change name</button>
       }>
       {christmas && <ChristmasArtistSnow />}
       {christmas && partySongs && <ChristmasStellarator charge={stellaratorCharge} />}
