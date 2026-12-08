@@ -1,4 +1,5 @@
 import { BattleQueuePositionOverlay, BattleStageOverlay } from '../components/BattleStageOverlay'
+import { BattleSingers } from '../components/BattleSingers'
 import { useStageBattlePresentation } from '../app/useStageBattlePresentation'
 import { canShowStageBattle } from '../app/stageBattleVisibility'
 import { useScheduleTime } from '../app/useScheduleTime'
@@ -557,6 +558,7 @@ function VideoStage({ viewerId }: { viewerId: string }) {
           )}
         </div>
       </div>
+      {state.isPlaying && performingBattle && <BattleSingers battle={performingBattle} />}
       {canShowBattle && <AnimatePresence mode="wait">
         {showingBattleInvite && stageBattle && <motion.div key={`${stageBattle.id}-${battlePhase === 'position' ? 'position' : 'battle'}`}
           className="pointer-events-none absolute inset-0 z-[65]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
