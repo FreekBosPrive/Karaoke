@@ -248,15 +248,15 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       if (!entry) return state
       const battle = state.battles?.find(item => item.status === 'confirmed' && item.singers.some(singer => singer.entryId === entry.id))
       const entries = new Set(battle?.singers.map(singer => singer.entryId) ?? [entry.id])
-      const needsUpdate = (item: QueueEntry) => entries.has(item.id) && item.status === 'queued' && item.singerDeviceId && Boolean(item.readyToken) !== action.ready
+      const needsUpdate = (item: QueueEntry) => entries.has(item.id) && item.status === 'queued' && item.singerDeviceId && (action.ready || Boolean(item.readyToken) || item.readyNotified || item.readyAcknowledged)
       if (!state.queue.some(needsUpdate)) return state
-      return { ...state, queue: state.queue.map(item => needsUpdate(item) ? { ...item, readyToken: action.ready ? uuid() : undefined } : item) }
+      return { ...state, queue: state.queue.map(item => needsUpdate(item) ? { ...item, readyToken: action.ready ? uuid() : undefined, readyNotified: action.ready, readyAcknowledged: false } : item) }
     }
 
     case 'queue.dismissReady': {
       const entry = state.queue.find((item) => item.id === action.entryId && item.singerDeviceId === action.deviceId && item.readyToken === action.readyToken)
       if (!entry) return state
-      return { ...state, queue: state.queue.map((item) => item === entry ? { ...item, readyToken: undefined } : item) }
+      return { ...state, queue: state.queue.map((item) => item === entry ? { ...item, readyToken: undefined, readyNotified: true, readyAcknowledged: true } : item) }
     }
 
     case 'playback.startNext':
@@ -282,7 +282,7 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       return {
         ...ready,
         battles: nextBattles,
-        queue: ready.queue.filter(item => item.id !== partnerId).map(item => item.id === selected.id ? { ...item, status: 'playing', readyToken: undefined } : upcomingIds.has(item.id) && item.singerDeviceId && !item.readyToken ? { ...item, readyToken: uuid() } : item),
+        queue: ready.queue.filter(item => item.id !== partnerId).map(item => item.id === selected.id ? { ...item, status: 'playing', readyToken: undefined, readyNotified: false, readyAcknowledged: false } : upcomingIds.has(item.id) && item.singerDeviceId && !item.readyNotified ? { ...item, readyToken: uuid(), readyNotified: true, readyAcknowledged: false } : item),
         nowPlayingEntryId: selected.id,
         isPlaying: true,
         score: 0,
