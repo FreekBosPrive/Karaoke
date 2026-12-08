@@ -282,9 +282,14 @@ function ArtistSession() {
           onRespond={choice => void dispatch({ type: 'battle.respond', battleId: b.id, deviceId: identity.deviceId, choice })} />
       )}
       {mode !== 'after-party' && <KaraokeCountdown schedule={schedule} now={now} playing={state.isPlaying} />}
-      {preParty && !partySongs && <nav aria-label="Karaoke sign-up sections" className="mb-3 flex gap-3 text-sm">
+      {preParty && !partySongs && <nav aria-label="Karaoke sign-up sections" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <NavLink to="/songs" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Find a song</NavLink>
-        <NavLink to="/queue" className={({ isActive }) => isActive ? 'font-semibold underline' : 'text-white/70'}>Karaoke queue</NavLink>
+        <NavLink to="/queue" className={({ isActive }) => `inline-flex flex-wrap items-center gap-1.5 ${isActive ? 'font-semibold' : 'text-white/70'}`}>
+          <span className={pathname === '/queue' ? 'underline' : undefined}>Karaoke queue</span>
+          {state.queue.some(entry => entry.status === 'queued') && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
+            <span aria-hidden="true" className="inline-block motion-safe:animate-[challenge-arrow_1.2s_ease-in-out_infinite]">←</span> Challenge someone
+          </span>}
+        </NavLink>
       </nav>}
       {karaoke && readyEntry && readyToken && (
         <ReadyNotice
