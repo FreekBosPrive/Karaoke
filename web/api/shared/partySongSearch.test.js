@@ -48,6 +48,7 @@ test('artist search returns more than eight verified tracks and still appends on
   const extraIds = Array.from({ length: 23 }, (_, index) => `extraSong${String(index).padStart(2, '0')}`)
   for (const [index, id] of extraIds.entries()) titles[id] = `Example Song ${index + 1}`
   let searches = 0
+  const table = {}
   const options = { signingKey: 'search-test-key', youtubeKey: 'fixture', apiKey: 'fixture',
     loadCatalog: async () => [{ videoId: 'catalog0001', artist: 'Toto', title: 'Africa' }],
     fetcher: async (url, request) => {
