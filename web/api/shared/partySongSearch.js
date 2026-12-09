@@ -166,10 +166,9 @@ async function discoverSongs(query, { youtubeKey, apiKey, fetcher = fetch, model
 async function searchPartySongs(query, table, maxVideoSeconds = DEFAULT_PARTY_VIDEO_SECONDS, {
   continuation, loadCatalog = async () => [], fetcher = fetch, apiKey = process.env.KARAOKE_PARTY_OPENAI_KEY,
   youtubeKey = process.env.KARAOKE_PARTY_YOUTUBE_KEY, signingKey = process.env.KARAOKE_PARTY_SEARCH_SIGNING_KEY,
-  limit = Number(process.env.KARAOKE_PARTY_SEARCH_DAILY_LIMIT || 90),
 } = {}) {
   const unavailable = { available: false, songs: [] }
-  if (!apiKey || !youtubeKey || !signingKey || !Number.isSafeInteger(limit) || limit < 1) return unavailable
+  if (!apiKey || !youtubeKey || !signingKey) return unavailable
   const terms = fold(query)
   const next = continuation === undefined ? null : readToken(continuation, signingKey, 'party-search-next-v2')
   if (continuation !== undefined && (!next || next.terms !== terms || next.maxVideoSeconds !== maxVideoSeconds || next.deadline <= Date.now())) return unavailable
@@ -199,7 +198,6 @@ async function searchPartySongs(query, table, maxVideoSeconds = DEFAULT_PARTY_VI
   if (existing && existing.expires > Date.now()) return reply(await existing.result)
   if (cache.size >= 256) cache.delete(cache.keys().next().value)
   const result = (async () => {
-    if (!await reserveSearch(table, limit)) return null
     return discoverSongs(query, { apiKey, youtubeKey, maxVideoSeconds, deadline, catalog, prior, plan: next?.plan, fetcher })
   })()
   const entry = { expires: Date.now() + TTL / 2, result }
