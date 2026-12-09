@@ -17,7 +17,6 @@ Set these as server-side Azure Static Web Apps application settings, never as br
 | `KARAOKE_PARTY_YOUTUBE_KEY` | Google Cloud API key restricted to YouTube Data API v3. |
 | `KARAOKE_PARTY_OPENAI_KEY` | OpenAI project key allowed to call the Responses API for classification. |
 | `KARAOKE_PARTY_SEARCH_SIGNING_KEY` | Independent random secret for queue proofs; replacing it invalidates outstanding proofs. |
-| `KARAOKE_PARTY_SEARCH_DAILY_LIMIT` | Optional daily allowance for uncached search rounds (including follow-ups); defaults to 90 and resets at midnight Pacific time. |
 | `KARAOKE_PARTY_SEARCH_MODEL` | Optional classifier model override; defaults to `gpt-4.1-mini`. |
 
-The daily allowance lives in the party-music Azure table and is shared across instances. Search results are cached briefly per instance. When online credentials, quota, or providers are unavailable, guests can still search and queue songs from the selected playlist. An approved result indicates a metadata match, not a guarantee that YouTube will play the video on every device.
+Search results are cached briefly per instance. When online credentials, provider quotas, or providers are unavailable, guests can still search and queue songs from the selected playlist. An approved result indicates a metadata match, not a guarantee that YouTube will play the video on every device.

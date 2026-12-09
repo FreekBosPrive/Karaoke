@@ -44,26 +44,6 @@ function readSongProof(proof, videoId, secret, now = Date.now()) {
   return value?.expires > now && value.song?.videoId === videoId ? value.song : null
 }
 
-async function reserveSearch(table, limit, now = new Date()) {
-  const partitionKey = 'party-search'
-  const rowKey = 'daily-budget'
-  const day = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'short' }).format(now)
-  for (let attempt = 0; attempt < 8; attempt++) {
-    let current
-    try { current = await table.getEntity(partitionKey, rowKey) }
-    catch (error) { if (error.statusCode !== 404) throw error }
-    const used = current?.day === day ? Number(current.used) : 0
-    if (used >= limit) return false
-    const next = { partitionKey, rowKey, day, used: used + 1 }
-    try {
-      if (current) await table.updateEntity(next, 'Replace', { etag: current.etag })
-      else await table.createEntity(next)
-      return true
-    } catch (error) { if (![409, 412].includes(error.statusCode)) throw error }
-  }
-  return false
-}
-
 const providerSignal = (deadline, limit) => AbortSignal.timeout(Math.max(0, Math.min(limit, deadline - Date.now())))
 
 async function youtubeList(resource, params, key, fetcher, deadline) {
@@ -166,10 +146,9 @@ async function discoverSongs(query, { youtubeKey, apiKey, fetcher = fetch, model
 async function searchPartySongs(query, table, maxVideoSeconds = DEFAULT_PARTY_VIDEO_SECONDS, {
   continuation, loadCatalog = async () => [], fetcher = fetch, apiKey = process.env.KARAOKE_PARTY_OPENAI_KEY,
   youtubeKey = process.env.KARAOKE_PARTY_YOUTUBE_KEY, signingKey = process.env.KARAOKE_PARTY_SEARCH_SIGNING_KEY,
-  limit = Number(process.env.KARAOKE_PARTY_SEARCH_DAILY_LIMIT || 90),
 } = {}) {
   const unavailable = { available: false, songs: [] }
-  if (!apiKey || !youtubeKey || !signingKey || !Number.isSafeInteger(limit) || limit < 1) return unavailable
+  if (!apiKey || !youtubeKey || !signingKey) return unavailable
   const terms = fold(query)
   const next = continuation === undefined ? null : readToken(continuation, signingKey, 'party-search-next-v2')
   if (continuation !== undefined && (!next || next.terms !== terms || next.maxVideoSeconds !== maxVideoSeconds || next.deadline <= Date.now())) return unavailable
@@ -199,7 +178,6 @@ async function searchPartySongs(query, table, maxVideoSeconds = DEFAULT_PARTY_VI
   if (existing && existing.expires > Date.now()) return reply(await existing.result)
   if (cache.size >= 256) cache.delete(cache.keys().next().value)
   const result = (async () => {
-    if (!await reserveSearch(table, limit)) return null
     return discoverSongs(query, { apiKey, youtubeKey, maxVideoSeconds, deadline, catalog, prior, plan: next?.plan, fetcher })
   })()
   const entry = { expires: Date.now() + TTL / 2, result }
@@ -210,4 +188,4 @@ async function searchPartySongs(query, table, maxVideoSeconds = DEFAULT_PARTY_VI
   }
 }
 
-module.exports = { searchQuery, searchPartySongs, discoverSongs, readSongProof, issueSongProof, reserveSearch }
+module.exports = { searchQuery, searchPartySongs, discoverSongs, readSongProof, issueSongProof }
