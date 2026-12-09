@@ -263,7 +263,7 @@ function ArtistSession() {
           }}>Change name</button>
       }>
       {christmas && <ChristmasArtistSnow />}
-      {christmas && partySongs && <ChristmasStellarator charge={stellaratorCharge} />}
+      {christmas && <ChristmasStellarator charge={stellaratorCharge} />}
       {preParty && <nav aria-label="Song requests" className="mb-3 grid grid-cols-2 gap-2 text-sm font-semibold">
         <Link to="/party-songs" aria-current={partySongs ? 'page' : undefined}
           className={`grid min-h-11 place-items-center rounded-xl border ${partySongs ? 'border-transparent bg-emerald-300 text-black' : 'border-white/15'}`}>Pre-party music</Link>
