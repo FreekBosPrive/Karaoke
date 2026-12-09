@@ -185,6 +185,7 @@ function ArtistSession() {
   if (!registered || editingName) {
     return (
       <Shell title="Karaoke" showNav={false} className={themeClass}>
+        {christmas && <ChristmasStellarator charge={stellaratorCharge} />}
         <form className="mx-auto mt-6 max-w-sm space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5"
           onSubmit={event => {
             event.preventDefault()
@@ -237,6 +238,7 @@ function ArtistSession() {
   if (identity.welcomePending) {
     return (
       <Shell title="Karaoke" showNav={false} className={themeClass}>
+        {christmas && <ChristmasStellarator charge={stellaratorCharge} />}
         <section aria-labelledby="guest-welcome-title" className="mx-auto max-w-sm space-y-4 text-center">
           <div className="relative">
             <GuestCharacter guestId={identity.guestId} fighter={identity.fighter!} className="w-full" />
