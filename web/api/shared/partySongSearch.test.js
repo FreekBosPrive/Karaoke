@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { discoverSongs, searchPartySongs, issueSongProof, readSongProof, reserveSearch } = require('./partySongSearch')
+const { discoverSongs, searchPartySongs, issueSongProof, readSongProof } = require('./partySongSearch')
 const classified = (songs, { intent = 'artist', refinedQuery = null, channelIndex = null } = {}) => Response.json({
   status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ intent, refinedQuery, channelIndex, songs }) }] }],
 })
@@ -48,12 +48,6 @@ test('artist search returns more than eight verified tracks and still appends on
   const extraIds = Array.from({ length: 23 }, (_, index) => `extraSong${String(index).padStart(2, '0')}`)
   for (const [index, id] of extraIds.entries()) titles[id] = `Example Song ${index + 1}`
   let searches = 0
-  let row
-  const table = {
-    async getEntity() { if (row) return row; throw Object.assign(new Error('not found'), { statusCode: 404 }) },
-    async createEntity(entity) { row = entity },
-    async updateEntity(entity) { row = entity },
-  }
   const options = { signingKey: 'search-test-key', youtubeKey: 'fixture', apiKey: 'fixture',
     loadCatalog: async () => [{ videoId: 'catalog0001', artist: 'Toto', title: 'Africa' }],
     fetcher: async (url, request) => {
@@ -89,7 +83,6 @@ test('artist search returns more than eight verified tracks and still appends on
   assert.equal(readSongProof(second.songs[0].proof, 'secondSong1', options.signingKey).durationSeconds, 240)
   await searchPartySongs('Toto', table, 300, next)
   assert.equal(searches, 2)
-  assert.equal(row.used, 2)
 })
 
 test('queue proofs bind the approved video to the signing key and expiry', () => {
@@ -101,14 +94,3 @@ test('queue proofs bind the approved video to the signing key and expiry', () =>
   assert.equal(readSongProof(proof, song.videoId, 'secret', 900000), null)
 })
 
-test('search allowance resets at Pacific midnight rather than UTC midnight', async () => {
-  let row
-  const table = {
-    async getEntity() { if (row) return row; throw Object.assign(new Error('not found'), { statusCode: 404 }) },
-    async createEntity(entity) { row = { ...entity, etag: 'first' } },
-    async updateEntity(entity, mode, options) { assert.equal(options.etag, row.etag); row = entity },
-  }
-  assert.equal(await reserveSearch(table, 1, new Date('2026-12-07T23:59:59Z')), true)
-  assert.equal(await reserveSearch(table, 1, new Date('2026-12-08T07:59:59Z')), false)
-  assert.equal(await reserveSearch(table, 1, new Date('2026-12-08T08:00:00Z')), true)
-})

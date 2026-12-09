@@ -44,26 +44,6 @@ function readSongProof(proof, videoId, secret, now = Date.now()) {
   return value?.expires > now && value.song?.videoId === videoId ? value.song : null
 }
 
-async function reserveSearch(table, limit, now = new Date()) {
-  const partitionKey = 'party-search'
-  const rowKey = 'daily-budget'
-  const day = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'short' }).format(now)
-  for (let attempt = 0; attempt < 8; attempt++) {
-    let current
-    try { current = await table.getEntity(partitionKey, rowKey) }
-    catch (error) { if (error.statusCode !== 404) throw error }
-    const used = current?.day === day ? Number(current.used) : 0
-    if (used >= limit) return false
-    const next = { partitionKey, rowKey, day, used: used + 1 }
-    try {
-      if (current) await table.updateEntity(next, 'Replace', { etag: current.etag })
-      else await table.createEntity(next)
-      return true
-    } catch (error) { if (![409, 412].includes(error.statusCode)) throw error }
-  }
-  return false
-}
-
 const providerSignal = (deadline, limit) => AbortSignal.timeout(Math.max(0, Math.min(limit, deadline - Date.now())))
 
 async function youtubeList(resource, params, key, fetcher, deadline) {
@@ -208,4 +188,4 @@ async function searchPartySongs(query, table, maxVideoSeconds = DEFAULT_PARTY_VI
   }
 }
 
-module.exports = { searchQuery, searchPartySongs, discoverSongs, readSongProof, issueSongProof, reserveSearch }
+module.exports = { searchQuery, searchPartySongs, discoverSongs, readSongProof, issueSongProof }
