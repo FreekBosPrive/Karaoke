@@ -21,6 +21,7 @@ import { ReactionBurstMeter } from '../ui/ReactionBurstMeter'
 import { GuestPartySongs } from './GuestPartySongs'
 import { ChristmasArtistSnow } from '../ui/ChristmasSnow'
 import { ChristmasStellarator } from '../ui/ChristmasStellarator'
+import { ChristmasWelcomeLights } from '../ui/ChristmasWelcomeLights'
 
 const sections = [
   { path: '/', label: 'React' },
@@ -186,6 +187,7 @@ function ArtistSession() {
     return (
       <Shell title="Karaoke" showNav={false} className={themeClass}>
         {christmas && <ChristmasStellarator charge={stellaratorCharge} />}
+        {christmas && !editingName && <ChristmasWelcomeLights />}
         <form className="mx-auto mt-6 max-w-sm space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5"
           onSubmit={event => {
             event.preventDefault()
