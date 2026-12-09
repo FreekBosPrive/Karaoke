@@ -161,6 +161,15 @@ function HostQueue({ state, sendAction, playbackLocked }: { state: KaraokeState;
 }
 
 function HostHistory({ state }: { state: KaraokeState }) {
+  const { dispatch } = useKaraokeActions()
+  const [requeuing, setRequeuing] = useState<string | null>(null)
+  const requeue = async (historyId: string) => {
+    if (requeuing) return
+    setRequeuing(historyId)
+    await dispatch({ type: 'queue.requeue', historyId })
+    setRequeuing(null)
+  }
+
   return (
     <section aria-labelledby="host-history-title" className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-5 md:col-span-2">
       <h2 id="host-history-title" className="text-xs uppercase tracking-widest text-white/50">History</h2>
@@ -174,7 +183,13 @@ function HostHistory({ state }: { state: KaraokeState }) {
                   <div className="font-semibold">{entry.singerName}</div>
                   <div className="text-sm text-white/60">{song ? `${song.artist} — ${song.title}` : 'Unknown song'}</div>
                 </div>
-                <div className="text-sm text-white/70">{entry.stopped ? 'Stopped' : 'Finished'}{entry.score !== undefined && ` · ${entry.score} pts`}</div>
+                <div className="flex items-center gap-3 text-sm text-white/70">
+                  <span>{entry.stopped ? 'Stopped' : 'Finished'}{entry.score !== undefined && ` · ${entry.score} pts`}</span>
+                  <button type="button" className="min-h-9 rounded-lg bg-emerald-400 px-3 text-xs font-semibold text-black hover:bg-emerald-300 disabled:opacity-40"
+                    disabled={requeuing !== null} onClick={() => void requeue(entry.id)}>
+                    {requeuing === entry.id ? 'Putting back…' : 'Put back in queue'}
+                  </button>
+                </div>
               </li>
             )
           })}

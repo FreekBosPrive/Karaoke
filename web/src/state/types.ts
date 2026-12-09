@@ -114,6 +114,7 @@ export type KaraokeAction =
   | { type: 'battle.handoff'; battleId: string; singer: 0 | 1 | 'both' }
   | { type: 'battle.challenge'; entryId: string; deviceId: string; singerName: string }
   | { type: 'queue.enqueue'; songId: string; singerName: string; deviceId: string; preParty?: boolean }
+  | { type: 'queue.requeue'; historyId: string }
   | { type: 'queue.move'; entryId: string; direction: 'up' | 'down' }
   | { type: 'queue.reorder'; entryId: string; targetEntryId: string }
   | { type: 'queue.remove'; entryId: string }
