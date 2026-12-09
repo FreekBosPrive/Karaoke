@@ -216,6 +216,40 @@ export function reduce(state: KaraokeState, action: KaraokeAction, catalogSong?:
       return { ...state, queue, battles: battle ? [...battles, battle] : battles }
     }
 
+    case 'queue.requeue': {
+      const historyEntry = state.history.find(entry => entry.id === action.historyId)
+      const song = historyEntry && getQueueSong(state, historyEntry)
+      if (!historyEntry || !song) return state
+
+      const previousBattle = state.battles?.find(battle => battle.status === 'finished' &&
+        battle.songId === historyEntry.songId && battle.singers.some(singer => singer.entryId === historyEntry.id))
+      if (previousBattle) {
+        const entries = previousBattle.singers.map(singer => ({
+          id: uuid(), songId: previousBattle.songId, song, singerName: singer.name,
+          singerDeviceId: singer.deviceId, status: 'queued' as const, createdAt: nowIso(),
+        }))
+        const battle = {
+          ...previousBattle,
+          id: uuid(),
+          singers: previousBattle.singers.map((singer, index) => ({ ...singer, entryId: entries[index].id })) as [BattleSinger, BattleSinger],
+          decisions: Object.fromEntries(previousBattle.singers.map(singer => [singer.deviceId, 'accept'])) as Record<string, 'accept'>,
+          status: 'confirmed' as const,
+          activeSinger: 0 as const,
+          scores: [0, 0] as [number, number],
+          winner: undefined,
+          awardedPoints: undefined,
+        }
+        return { ...state, queue: [...state.queue, ...entries], battles: [...(state.battles ?? []), battle] }
+      }
+
+      const entry = {
+        id: uuid(), songId: historyEntry.songId, song, singerName: historyEntry.singerName,
+        ...(historyEntry.singerDeviceId ? { singerDeviceId: historyEntry.singerDeviceId } : {}),
+        status: 'queued' as const, createdAt: nowIso(),
+      }
+      return { ...state, queue: [...state.queue, entry] }
+    }
+
     case 'queue.move':
     case 'queue.reorder': {
       const rows = battleQueueRows(state.queue, state.battles).filter(row => row.entry.status === 'queued')

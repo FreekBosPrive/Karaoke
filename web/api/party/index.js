@@ -34,6 +34,8 @@ function isValidAction(action) {
       return validId(action.battleId) && [0, 1, 'both'].includes(action.singer)
     case 'queue.enqueue':
       return validId(action.songId) && validId(action.deviceId) && typeof action.singerName === 'string' && Boolean(action.singerName.trim())
+    case 'queue.requeue':
+      return validId(action.historyId)
     case 'queue.dismissReady':
       return validId(action.entryId) && validId(action.deviceId) && validId(action.readyToken)
     case 'reaction.send':
